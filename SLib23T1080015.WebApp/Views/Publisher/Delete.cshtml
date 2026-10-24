@@ -1,0 +1,68 @@
+@model SLib23T1080015.Models.Entities.Publisher
+@{
+    ViewData["Title"] = "Xác nhận xóa nhà xuất bản";
+    bool inUse = ViewBag.InUse is bool b && b;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @if (inUse)
+        {
+            <div class="alert alert-warning">
+                <strong>Cảnh báo:</strong> Nhà xuất bản này đang được liên kết với các đầu sách trong hệ thống. Bạn không thể xóa nhà xuất bản này.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Bạn có chắc chắn muốn xóa nhà xuất bản này khỏi hệ thống?
+            </div>
+        }
+
+        <dl class="row">
+            <dt class="col-sm-4">Mã NXB</dt>
+            <dd class="col-sm-8">@Model.PublisherId</dd>
+
+            <dt class="col-sm-4">Tên NXB</dt>
+            <dd class="col-sm-8">@Model.PublisherName</dd>
+
+            <dt class="col-sm-4">Địa chỉ</dt>
+            <dd class="col-sm-8">@Model.Address</dd>
+
+            <dt class="col-sm-4">Điện thoại</dt>
+            <dd class="col-sm-8">@Model.Phone</dd>
+
+            <dt class="col-sm-4">Email</dt>
+            <dd class="col-sm-8">@Model.Email</dd>
+
+            <dt class="col-sm-4">Website</dt>
+            <dd class="col-sm-8">@Model.Website</dd>
+
+            <dt class="col-sm-4">Trạng thái</dt>
+            <dd class="col-sm-8">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Đang sử dụng</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Đã ẩn</span>
+                }
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="PublisherId" />
+            @if (!inUse)
+            {
+                <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+            }
+            <a asp-action="Index" class="btn btn-secondary">Quay lại danh sách</a>
+        </form>
+    </div>
+</div>
+

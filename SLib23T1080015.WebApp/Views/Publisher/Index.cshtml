@@ -1,0 +1,64 @@
+@model IList<SLib23T1080015.Models.Entities.Publisher>
+@{
+    ViewData["Title"] = "Danh sách nhà xuất bản";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Bổ sung nhà xuất bản</a>
+</p>
+
+@if (Model.Count == 0)
+{
+    <p>Chưa có nhà xuất bản nào.</p>
+}
+else
+{
+    <table class="table table-bordered table-striped align-middle">
+        <thead>
+            <tr>
+                <th style="width: 80px;">Mã</th>
+                <th>Tên nhà xuất bản</th>
+                <th>Địa chỉ</th>
+                <th>Điện thoại</th>
+                <th>Email</th>
+                <th>Website</th>
+                <th style="width: 130px;">Trạng thái</th>
+                <th style="width: 160px;" class="text-center">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.PublisherId</td>
+                    <td>@item.PublisherName</td>
+                    <td>@item.Address</td>
+                    <td>@item.Phone</td>
+                    <td>@item.Email</td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(item.Website))
+                        {
+                            <a href="@(item.Website.StartsWith("http") ? item.Website : $"https://{item.Website}")" target="_blank" rel="noopener noreferrer">@item.Website</a>
+                        }
+                    </td>
+                    <td>
+                        @if (item.IsActive)
+                        {
+                            <span class="badge bg-success">Đang sử dụng</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Đã ẩn</span>
+                        }
+                    </td>
+                    <td class="text-center">
+                        <a asp-action="Edit" asp-route-id="@item.PublisherId" class="btn btn-sm btn-outline-primary me-1">Sửa</a>
+                        <a asp-action="Delete" asp-route-id="@item.PublisherId" class="btn btn-sm btn-outline-danger">Xóa</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

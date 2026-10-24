@@ -1,0 +1,65 @@
+@model SLib23T1080015.Models.Entities.Location
+@{
+    ViewData["Title"] = "Xác nhận xóa vị trí lưu trữ";
+    bool inUse = ViewBag.InUse is bool b && b;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @if (inUse)
+        {
+            <div class="alert alert-warning">
+                <strong>Cảnh báo:</strong> Vị trí lưu trữ này đang được xếp sách (bản sao sách). Bạn không thể xóa vị trí này.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Bạn có chắc chắn muốn xóa vị trí lưu trữ này khỏi hệ thống?
+            </div>
+        }
+
+        <dl class="row">
+            <dt class="col-sm-4">Mã vị trí (ID)</dt>
+            <dd class="col-sm-8">@Model.LocationId</dd>
+
+            <dt class="col-sm-4">Mã vị trí</dt>
+            <dd class="col-sm-8"><code>@Model.LocationCode</code></dd>
+
+            <dt class="col-sm-4">Tên vị trí</dt>
+            <dd class="col-sm-8">@Model.LocationName</dd>
+
+            <dt class="col-sm-4">Tầng / Phòng / Kệ</dt>
+            <dd class="col-sm-8">@Model.Floor / @Model.Room / @Model.Shelf</dd>
+
+            <dt class="col-sm-4">Mô tả</dt>
+            <dd class="col-sm-8">@Model.Description</dd>
+
+            <dt class="col-sm-4">Trạng thái</dt>
+            <dd class="col-sm-8">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Đang sử dụng</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Đã ẩn</span>
+                }
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="LocationId" />
+            @if (!inUse)
+            {
+                <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+            }
+            <a asp-action="Index" class="btn btn-secondary">Quay lại danh sách</a>
+        </form>
+    </div>
+</div>
+

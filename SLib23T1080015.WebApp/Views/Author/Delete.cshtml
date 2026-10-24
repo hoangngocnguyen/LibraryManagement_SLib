@@ -1,0 +1,62 @@
+@model SLib23T1080015.Models.Entities.Author
+@{
+    ViewData["Title"] = "Xác nhận xóa tác giả";
+    bool inUse = ViewBag.InUse is bool b && b;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @if (inUse)
+        {
+            <div class="alert alert-warning">
+                <strong>Cảnh báo:</strong> Tác giả này đang được tham chiếu bởi các cuốn sách trong hệ thống. Bạn không thể xóa tác giả này.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Bạn có chắc chắn muốn xóa tác giả này khỏi hệ thống?
+            </div>
+        }
+
+        <dl class="row">
+            <dt class="col-sm-4">Mã tác giả</dt>
+            <dd class="col-sm-8">@Model.AuthorId</dd>
+
+            <dt class="col-sm-4">Tên tác giả</dt>
+            <dd class="col-sm-8">@Model.AuthorName</dd>
+
+            <dt class="col-sm-4">Ngày sinh</dt>
+            <dd class="col-sm-8">@Model.BirthDate?.ToString("dd/MM/yyyy")</dd>
+
+            <dt class="col-sm-4">Ngày mất</dt>
+            <dd class="col-sm-8">@Model.DeathDate?.ToString("dd/MM/yyyy")</dd>
+
+            <dt class="col-sm-4">Trạng thái</dt>
+            <dd class="col-sm-8">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Đang sử dụng</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Đã ẩn</span>
+                }
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="AuthorId" />
+            @if (!inUse)
+            {
+                <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+            }
+            <a asp-action="Index" class="btn btn-secondary">Quay lại danh sách</a>
+        </form>
+    </div>
+</div>
+

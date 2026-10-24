@@ -1,0 +1,43 @@
+@model SLib23T1080015.Models.Entities.MemberType
+@{
+    ViewData["Title"] = "Bổ sung loại bạn đọc";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="TypeName" class="form-label">Tên loại bạn đọc</label>
+                <input asp-for="TypeName" class="form-control" maxlength="255" placeholder="ví dụ: Sinh viên, Giảng viên..." autofocus />
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="MaxActiveLoans" class="form-label">Sách mượn tối đa</label>
+                    <input asp-for="MaxActiveLoans" type="number" class="form-control" min="0" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="LoanPeriodDays" class="form-label">Thời hạn mượn (ngày)</label>
+                    <input asp-for="LoanPeriodDays" type="number" class="form-control" min="1" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="MaxRenewals" class="form-label">Lần gia hạn tối đa</label>
+                    <input asp-for="MaxRenewals" type="number" class="form-control" min="0" />
+                </div>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Lưu</button>
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </form>
+    </div>
+</div>
+

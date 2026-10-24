@@ -1,0 +1,49 @@
+@model SLib23T1080015.Models.Entities.Category
+@{
+    ViewData["Title"] = "Chỉnh sửa thể loại";
+    var parentCategories = ViewBag.ParentCategories as IList<SLib23T1080015.Models.Entities.Category>;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="CategoryId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="CategoryName" class="form-label">Tên thể loại</label>
+                <input asp-for="CategoryName" class="form-control" maxlength="255" autofocus />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ParentCategoryId" class="form-label">Thể loại cha</label>
+                <select asp-for="ParentCategoryId" class="form-select">
+                    <option value="">-- Không có (thể loại gốc) --</option>
+                    @if (parentCategories != null)
+                    {
+                        @foreach (var parent in parentCategories)
+                        {
+                            <option value="@parent.CategoryId">@parent.CategoryName</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Mô tả</label>
+                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </form>
+    </div>
+</div>
+

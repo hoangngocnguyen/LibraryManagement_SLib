@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>e0e7cd02-2d16-4701-ac18-b35d551e207c</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SLib23T1080015.BusinessLayer\SLib23T1080015.BusinessLayer.csproj" />
+    <ProjectReference Include="..\SLib23T1080015.DataLayer.Interfaces\SLib23T1080015.DataLayer.Interfaces.csproj" />
+    <ProjectReference Include="..\SLib23T1080015.DataLayer.SQLServer\SLib23T1080015.DataLayer.SQLServer.csproj" />
+    <ProjectReference Include="..\SLib23T1080015.Models\SLib23T1080015.Models.csproj" />
+  </ItemGroup>
+
+</Project>

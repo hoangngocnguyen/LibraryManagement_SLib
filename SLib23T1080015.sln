@@ -1,0 +1,60 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37628.2 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Applications", "Applications", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Libraries", "Libraries", "{3789DB16-1730-45E1-BAF8-A63D4337A7A0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1080015.WebApp", "SLib23T1080015.WebApp\SLib23T1080015.WebApp.csproj", "{8CEC05C6-9579-4943-A92B-853327BC38F7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1080015.Models", "SLib23T1080015.Models\SLib23T1080015.Models.csproj", "{EC16C0C2-192D-4479-89BA-CC0F8C5995A3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1080015.DataLayer.Interfaces", "SLib23T1080015.DataLayer.Interfaces\SLib23T1080015.DataLayer.Interfaces.csproj", "{D56505DE-E6C8-4295-91E9-98EBA7A074B9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1080015.BusinessLayer", "SLib23T1080015.BusinessLayer\SLib23T1080015.BusinessLayer.csproj", "{7A89F7A0-E8F9-43A4-83D3-71E00B228504}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1080015.DataLayer.SQLServer", "SLib23T1080015.DataLayer.SQLServer\SLib23T1080015.DataLayer.SQLServer.csproj", "{72FF0E7F-2E85-4EAF-A20D-994190C545FC}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8CEC05C6-9579-4943-A92B-853327BC38F7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8CEC05C6-9579-4943-A92B-853327BC38F7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8CEC05C6-9579-4943-A92B-853327BC38F7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8CEC05C6-9579-4943-A92B-853327BC38F7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EC16C0C2-192D-4479-89BA-CC0F8C5995A3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EC16C0C2-192D-4479-89BA-CC0F8C5995A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EC16C0C2-192D-4479-89BA-CC0F8C5995A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EC16C0C2-192D-4479-89BA-CC0F8C5995A3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D56505DE-E6C8-4295-91E9-98EBA7A074B9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D56505DE-E6C8-4295-91E9-98EBA7A074B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D56505DE-E6C8-4295-91E9-98EBA7A074B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D56505DE-E6C8-4295-91E9-98EBA7A074B9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7A89F7A0-E8F9-43A4-83D3-71E00B228504}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7A89F7A0-E8F9-43A4-83D3-71E00B228504}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7A89F7A0-E8F9-43A4-83D3-71E00B228504}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7A89F7A0-E8F9-43A4-83D3-71E00B228504}.Release|Any CPU.Build.0 = Release|Any CPU
+		{72FF0E7F-2E85-4EAF-A20D-994190C545FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{72FF0E7F-2E85-4EAF-A20D-994190C545FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{72FF0E7F-2E85-4EAF-A20D-994190C545FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{72FF0E7F-2E85-4EAF-A20D-994190C545FC}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{8CEC05C6-9579-4943-A92B-853327BC38F7} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{EC16C0C2-192D-4479-89BA-CC0F8C5995A3} = {3789DB16-1730-45E1-BAF8-A63D4337A7A0}
+		{D56505DE-E6C8-4295-91E9-98EBA7A074B9} = {3789DB16-1730-45E1-BAF8-A63D4337A7A0}
+		{7A89F7A0-E8F9-43A4-83D3-71E00B228504} = {3789DB16-1730-45E1-BAF8-A63D4337A7A0}
+		{72FF0E7F-2E85-4EAF-A20D-994190C545FC} = {3789DB16-1730-45E1-BAF8-A63D4337A7A0}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {849E0D75-787A-4E4D-AE64-9ED253E69C19}
+	EndGlobalSection
+EndGlobal

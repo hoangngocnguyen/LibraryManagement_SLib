@@ -1,0 +1,65 @@
+@model SLib23T1080015.Models.Entities.MemberType
+@{
+    ViewData["Title"] = "Xác nhận xóa loại bạn đọc";
+    bool inUse = ViewBag.InUse is bool b && b;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @if (inUse)
+        {
+            <div class="alert alert-warning">
+                <strong>Cảnh báo:</strong> Loại bạn đọc này đang được gán cho các bạn đọc (thành viên) trong thư viện. Bạn không thể xóa loại này.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Bạn có chắc chắn muốn xóa loại bạn đọc này khỏi hệ thống?
+            </div>
+        }
+
+        <dl class="row">
+            <dt class="col-sm-4">Mã loại bạn đọc</dt>
+            <dd class="col-sm-8">@Model.MemberTypeId</dd>
+
+            <dt class="col-sm-4">Tên loại bạn đọc</dt>
+            <dd class="col-sm-8">@Model.TypeName</dd>
+
+            <dt class="col-sm-4">Sách mượn tối đa</dt>
+            <dd class="col-sm-8">@Model.MaxActiveLoans cuốn</dd>
+
+            <dt class="col-sm-4">Thời hạn mượn</dt>
+            <dd class="col-sm-8">@Model.LoanPeriodDays ngày</dd>
+
+            <dt class="col-sm-4">Lần gia hạn tối đa</dt>
+            <dd class="col-sm-8">@Model.MaxRenewals lần</dd>
+
+            <dt class="col-sm-4">Trạng thái</dt>
+            <dd class="col-sm-8">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Đang sử dụng</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Đã ẩn</span>
+                }
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="MemberTypeId" />
+            @if (!inUse)
+            {
+                <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+            }
+            <a asp-action="Index" class="btn btn-secondary">Quay lại danh sách</a>
+        </form>
+    </div>
+</div>
+

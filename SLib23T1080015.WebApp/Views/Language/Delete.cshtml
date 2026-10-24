@@ -1,0 +1,59 @@
+@model SLib23T1080015.Models.Entities.Language
+@{
+    ViewData["Title"] = "Xác nhận xóa ngôn ngữ";
+    bool inUse = ViewBag.InUse is bool b && b;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @if (inUse)
+        {
+            <div class="alert alert-warning">
+                <strong>Cảnh báo:</strong> Ngôn ngữ này đang được liên kết với các đầu sách. Bạn không thể xóa ngôn ngữ này.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Bạn có chắc chắn muốn xóa ngôn ngữ này khỏi hệ thống?
+            </div>
+        }
+
+        <dl class="row">
+            <dt class="col-sm-4">Mã ngôn ngữ (ID)</dt>
+            <dd class="col-sm-8">@Model.LanguageId</dd>
+
+            <dt class="col-sm-4">Mã viết tắt</dt>
+            <dd class="col-sm-8"><code>@Model.LanguageCode</code></dd>
+
+            <dt class="col-sm-4">Tên ngôn ngữ</dt>
+            <dd class="col-sm-8">@Model.LanguageName</dd>
+
+            <dt class="col-sm-4">Trạng thái</dt>
+            <dd class="col-sm-8">
+                @if (Model.IsActive)
+                {
+                    <span class="badge bg-success">Đang sử dụng</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Đã ẩn</span>
+                }
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="LanguageId" />
+            @if (!inUse)
+            {
+                <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+            }
+            <a asp-action="Index" class="btn btn-secondary">Quay lại danh sách</a>
+        </form>
+    </div>
+</div>
+
