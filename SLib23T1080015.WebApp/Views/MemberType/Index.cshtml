@@ -1,9 +1,8 @@
 @model IList<SLib23T1080015.Models.Entities.MemberType>
 @{
-    ViewData["Title"] = "Danh sách loại bạn đọc";
+    ViewBag.Title = "Phân loại độc giả";
 }
 
-<h1>@ViewData["Title"]</h1>
 
 <p>
     <a asp-action="Create" class="btn btn-primary">Bổ sung loại bạn đọc</a>
@@ -47,7 +46,8 @@ else
                         }
                     </td>
                     <td class="text-center">
-                        <a asp-action="Edit" asp-route-id="@item.MemberTypeId" class="btn btn-sm btn-outline-primary me-1">Sửa</a>
+                        <a asp-action="Edit" asp-route-id="@item.MemberTypeId"
+                           class="btn btn-sm btn-outline-primary me-1">Sửa</a>
                         <a asp-action="Delete" asp-route-id="@item.MemberTypeId" class="btn btn-sm btn-outline-danger">Xóa</a>
                     </td>
                 </tr>

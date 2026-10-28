@@ -1,9 +1,7 @@
 @model IList<SLib23T1080015.Models.Entities.Publisher>
 @{
-    ViewData["Title"] = "Danh sách nhà xuất bản";
+    ViewBag.Title = "Quản lý nhà xuất bản";
 }
-
-<h1>@ViewData["Title"]</h1>
 
 <p>
     <a asp-action="Create" class="btn btn-primary">Bổ sung nhà xuất bản</a>
@@ -40,7 +38,8 @@ else
                     <td>
                         @if (!string.IsNullOrWhiteSpace(item.Website))
                         {
-                            <a href="@(item.Website.StartsWith("http") ? item.Website : $"https://{item.Website}")" target="_blank" rel="noopener noreferrer">@item.Website</a>
+                            <a href="@(item.Website.StartsWith("http") ? item.Website : $"https://{item.Website}")" target="_blank"
+                               rel="noopener noreferrer">@item.Website</a>
                         }
                     </td>
                     <td>
@@ -54,7 +53,8 @@ else
                         }
                     </td>
                     <td class="text-center">
-                        <a asp-action="Edit" asp-route-id="@item.PublisherId" class="btn btn-sm btn-outline-primary me-1">Sửa</a>
+                        <a asp-action="Edit" asp-route-id="@item.PublisherId"
+                           class="btn btn-sm btn-outline-primary me-1">Sửa</a>
                         <a asp-action="Delete" asp-route-id="@item.PublisherId" class="btn btn-sm btn-outline-danger">Xóa</a>
                     </td>
                 </tr>

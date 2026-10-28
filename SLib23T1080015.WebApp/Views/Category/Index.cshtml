@@ -1,10 +1,8 @@
 @model IList<SLib23T1080015.Models.Entities.Category>
 @{
-    ViewData["Title"] = "Danh sách thể loại";
+    ViewData["Title"] = "Quản lý phân loại sách";
     var categoryDict = Model.ToDictionary(c => c.CategoryId, c => c.CategoryName);
 }
-
-<h1>@ViewData["Title"]</h1>
 
 <p>
     <a asp-action="Create" class="btn btn-primary">Bổ sung thể loại</a>
