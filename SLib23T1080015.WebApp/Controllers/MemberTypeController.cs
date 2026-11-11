@@ -4,6 +4,10 @@ using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
+/// <summary>
+/// Quản lý loại bạn đọc (Clean Controller: không try/catch, không if kiểm tra dữ liệu).
+/// Bắt lỗi tự động thông qua BusinessExceptionFilter.
+/// </summary>
 public class MemberTypeController(MemberTypeService _memberTypeService) : Controller
 {
     public async Task<IActionResult> Index()
@@ -35,23 +39,9 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MemberType data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Bổ sung loại bạn đọc";
-            return View("Edit", data);
-        }
-
-        try
-        {
-            await _memberTypeService.AddAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Bổ sung loại bạn đọc";
-            return View("Edit", data);
-        }
+        await _memberTypeService.AddAsync(data);
+        TempData["SuccessMessage"] = "Bổ sung loại bạn đọc thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -60,10 +50,7 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var memberType = await _memberTypeService.GetAsync(id);
-        if (memberType == null)
-            return RedirectToAction(nameof(Index));
-
+        var memberType = await _memberTypeService.GetRequiredAsync(id);
         ViewBag.Title = "Chỉnh sửa loại bạn đọc";
         return View("Edit", memberType);
     }
@@ -75,23 +62,9 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(MemberType data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Chỉnh sửa loại bạn đọc";
-            return View("Edit", data);
-        }
-
-        try
-        {
-            await _memberTypeService.UpdateAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Chỉnh sửa loại bạn đọc";
-            return View("Edit", data);
-        }
+        await _memberTypeService.UpdateAsync(data);
+        TempData["SuccessMessage"] = "Cập nhật loại bạn đọc thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -100,10 +73,7 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var memberType = await _memberTypeService.GetAsync(id);
-        if (memberType == null)
-            return NotFound();
-
+        var memberType = await _memberTypeService.GetRequiredAsync(id);
         ViewBag.InUse = await _memberTypeService.InUseAsync(id);
         return View(memberType);
     }
@@ -115,17 +85,8 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        try
-        {
-            await _memberTypeService.DeleteAsync(id);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            var memberType = await _memberTypeService.GetAsync(id);
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.InUse = await _memberTypeService.InUseAsync(id);
-            return View(memberType);
-        }
+        await _memberTypeService.DeleteAsync(id);
+        TempData["SuccessMessage"] = "Xóa loại bạn đọc thành công!";
+        return RedirectToAction(nameof(Index));
     }
 }

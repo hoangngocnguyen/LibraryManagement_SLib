@@ -1,3 +1,4 @@
+using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.Entities;
 
@@ -5,7 +6,7 @@ namespace SLib23T1080015.BusinessLayer
 {
     /// <summary>
     /// Các chức năng nghiệp vụ liên quan đến thể loại (Category).
-    /// Dữ liệu đầu vào không hợp lệ hoặc vi phạm nghiệp vụ sẽ throw Exception.
+    /// Validate dùng ErrorCollector để gom lỗi và ném BusinessException.
     /// </summary>
     public class CategoryService
     {
@@ -22,18 +23,33 @@ namespace SLib23T1080015.BusinessLayer
         /// <summary>
         /// Lấy danh sách thể loại.
         /// </summary>
-        public async Task<IList<Category>> ListAsync()
+        public Task<IList<Category>> ListAsync()
         {
-            return await _categoryRepository.ListAsync();
+            return _categoryRepository.ListAsync();
         }
 
         /// <summary>
-        /// Lấy thông tin một thể loại. Trả về null nếu không tồn tại.
+        /// Lấy thông tin một thể loại. Trả về null nếu không tồn tại hoặc ID không hợp lệ.
         /// </summary>
         public async Task<Category?> GetAsync(int categoryId)
         {
-            ValidateId(categoryId);
+            if (categoryId <= 0) return null;
             return await _categoryRepository.GetAsync(categoryId);
+        }
+
+        /// <summary>
+        /// Lấy thông tin một thể loại, ném NotFoundException nếu không tìm thấy.
+        /// </summary>
+        public async Task<Category> GetRequiredAsync(int categoryId)
+        {
+            if (categoryId <= 0)
+                throw new NotFoundException("Mã thể loại không hợp lệ.");
+
+            var category = await _categoryRepository.GetAsync(categoryId);
+            if (category == null)
+                throw new NotFoundException("Thể loại không tồn tại hoặc đã bị xóa.");
+
+            return category;
         }
 
         /// <summary>
@@ -41,8 +57,7 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<int> AddAsync(Category data)
         {
-            await ValidateAsync(data, isNew: true);
-            await EnsureNameNotDuplicatedAsync(data.CategoryName, excludeId: 0);
+            await ValidateAsync(data, excludeId: 0);
 
             data.CategoryName = data.CategoryName.Trim();
             data.Description = data.Description?.Trim();
@@ -54,14 +69,14 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> UpdateAsync(Category data)
         {
-            ValidateId(data.CategoryId);
-            await ValidateAsync(data, isNew: false);
+            if (data == null || data.CategoryId <= 0)
+                throw new NotFoundException("Mã thể loại không hợp lệ.");
 
             var existing = await _categoryRepository.GetAsync(data.CategoryId);
             if (existing == null)
-                throw new InvalidOperationException("Thể loại không tồn tại");
+                throw new NotFoundException("Thể loại không tồn tại hoặc đã bị xóa.");
 
-            await EnsureNameNotDuplicatedAsync(data.CategoryName, excludeId: data.CategoryId);
+            await ValidateAsync(data, excludeId: data.CategoryId);
 
             data.CategoryName = data.CategoryName.Trim();
             data.Description = data.Description?.Trim();
@@ -73,14 +88,15 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> DeleteAsync(int categoryId)
         {
-            ValidateId(categoryId);
+            if (categoryId <= 0)
+                throw new NotFoundException("Mã thể loại không hợp lệ.");
 
             var existing = await _categoryRepository.GetAsync(categoryId);
             if (existing == null)
-                throw new InvalidOperationException("Thể loại không tồn tại");
+                throw new NotFoundException("Thể loại không tồn tại hoặc đã bị xóa.");
 
             if (await _categoryRepository.InUseAsync(categoryId))
-                throw new InvalidOperationException("Thể loại đang được sử dụng hoặc có thể loại con, không thể xóa");
+                throw new BusinessException("Thể loại đang được sử dụng hoặc có thể loại con, không thể xóa.");
 
             return await _categoryRepository.DeleteAsync(categoryId);
         }
@@ -90,55 +106,59 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> InUseAsync(int categoryId)
         {
-            ValidateId(categoryId);
+            if (categoryId <= 0) return false;
             return await _categoryRepository.InUseAsync(categoryId);
         }
 
         #region Private helpers
 
-        private static void ValidateId(int categoryId)
-        {
-            if (categoryId <= 0)
-                throw new ArgumentException("Mã thể loại không hợp lệ", nameof(categoryId));
-        }
-
-        private async Task ValidateAsync(Category data, bool isNew)
+        /// <summary>
+        /// Kiểm tra toàn diện dữ liệu và nghiệp vụ của thể loại, gom tất cả ô sai bằng ErrorCollector.
+        /// </summary>
+        private async Task ValidateAsync(Category data, int excludeId)
         {
             if (data == null)
-                throw new ArgumentNullException(nameof(data), "Dữ liệu thể loại không được để trống");
+                throw new BusinessException("Dữ liệu thể loại không được để trống.");
 
-            if (string.IsNullOrWhiteSpace(data.CategoryName))
-                throw new ArgumentException("Tên thể loại không được để trống", nameof(data));
+            var errors = new ErrorCollector();
 
-            if (data.CategoryName.Trim().Length > MaxCategoryNameLength)
-                throw new ArgumentException(
-                    $"Tên thể loại không được vượt quá {MaxCategoryNameLength} ký tự", nameof(data));
+            // 1. Kiểm tra ô Tên thể loại
+            errors.Required(data.CategoryName, nameof(data.CategoryName), "tên thể loại")
+                  .MaxLength(data.CategoryName?.Trim(), MaxCategoryNameLength, nameof(data.CategoryName), "Tên thể loại");
 
-            if (!isNew && data.ParentCategoryId.HasValue && data.ParentCategoryId.Value == data.CategoryId)
-                throw new ArgumentException("Thể loại cha không thể là chính nó", nameof(data));
+            // Kiểm tra trùng tên từ CSDL
+            if (!string.IsNullOrWhiteSpace(data.CategoryName) && data.CategoryName.Trim().Length <= MaxCategoryNameLength)
+            {
+                var duplicated = await IsNameDuplicatedAsync(data.CategoryName, excludeId);
+                errors.Check(!duplicated, nameof(data.CategoryName), "Tên thể loại đã tồn tại trong hệ thống.");
+            }
+
+            // 2. Kiểm tra ô Thể loại cha
+            if (excludeId > 0 && data.ParentCategoryId.HasValue)
+            {
+                errors.Check(data.ParentCategoryId.Value != excludeId, nameof(data.ParentCategoryId), "Thể loại cha không thể là chính nó.");
+            }
 
             if (data.ParentCategoryId.HasValue && data.ParentCategoryId.Value > 0)
             {
                 var parent = await _categoryRepository.GetAsync(data.ParentCategoryId.Value);
-                if (parent == null)
-                    throw new ArgumentException("Thể loại cha không tồn tại", nameof(data));
+                errors.Check(parent != null, nameof(data.ParentCategoryId), "Thể loại cha không tồn tại.");
             }
+
+            // Gom tất cả lỗi và ném BusinessException
+            errors.ThrowIfAny();
         }
 
-        private async Task EnsureNameNotDuplicatedAsync(string categoryName, int excludeId)
+        private async Task<bool> IsNameDuplicatedAsync(string categoryName, int excludeId)
         {
             var name = categoryName.Trim();
             var categories = await _categoryRepository.ListAsync();
 
-            bool duplicated = categories.Any(c =>
+            return categories.Any(c =>
                 c.CategoryId != excludeId &&
                 string.Equals(c.CategoryName?.Trim(), name, StringComparison.OrdinalIgnoreCase));
-
-            if (duplicated)
-                throw new InvalidOperationException("Tên thể loại đã tồn tại");
         }
 
         #endregion
     }
 }
-

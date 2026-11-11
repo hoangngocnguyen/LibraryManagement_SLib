@@ -4,6 +4,10 @@ using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
+/// <summary>
+/// Quản lý vị trí lưu trữ (Clean Controller: không try/catch, không if kiểm tra dữ liệu).
+/// Bắt lỗi tự động thông qua BusinessExceptionFilter.
+/// </summary>
 public class LocationController(LocationService _locationService) : Controller
 {
     public async Task<IActionResult> Index()
@@ -29,23 +33,9 @@ public class LocationController(LocationService _locationService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Location data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Bổ sung vị trí lưu trữ";
-            return View("Edit", data);
-        }
-
-        try
-        {
-            await _locationService.AddAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Bổ sung vị trí lưu trữ";
-            return View("Edit", data);
-        }
+        await _locationService.AddAsync(data);
+        TempData["SuccessMessage"] = "Bổ sung vị trí lưu trữ thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -54,10 +44,7 @@ public class LocationController(LocationService _locationService) : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var location = await _locationService.GetAsync(id);
-        if (location == null)
-            return RedirectToAction(nameof(Index));
-
+        var location = await _locationService.GetRequiredAsync(id);
         ViewBag.Title = "Chỉnh sửa vị trí lưu trữ";
         return View("Edit", location);
     }
@@ -69,23 +56,9 @@ public class LocationController(LocationService _locationService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Location data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Chỉnh sửa vị trí lưu trữ";
-            return View("Edit", data);
-        }
-
-        try
-        {
-            await _locationService.UpdateAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Chỉnh sửa vị trí lưu trữ";
-            return View("Edit", data);
-        }
+        await _locationService.UpdateAsync(data);
+        TempData["SuccessMessage"] = "Cập nhật vị trí lưu trữ thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -94,10 +67,7 @@ public class LocationController(LocationService _locationService) : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var location = await _locationService.GetAsync(id);
-        if (location == null)
-            return NotFound();
-
+        var location = await _locationService.GetRequiredAsync(id);
         ViewBag.InUse = await _locationService.InUseAsync(id);
         return View(location);
     }
@@ -109,17 +79,8 @@ public class LocationController(LocationService _locationService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        try
-        {
-            await _locationService.DeleteAsync(id);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            var location = await _locationService.GetAsync(id);
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.InUse = await _locationService.InUseAsync(id);
-            return View(location);
-        }
+        await _locationService.DeleteAsync(id);
+        TempData["SuccessMessage"] = "Xóa vị trí lưu trữ thành công!";
+        return RedirectToAction(nameof(Index));
     }
 }

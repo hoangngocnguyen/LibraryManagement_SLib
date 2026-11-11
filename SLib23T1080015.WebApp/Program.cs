@@ -1,9 +1,9 @@
 using SLib23T1080015.BusinessLayer;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.DataLayer.SQLServer;
+using SLib23T1080015.WebApp.Filters;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
-
 
 // Cấu hình Định dạng Ngày tháng và Ngôn ngữ mặc định sang vi-VN
 var cultureInfo = new CultureInfo("vi-VN");
@@ -15,9 +15,9 @@ cultureInfo.DateTimeFormat.ShortTimePattern = "HH:mm";
 cultureInfo.DateTimeFormat.LongTimePattern = "HH:mm:ss";
 
 // 2. Định dạng Số & Giá tiền theo chuẩn Việt Nam
-cultureInfo.NumberFormat.CurrencySymbol = "₫"; // Ký hiệu tiền tệ (hoặc "VNĐ")
-cultureInfo.NumberFormat.CurrencyGroupSeparator = "."; // Dấu phân cách hàng nghìn (VD: 100.000)
-cultureInfo.NumberFormat.CurrencyDecimalSeparator = ","; // Dấu phân cách thập phân (VD: 100,50)
+cultureInfo.NumberFormat.CurrencySymbol = "₫";
+cultureInfo.NumberFormat.CurrencyGroupSeparator = ".";
+cultureInfo.NumberFormat.CurrencyDecimalSeparator = ",";
 cultureInfo.NumberFormat.NumberGroupSeparator = ".";
 cultureInfo.NumberFormat.NumberDecimalSeparator = ",";
 
@@ -29,11 +29,19 @@ var localizationOptions = new RequestLocalizationOptions
     SupportedUICultures = new List<CultureInfo> { cultureInfo }
 };
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Đăng ký bộ lọc xử lý BusinessException toàn cục
+    options.Filters.Add<BusinessExceptionFilter>();
+
+    // Cấu hình thông báo tiếng Việt thuần cho Model Binding chuẩn ASP.NET Core (không dùng thư viện ngoài)
+    options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(_ => "Trường này không được để trống.");
+    options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((value, field) => $"Giá trị '{value}' không hợp lệ.");
+    options.ModelBindingMessageProvider.SetMissingKeyOrValueAccessor(() => "Giá trị bắt buộc bị thiếu.");
+});
 
 builder.Services.AddScoped(_ => new DbHelper(builder.Configuration));
 
@@ -56,7 +64,6 @@ builder.Services.AddScoped<PublisherService>();
 var app = builder.Build();
 
 app.UseRequestLocalization(localizationOptions);
-
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

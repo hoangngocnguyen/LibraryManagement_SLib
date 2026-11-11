@@ -4,6 +4,10 @@ using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
+/// <summary>
+/// Quản lý ngôn ngữ (Clean Controller: không try/catch, không if kiểm tra dữ liệu).
+/// Bắt lỗi tự động thông qua BusinessExceptionFilter.
+/// </summary>
 public class LanguageController(LanguageService _languageService) : Controller
 {
     public async Task<IActionResult> Index()
@@ -29,23 +33,9 @@ public class LanguageController(LanguageService _languageService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Language data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Bổ sung ngôn ngữ";
-            return View("Edit", data);
-        }
-
-        try
-        {
-            await _languageService.AddAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Bổ sung ngôn ngữ";
-            return View("Edit", data);
-        }
+        await _languageService.AddAsync(data);
+        TempData["SuccessMessage"] = "Bổ sung ngôn ngữ thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -54,10 +44,7 @@ public class LanguageController(LanguageService _languageService) : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var language = await _languageService.GetAsync(id);
-        if (language == null)
-            return RedirectToAction(nameof(Index));
-
+        var language = await _languageService.GetRequiredAsync(id);
         ViewBag.Title = "Chỉnh sửa ngôn ngữ";
         return View("Edit", language);
     }
@@ -69,23 +56,9 @@ public class LanguageController(LanguageService _languageService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Language data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Chỉnh sửa ngôn ngữ";
-            return View("Edit", data);
-        }
-
-        try
-        {
-            await _languageService.UpdateAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Chỉnh sửa ngôn ngữ";
-            return View("Edit", data);
-        }
+        await _languageService.UpdateAsync(data);
+        TempData["SuccessMessage"] = "Cập nhật ngôn ngữ thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -94,10 +67,7 @@ public class LanguageController(LanguageService _languageService) : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var language = await _languageService.GetAsync(id);
-        if (language == null)
-            return NotFound();
-
+        var language = await _languageService.GetRequiredAsync(id);
         ViewBag.InUse = await _languageService.InUseAsync(id);
         return View(language);
     }
@@ -109,17 +79,8 @@ public class LanguageController(LanguageService _languageService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        try
-        {
-            await _languageService.DeleteAsync(id);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            var language = await _languageService.GetAsync(id);
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.InUse = await _languageService.InUseAsync(id);
-            return View(language);
-        }
+        await _languageService.DeleteAsync(id);
+        TempData["SuccessMessage"] = "Xóa ngôn ngữ thành công!";
+        return RedirectToAction(nameof(Index));
     }
 }

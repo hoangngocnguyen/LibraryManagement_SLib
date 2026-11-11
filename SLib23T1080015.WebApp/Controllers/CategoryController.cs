@@ -4,6 +4,10 @@ using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
+/// <summary>
+/// Quản lý thể loại (Clean Controller: không try/catch, không if kiểm tra dữ liệu).
+/// Bắt lỗi tự động thông qua BusinessExceptionFilter.
+/// </summary>
 public class CategoryController(CategoryService _categoryService) : Controller
 {
     public async Task<IActionResult> Index()
@@ -30,25 +34,13 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Category data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Bổ sung thể loại";
-            ViewBag.ParentCategories = await _categoryService.ListAsync();
-            return View("Edit", data);
-        }
+        // Gán trước ViewBag để nếu Filter render lại form khi lỗi thì dropdown cha vẫn đủ dữ liệu
+        ViewBag.Title = "Bổ sung thể loại";
+        ViewBag.ParentCategories = await _categoryService.ListAsync();
 
-        try
-        {
-            await _categoryService.AddAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Bổ sung thể loại";
-            ViewBag.ParentCategories = await _categoryService.ListAsync();
-            return View("Edit", data);
-        }
+        await _categoryService.AddAsync(data);
+        TempData["SuccessMessage"] = "Bổ sung thể loại thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -57,11 +49,9 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var category = await _categoryService.GetAsync(id);
-        if (category == null)
-            return RedirectToAction(nameof(Index));
-
+        var category = await _categoryService.GetRequiredAsync(id);
         var allCategories = await _categoryService.ListAsync();
+
         ViewBag.Title = "Chỉnh sửa thể loại";
         ViewBag.ParentCategories = allCategories.Where(c => c.CategoryId != id).ToList();
         return View("Edit", category);
@@ -74,27 +64,13 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Category data)
     {
-        if (!ModelState.IsValid)
-        {
-            ViewBag.Title = "Chỉnh sửa thể loại";
-            var allCategories = await _categoryService.ListAsync();
-            ViewBag.ParentCategories = allCategories.Where(c => c.CategoryId != data.CategoryId).ToList();
-            return View("Edit", data);
-        }
+        var allCategories = await _categoryService.ListAsync();
+        ViewBag.Title = "Chỉnh sửa thể loại";
+        ViewBag.ParentCategories = allCategories.Where(c => c.CategoryId != data.CategoryId).ToList();
 
-        try
-        {
-            await _categoryService.UpdateAsync(data);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Title = "Chỉnh sửa thể loại";
-            var allCategories = await _categoryService.ListAsync();
-            ViewBag.ParentCategories = allCategories.Where(c => c.CategoryId != data.CategoryId).ToList();
-            return View("Edit", data);
-        }
+        await _categoryService.UpdateAsync(data);
+        TempData["SuccessMessage"] = "Cập nhật thể loại thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -103,10 +79,7 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var category = await _categoryService.GetAsync(id);
-        if (category == null)
-            return NotFound();
-
+        var category = await _categoryService.GetRequiredAsync(id);
         ViewBag.InUse = await _categoryService.InUseAsync(id);
         return View(category);
     }
@@ -118,17 +91,8 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        try
-        {
-            await _categoryService.DeleteAsync(id);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            var category = await _categoryService.GetAsync(id);
-            ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.InUse = await _categoryService.InUseAsync(id);
-            return View(category);
-        }
+        await _categoryService.DeleteAsync(id);
+        TempData["SuccessMessage"] = "Xóa thể loại thành công!";
+        return RedirectToAction(nameof(Index));
     }
 }

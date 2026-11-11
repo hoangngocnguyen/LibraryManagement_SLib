@@ -4,20 +4,18 @@
 }
 
 <div class="row mb-3 align-items-center">
-    <!-- Thanh tìm kiếm bên trái -->
-    <div class="col-md-6 col-lg-6 mb-2 mb-md-0">
-        <form asp-action="Index" method="get">
-            <div class="input-group">
-                <input type="text" name="searchString" value="@Context.Request.Query["searchString"]" class="form-control" placeholder="Nhập tên tác giả..." />
-                <button type="submit" class="btn btn-outline-secondary">
-                    <i class="bi bi-search"></i> Tìm kiếm
-                </button>
-            </div>
-        </form>
+    <div class="col-md-6 mb-2 mb-md-0">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" id="txtSearch" class="form-control" autocomplete="off"
+                   placeholder="Nhập tên tác giả để lọc..." />
+            <button type="button" id="btnSearch" class="btn btn-outline-secondary">
+                <i class="bi bi-search"></i>
+            </button>
+        </div>
     </div>
 
-    <!-- Nút Bổ sung nằm bên phải ô tìm kiếm -->
-    <div class="col-md-6 col-lg-6 text-md-end">
+    <div class="col-md-6 text-md-end">
         <a asp-action="Create" class="btn btn-primary">
             <i class="bi bi-plus-lg me-1"></i> Bổ sung tác giả
         </a>
@@ -30,7 +28,7 @@
 }
 else
 {
-    <table class="table table-bordered table-striped align-middle">
+    <table id="tblAuthor" class="table table-bordered table-striped align-middle">
         <thead>
             <tr>
                 <th style="width: 130px;">Tên tác giả</th>
@@ -60,7 +58,8 @@ else
                         }
                     </td>
                     <td class="text-center">
-                        <a asp-action="Edit" asp-route-id="@item.AuthorId" class="btn btn-sm btn-outline-primary me-1" title="Sửa">
+                        <a asp-action="Edit" asp-route-id="@item.AuthorId" class="btn btn-sm btn-outline-primary me-1"
+                           title="Sửa">
                             <i class="bi bi-pencil-square"></i>
                         </a>
                         <a asp-action="Delete" asp-route-id="@item.AuthorId" class="btn btn-sm btn-outline-danger" title="Xóa">
@@ -71,4 +70,46 @@ else
             }
         </tbody>
     </table>
+
+    <div id="noResult" class="alert alert-warning d-none">Không tìm thấy tác giả nào phù hợp.</div>
+
+    <script>
+        (function () {
+            const input = document.getElementById('txtSearch');
+            const clearBtn = document.getElementById('btnClearSearch');
+            const rows = document.querySelectorAll('#tblAuthor tbody tr');
+            const noResult = document.getElementById('noResult');
+
+            // Chữ thường + bỏ dấu tiếng Việt (đ không tự tách dấu nên phải thay riêng)
+            const normalize = s => (s || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .trim();
+
+            function filter() {
+                const keyword = normalize(input.value);
+                let shown = 0;
+
+                rows.forEach(function (row) {
+                    const name = normalize(row.cells[0].textContent);   // cột Tên tác giả
+                    const match = name.includes(keyword);
+                    row.style.display = match ? '' : 'none';
+                    if (match) shown++;
+                });
+
+                noResult.classList.toggle('d-none', shown !== 0);
+            }
+
+            input.addEventListener('input', filter);
+            searchBtn.addEventListener('click', search);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    search();
+                }
+            });
+        })();
+    </script>
 }

@@ -1,3 +1,4 @@
+using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.Entities;
 
@@ -5,7 +6,7 @@ namespace SLib23T1080015.BusinessLayer
 {
     /// <summary>
     /// Các chức năng nghiệp vụ liên quan đến loại bạn đọc (MemberType).
-    /// Dữ liệu đầu vào không hợp lệ hoặc vi phạm nghiệp vụ sẽ throw Exception.
+    /// Validate dùng ErrorCollector để gom lỗi và ném BusinessException.
     /// </summary>
     public class MemberTypeService
     {
@@ -22,18 +23,33 @@ namespace SLib23T1080015.BusinessLayer
         /// <summary>
         /// Lấy danh sách loại bạn đọc.
         /// </summary>
-        public async Task<IList<MemberType>> ListAsync()
+        public Task<IList<MemberType>> ListAsync()
         {
-            return await _memberTypeRepository.ListAsync();
+            return _memberTypeRepository.ListAsync();
         }
 
         /// <summary>
-        /// Lấy thông tin một loại bạn đọc. Trả về null nếu không tồn tại.
+        /// Lấy thông tin một loại bạn đọc. Trả về null nếu không tồn tại hoặc ID không hợp lệ.
         /// </summary>
         public async Task<MemberType?> GetAsync(int memberTypeId)
         {
-            ValidateId(memberTypeId);
+            if (memberTypeId <= 0) return null;
             return await _memberTypeRepository.GetAsync(memberTypeId);
+        }
+
+        /// <summary>
+        /// Lấy thông tin một loại bạn đọc, ném NotFoundException nếu không tìm thấy.
+        /// </summary>
+        public async Task<MemberType> GetRequiredAsync(int memberTypeId)
+        {
+            if (memberTypeId <= 0)
+                throw new NotFoundException("Mã loại bạn đọc không hợp lệ.");
+
+            var memberType = await _memberTypeRepository.GetAsync(memberTypeId);
+            if (memberType == null)
+                throw new NotFoundException("Loại bạn đọc không tồn tại hoặc đã bị xóa.");
+
+            return memberType;
         }
 
         /// <summary>
@@ -41,8 +57,7 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<int> AddAsync(MemberType data)
         {
-            Validate(data);
-            await EnsureTypeNameNotDuplicatedAsync(data.TypeName, excludeId: 0);
+            await ValidateAsync(data, excludeId: 0);
 
             data.TypeName = data.TypeName.Trim();
             return await _memberTypeRepository.AddAsync(data);
@@ -53,14 +68,14 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> UpdateAsync(MemberType data)
         {
-            Validate(data);
-            ValidateId(data.MemberTypeId);
+            if (data == null || data.MemberTypeId <= 0)
+                throw new NotFoundException("Mã loại bạn đọc không hợp lệ.");
 
             var existing = await _memberTypeRepository.GetAsync(data.MemberTypeId);
             if (existing == null)
-                throw new InvalidOperationException("Loại bạn đọc không tồn tại");
+                throw new NotFoundException("Loại bạn đọc không tồn tại hoặc đã bị xóa.");
 
-            await EnsureTypeNameNotDuplicatedAsync(data.TypeName, excludeId: data.MemberTypeId);
+            await ValidateAsync(data, excludeId: data.MemberTypeId);
 
             data.TypeName = data.TypeName.Trim();
             return await _memberTypeRepository.UpdateAsync(data);
@@ -71,14 +86,15 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> DeleteAsync(int memberTypeId)
         {
-            ValidateId(memberTypeId);
+            if (memberTypeId <= 0)
+                throw new NotFoundException("Mã loại bạn đọc không hợp lệ.");
 
             var existing = await _memberTypeRepository.GetAsync(memberTypeId);
             if (existing == null)
-                throw new InvalidOperationException("Loại bạn đọc không tồn tại");
+                throw new NotFoundException("Loại bạn đọc không tồn tại hoặc đã bị xóa.");
 
             if (await _memberTypeRepository.InUseAsync(memberTypeId))
-                throw new InvalidOperationException("Loại bạn đọc đang được sử dụng, không thể xóa");
+                throw new BusinessException("Loại bạn đọc đang được sử dụng, không thể xóa.");
 
             return await _memberTypeRepository.DeleteAsync(memberTypeId);
         }
@@ -88,54 +104,51 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> InUseAsync(int memberTypeId)
         {
-            ValidateId(memberTypeId);
+            if (memberTypeId <= 0) return false;
             return await _memberTypeRepository.InUseAsync(memberTypeId);
         }
 
         #region Private helpers
 
-        private static void ValidateId(int memberTypeId)
-        {
-            if (memberTypeId <= 0)
-                throw new ArgumentException("Mã loại bạn đọc không hợp lệ", nameof(memberTypeId));
-        }
-
-        private static void Validate(MemberType data)
+        /// <summary>
+        /// Kiểm tra toàn diện dữ liệu và nghiệp vụ của loại bạn đọc, gom tất cả ô sai bằng ErrorCollector.
+        /// </summary>
+        private async Task ValidateAsync(MemberType data, int excludeId)
         {
             if (data == null)
-                throw new ArgumentNullException(nameof(data), "Dữ liệu loại bạn đọc không được để trống");
+                throw new BusinessException("Dữ liệu loại bạn đọc không được để trống.");
 
-            if (string.IsNullOrWhiteSpace(data.TypeName))
-                throw new ArgumentException("Tên loại bạn đọc không được để trống", nameof(data));
+            var errors = new ErrorCollector();
 
-            if (data.TypeName.Trim().Length > MaxTypeNameLength)
-                throw new ArgumentException(
-                    $"Tên loại bạn đọc không được vượt quá {MaxTypeNameLength} ký tự", nameof(data));
+            // 1. Kiểm tra ô Tên loại bạn đọc
+            errors.Required(data.TypeName, nameof(data.TypeName), "tên loại bạn đọc")
+                  .MaxLength(data.TypeName?.Trim(), MaxTypeNameLength, nameof(data.TypeName), "Tên loại bạn đọc");
 
-            if (data.MaxActiveLoans < 0)
-                throw new ArgumentException("Số sách mượn tối đa không được âm", nameof(data));
+            if (!string.IsNullOrWhiteSpace(data.TypeName) && data.TypeName.Trim().Length <= MaxTypeNameLength)
+            {
+                var duplicated = await IsTypeNameDuplicatedAsync(data.TypeName, excludeId);
+                errors.Check(!duplicated, nameof(data.TypeName), "Tên loại bạn đọc đã tồn tại trong hệ thống.");
+            }
 
-            if (data.LoanPeriodDays <= 0)
-                throw new ArgumentException("Thời hạn mượn (ngày) phải lớn hơn 0", nameof(data));
+            // 2. Kiểm tra các ràng buộc số
+            errors.Check(data.MaxActiveLoans >= 0, nameof(data.MaxActiveLoans), "Số sách mượn tối đa không được âm.")
+                  .Check(data.LoanPeriodDays > 0, nameof(data.LoanPeriodDays), "Thời hạn mượn (ngày) phải lớn hơn 0.")
+                  .Check(data.MaxRenewals >= 0, nameof(data.MaxRenewals), "Số lần gia hạn tối đa không được âm.");
 
-            if (data.MaxRenewals < 0)
-                throw new ArgumentException("Số lần gia hạn tối đa không được âm", nameof(data));
+            // Gom tất cả lỗi và ném BusinessException
+            errors.ThrowIfAny();
         }
 
-        private async Task EnsureTypeNameNotDuplicatedAsync(string typeName, int excludeId)
+        private async Task<bool> IsTypeNameDuplicatedAsync(string typeName, int excludeId)
         {
             var name = typeName.Trim();
             var list = await _memberTypeRepository.ListAsync();
 
-            bool duplicated = list.Any(m =>
+            return list.Any(m =>
                 m.MemberTypeId != excludeId &&
                 string.Equals(m.TypeName?.Trim(), name, StringComparison.OrdinalIgnoreCase));
-
-            if (duplicated)
-                throw new InvalidOperationException("Tên loại bạn đọc đã tồn tại");
         }
 
         #endregion
     }
 }
-
