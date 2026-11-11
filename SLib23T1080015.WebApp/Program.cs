@@ -1,6 +1,34 @@
 using SLib23T1080015.BusinessLayer;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.DataLayer.SQLServer;
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
+
+
+// Cấu hình Định dạng Ngày tháng và Ngôn ngữ mặc định sang vi-VN
+var cultureInfo = new CultureInfo("vi-VN");
+
+// 1. Định dạng Ngày tháng (dd/MM/yyyy)
+cultureInfo.DateTimeFormat.ShortDatePattern = "dd/MM/yyyy";
+cultureInfo.DateTimeFormat.LongDatePattern = "dd MMMM yyyy";
+cultureInfo.DateTimeFormat.ShortTimePattern = "HH:mm";
+cultureInfo.DateTimeFormat.LongTimePattern = "HH:mm:ss";
+
+// 2. Định dạng Số & Giá tiền theo chuẩn Việt Nam
+cultureInfo.NumberFormat.CurrencySymbol = "₫"; // Ký hiệu tiền tệ (hoặc "VNĐ")
+cultureInfo.NumberFormat.CurrencyGroupSeparator = "."; // Dấu phân cách hàng nghìn (VD: 100.000)
+cultureInfo.NumberFormat.CurrencyDecimalSeparator = ","; // Dấu phân cách thập phân (VD: 100,50)
+cultureInfo.NumberFormat.NumberGroupSeparator = ".";
+cultureInfo.NumberFormat.NumberDecimalSeparator = ",";
+
+// Áp dụng Culture mặc định cho toàn bộ ứng dụng
+var localizationOptions = new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(cultureInfo),
+    SupportedCultures = new List<CultureInfo> { cultureInfo },
+    SupportedUICultures = new List<CultureInfo> { cultureInfo }
+};
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +54,9 @@ builder.Services.AddScoped<MemberTypeService>();
 builder.Services.AddScoped<PublisherService>();
 
 var app = builder.Build();
+
+app.UseRequestLocalization(localizationOptions);
+
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

@@ -41,8 +41,12 @@ else
                         }
                     </td>
                     <td class="text-center">
-                        <a asp-action="Edit" asp-route-id="@item.LanguageId" class="btn btn-sm btn-outline-primary me-1">Sửa</a>
-                        <a asp-action="Delete" asp-route-id="@item.LanguageId" class="btn btn-sm btn-outline-danger">Xóa</a>
+                        <a asp-action="Edit" asp-route-id="@item.LanguageId" class="btn btn-sm btn-outline-primary me-1" title="Sửa">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@item.LanguageId" class="btn btn-sm btn-outline-danger" title="Xóa">
+                            <i class="bi bi-trash"></i>
+                        </a>
                     </td>
                 </tr>
             }

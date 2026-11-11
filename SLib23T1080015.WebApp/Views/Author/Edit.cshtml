@@ -1,47 +1,69 @@
-@model SLib23T1080015.Models.Entities.Author
+@model Author
 @{
-    ViewData["Title"] = "Chỉnh sửa tác giả";
+    bool isEdit = Model?.AuthorId > 0;
+    ViewData["Title"] = ViewBag.Title ?? (isEdit ? "Chỉnh sửa tác giả" : "Bổ sung tác giả");
 }
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="AuthorId" />
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header">
+        <h3 class="card-title">@ViewData["Title"]</h3>
+    </div>
 
+    <!-- Tự động chọn Action Edit hoặc Create -->
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="card-body">
+            <!-- Hiển thị lỗi chung từ Server (ví dụ: ngoại lệ Service) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="AuthorId" />
+            }
+
+            <!-- Tên tác giả -->
             <div class="mb-3">
-                <label asp-for="AuthorName" class="form-label">Tên tác giả</label>
-                <input asp-for="AuthorName" class="form-control" maxlength="255" autofocus />
+                <label asp-for="AuthorName" class="form-label fw-bold">Tên tác giả <span class="text-danger">*</span></label>
+                <input asp-for="AuthorName" class="form-control" maxlength="255" autofocus placeholder="Nhập tên tác giả..." />
+                <span asp-validation-for="AuthorName" class="text-danger"></span>
             </div>
 
+            <!-- Ngày sinh & Ngày mất -->
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label asp-for="BirthDate" class="form-label">Ngày sinh</label>
-                    <input asp-for="BirthDate" type="date" class="form-control"
-                           max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <input asp-for="BirthDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
                     <span asp-validation-for="BirthDate" class="text-danger"></span>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label asp-for="DeathDate" class="form-label">Ngày mất</label>
-                    <input asp-for="DeathDate" type="date" class="form-control"
-                           max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <input asp-for="DeathDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
                     <span asp-validation-for="DeathDate" class="text-danger"></span>
                 </div>
             </div>
 
+            <!-- Tiểu sử -->
             <div class="mb-3">
                 <label asp-for="Biography" class="form-label">Tiểu sử</label>
-                <textarea asp-for="Biography" class="form-control" rows="4"></textarea>
+                <textarea asp-for="Biography" class="form-control" rows="4" placeholder="Nhập tiểu sử tác giả..."></textarea>
+                <span asp-validation-for="Biography" class="text-danger"></span>
             </div>
 
+            <!-- Trạng thái -->
             <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+                <input asp-for="IsActive" class="form-check-input" id="IsActive" />
+                <label asp-for="IsActive" class="form-check-label" for="IsActive">Đang sử dụng</label>
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> Lưu thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-1">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </form>
 </div>
-

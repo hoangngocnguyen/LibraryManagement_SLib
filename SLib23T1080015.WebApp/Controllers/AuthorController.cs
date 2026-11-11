@@ -18,7 +18,8 @@ public class AuthorController(AuthorService _authorService) : Controller
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new Author { IsActive = true });
+        ViewBag.Title = "Bổ sung tác giả";
+        return View("Edit", new Author { IsActive = true });
     }
 
     /// <summary>
@@ -28,7 +29,11 @@ public class AuthorController(AuthorService _authorService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Author data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Bổ sung tác giả";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -50,9 +55,10 @@ public class AuthorController(AuthorService _authorService) : Controller
     {
         var author = await _authorService.GetAsync(id);
         if (author == null)
-            return NotFound();
+            return RedirectToAction(nameof(Index));
 
-        return View(author);
+        ViewBag.Title = "Chỉnh sửa tác giả";
+        return View("Edit", author);
     }
 
     /// <summary>
@@ -62,7 +68,11 @@ public class AuthorController(AuthorService _authorService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Author data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Chỉnh sửa tác giả";
+            return View("Edit", data);
+        }
 
         try
         {
