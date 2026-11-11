@@ -1,18 +1,30 @@
 @model SLib23T1080015.Models.Entities.Category
 @{
-    ViewData["Title"] = "Chỉnh sửa thể loại";
+    bool isEdit = Model?.CategoryId > 0;
+    ViewData["Title"] = ViewBag.Title ?? (isEdit ? "Chỉnh sửa thể loại" : "Bổ sung thể loại");
     var parentCategories = ViewBag.ParentCategories as IList<SLib23T1080015.Models.Entities.Category>;
 }
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="CategoryId" />
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header">
+        <h3 class="card-title">@ViewData["Title"]</h3>
+    </div>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="CategoryId" />
+            }
 
             <div class="mb-3">
-                <label asp-for="CategoryName" class="form-label">Tên thể loại</label>
-                <input asp-for="CategoryName" class="form-control" maxlength="255" autofocus />
+                <label asp-for="CategoryName" class="form-label fw-bold">Tên thể loại <span class="text-danger">*</span></label>
+                <input asp-for="CategoryName" class="form-control" maxlength="255" autofocus placeholder="Nhập tên thể loại..." />
+                <span asp-validation-for="CategoryName" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
@@ -27,21 +39,29 @@
                         }
                     }
                 </select>
+                <span asp-validation-for="ParentCategoryId" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Description" class="form-label">Mô tả</label>
-                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                <textarea asp-for="Description" class="form-control" rows="4" placeholder="Nhập mô tả..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
             </div>
 
             <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+                <input asp-for="IsActive" class="form-check-input" id="IsActive" />
+                <label asp-for="IsActive" class="form-check-label" for="IsActive">Đang sử dụng</label>
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> Lưu thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-1">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </form>
 </div>
 

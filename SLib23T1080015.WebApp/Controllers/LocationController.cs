@@ -18,7 +18,8 @@ public class LocationController(LocationService _locationService) : Controller
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new Location { IsActive = true });
+        ViewBag.Title = "Bổ sung vị trí lưu trữ";
+        return View("Edit", new Location { IsActive = true });
     }
 
     /// <summary>
@@ -28,7 +29,11 @@ public class LocationController(LocationService _locationService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Location data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Bổ sung vị trí lưu trữ";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -38,7 +43,8 @@ public class LocationController(LocationService _locationService) : Controller
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Bổ sung vị trí lưu trữ";
+            return View("Edit", data);
         }
     }
 
@@ -50,9 +56,10 @@ public class LocationController(LocationService _locationService) : Controller
     {
         var location = await _locationService.GetAsync(id);
         if (location == null)
-            return NotFound();
+            return RedirectToAction(nameof(Index));
 
-        return View(location);
+        ViewBag.Title = "Chỉnh sửa vị trí lưu trữ";
+        return View("Edit", location);
     }
 
     /// <summary>
@@ -62,7 +69,11 @@ public class LocationController(LocationService _locationService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Location data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Chỉnh sửa vị trí lưu trữ";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -72,7 +83,8 @@ public class LocationController(LocationService _locationService) : Controller
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Chỉnh sửa vị trí lưu trữ";
+            return View("Edit", data);
         }
     }
 

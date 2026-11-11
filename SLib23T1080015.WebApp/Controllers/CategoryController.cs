@@ -18,8 +18,9 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [HttpGet]
     public async Task<IActionResult> Create()
     {
+        ViewBag.Title = "Bổ sung thể loại";
         ViewBag.ParentCategories = await _categoryService.ListAsync();
-        return View(new Category { IsActive = true });
+        return View("Edit", new Category { IsActive = true });
     }
 
     /// <summary>
@@ -29,7 +30,12 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Category data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Bổ sung thể loại";
+            ViewBag.ParentCategories = await _categoryService.ListAsync();
+            return View("Edit", data);
+        }
 
         try
         {
@@ -39,8 +45,9 @@ public class CategoryController(CategoryService _categoryService) : Controller
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
+            ViewBag.Title = "Bổ sung thể loại";
             ViewBag.ParentCategories = await _categoryService.ListAsync();
-            return View(data);
+            return View("Edit", data);
         }
     }
 
@@ -52,11 +59,12 @@ public class CategoryController(CategoryService _categoryService) : Controller
     {
         var category = await _categoryService.GetAsync(id);
         if (category == null)
-            return NotFound();
+            return RedirectToAction(nameof(Index));
 
         var allCategories = await _categoryService.ListAsync();
+        ViewBag.Title = "Chỉnh sửa thể loại";
         ViewBag.ParentCategories = allCategories.Where(c => c.CategoryId != id).ToList();
-        return View(category);
+        return View("Edit", category);
     }
 
     /// <summary>
@@ -66,7 +74,13 @@ public class CategoryController(CategoryService _categoryService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Category data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Chỉnh sửa thể loại";
+            var allCategories = await _categoryService.ListAsync();
+            ViewBag.ParentCategories = allCategories.Where(c => c.CategoryId != data.CategoryId).ToList();
+            return View("Edit", data);
+        }
 
         try
         {
@@ -76,9 +90,10 @@ public class CategoryController(CategoryService _categoryService) : Controller
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
+            ViewBag.Title = "Chỉnh sửa thể loại";
             var allCategories = await _categoryService.ListAsync();
             ViewBag.ParentCategories = allCategories.Where(c => c.CategoryId != data.CategoryId).ToList();
-            return View(data);
+            return View("Edit", data);
         }
     }
 

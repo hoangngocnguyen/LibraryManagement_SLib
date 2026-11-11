@@ -1,49 +1,71 @@
 @model SLib23T1080015.Models.Entities.Publisher
 @{
-    ViewData["Title"] = "Chỉnh sửa nhà xuất bản";
+    bool isEdit = Model?.PublisherId > 0;
+    ViewData["Title"] = ViewBag.Title ?? (isEdit ? "Chỉnh sửa nhà xuất bản" : "Bổ sung nhà xuất bản");
 }
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="PublisherId" />
-            <input type="hidden" asp-for="CreatedAt" />
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header">
+        <h3 class="card-title">@ViewData["Title"]</h3>
+    </div>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="PublisherId" />
+                <input type="hidden" asp-for="CreatedAt" />
+            }
 
             <div class="mb-3">
-                <label asp-for="PublisherName" class="form-label">Tên nhà xuất bản</label>
-                <input asp-for="PublisherName" class="form-control" maxlength="255" autofocus />
+                <label asp-for="PublisherName" class="form-label fw-bold">Tên nhà xuất bản <span class="text-danger">*</span></label>
+                <input asp-for="PublisherName" class="form-control" maxlength="255" autofocus placeholder="Nhập tên nhà xuất bản..." />
+                <span asp-validation-for="PublisherName" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Address" class="form-label">Địa chỉ</label>
-                <input asp-for="Address" class="form-control" maxlength="255" />
+                <input asp-for="Address" class="form-control" maxlength="255" placeholder="Nhập địa chỉ..." />
+                <span asp-validation-for="Address" class="text-danger"></span>
             </div>
 
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label asp-for="Phone" class="form-label">Số điện thoại</label>
-                    <input asp-for="Phone" class="form-control" maxlength="50" />
+                    <input asp-for="Phone" class="form-control" maxlength="50" placeholder="Nhập số điện thoại..." />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label asp-for="Email" class="form-label">Email</label>
-                    <input asp-for="Email" type="email" class="form-control" maxlength="100" />
+                    <input asp-for="Email" type="email" class="form-control" maxlength="100" placeholder="example@email.com" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
                 </div>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Website" class="form-label">Website</label>
                 <input asp-for="Website" class="form-control" maxlength="255" placeholder="https://..." />
+                <span asp-validation-for="Website" class="text-danger"></span>
             </div>
 
             <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+                <input asp-for="IsActive" class="form-check-input" id="IsActive" />
+                <label asp-for="IsActive" class="form-check-label" for="IsActive">Đang sử dụng</label>
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> Lưu thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-1">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </form>
 </div>
 

@@ -18,7 +18,8 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new MemberType
+        ViewBag.Title = "Bổ sung loại bạn đọc";
+        return View("Edit", new MemberType
         {
             MaxActiveLoans = 3,
             LoanPeriodDays = 14,
@@ -34,7 +35,11 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MemberType data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Bổ sung loại bạn đọc";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -44,7 +49,8 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Bổ sung loại bạn đọc";
+            return View("Edit", data);
         }
     }
 
@@ -56,9 +62,10 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     {
         var memberType = await _memberTypeService.GetAsync(id);
         if (memberType == null)
-            return NotFound();
+            return RedirectToAction(nameof(Index));
 
-        return View(memberType);
+        ViewBag.Title = "Chỉnh sửa loại bạn đọc";
+        return View("Edit", memberType);
     }
 
     /// <summary>
@@ -68,7 +75,11 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(MemberType data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Chỉnh sửa loại bạn đọc";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -78,7 +89,8 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Chỉnh sửa loại bạn đọc";
+            return View("Edit", data);
         }
     }
 

@@ -1,42 +1,63 @@
 @model SLib23T1080015.Models.Entities.MemberType
 @{
-    ViewData["Title"] = "Chỉnh sửa loại bạn đọc";
+    bool isEdit = Model?.MemberTypeId > 0;
+    ViewData["Title"] = ViewBag.Title ?? (isEdit ? "Chỉnh sửa loại bạn đọc" : "Bổ sung loại bạn đọc");
 }
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="MemberTypeId" />
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header">
+        <h3 class="card-title">@ViewData["Title"]</h3>
+    </div>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="MemberTypeId" />
+            }
 
             <div class="mb-3">
-                <label asp-for="TypeName" class="form-label">Tên loại bạn đọc</label>
-                <input asp-for="TypeName" class="form-control" maxlength="255" autofocus />
+                <label asp-for="TypeName" class="form-label fw-bold">Tên loại bạn đọc <span class="text-danger">*</span></label>
+                <input asp-for="TypeName" class="form-control" maxlength="255" autofocus placeholder="Nhập tên loại bạn đọc..." />
+                <span asp-validation-for="TypeName" class="text-danger"></span>
             </div>
 
             <div class="row">
                 <div class="col-md-4 mb-3">
                     <label asp-for="MaxActiveLoans" class="form-label">Sách mượn tối đa</label>
-                    <input asp-for="MaxActiveLoans" type="number" class="form-control" min="0" />
+                    <input asp-for="MaxActiveLoans" type="number" class="form-control" min="0" placeholder="0" />
+                    <span asp-validation-for="MaxActiveLoans" class="text-danger"></span>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label asp-for="LoanPeriodDays" class="form-label">Thời hạn mượn (ngày)</label>
-                    <input asp-for="LoanPeriodDays" type="number" class="form-control" min="1" />
+                    <input asp-for="LoanPeriodDays" type="number" class="form-control" min="1" placeholder="14" />
+                    <span asp-validation-for="LoanPeriodDays" class="text-danger"></span>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label asp-for="MaxRenewals" class="form-label">Lần gia hạn tối đa</label>
-                    <input asp-for="MaxRenewals" type="number" class="form-control" min="0" />
+                    <input asp-for="MaxRenewals" type="number" class="form-control" min="0" placeholder="0" />
+                    <span asp-validation-for="MaxRenewals" class="text-danger"></span>
                 </div>
             </div>
 
             <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+                <input asp-for="IsActive" class="form-check-input" id="IsActive" />
+                <label asp-for="IsActive" class="form-check-label" for="IsActive">Đang sử dụng</label>
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> Lưu thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-1">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </form>
 </div>
 

@@ -1,32 +1,51 @@
 @model SLib23T1080015.Models.Entities.Language
 @{
-    ViewData["Title"] = "Chỉnh sửa ngôn ngữ";
+    bool isEdit = Model?.LanguageId > 0;
+    ViewData["Title"] = ViewBag.Title ?? (isEdit ? "Chỉnh sửa ngôn ngữ" : "Bổ sung ngôn ngữ");
 }
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="LanguageId" />
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header">
+        <h3 class="card-title">@ViewData["Title"]</h3>
+    </div>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="LanguageId" />
+            }
 
             <div class="mb-3">
-                <label asp-for="LanguageCode" class="form-label">Mã ngôn ngữ</label>
-                <input asp-for="LanguageCode" class="form-control" maxlength="20" autofocus />
+                <label asp-for="LanguageCode" class="form-label fw-bold">Mã ngôn ngữ <span class="text-danger">*</span></label>
+                <input asp-for="LanguageCode" class="form-control" maxlength="20" autofocus placeholder="Nhập mã ngôn ngữ..." />
+                <span asp-validation-for="LanguageCode" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="LanguageName" class="form-label">Tên ngôn ngữ</label>
-                <input asp-for="LanguageName" class="form-control" maxlength="255" />
+                <label asp-for="LanguageName" class="form-label fw-bold">Tên ngôn ngữ <span class="text-danger">*</span></label>
+                <input asp-for="LanguageName" class="form-control" maxlength="255" placeholder="Nhập tên ngôn ngữ..." />
+                <span asp-validation-for="LanguageName" class="text-danger"></span>
             </div>
 
             <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+                <input asp-for="IsActive" class="form-check-input" id="IsActive" />
+                <label asp-for="IsActive" class="form-check-label" for="IsActive">Đang sử dụng</label>
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> Lưu thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-1">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </form>
 </div>
 

@@ -18,7 +18,8 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new Publisher { IsActive = true });
+        ViewBag.Title = "Bổ sung nhà xuất bản";
+        return View("Edit", new Publisher { IsActive = true });
     }
 
     /// <summary>
@@ -28,7 +29,11 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Publisher data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Bổ sung nhà xuất bản";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -38,7 +43,8 @@ public class PublisherController(PublisherService _publisherService) : Controlle
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Bổ sung nhà xuất bản";
+            return View("Edit", data);
         }
     }
 
@@ -50,9 +56,10 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     {
         var publisher = await _publisherService.GetAsync(id);
         if (publisher == null)
-            return NotFound();
+            return RedirectToAction(nameof(Index));
 
-        return View(publisher);
+        ViewBag.Title = "Chỉnh sửa nhà xuất bản";
+        return View("Edit", publisher);
     }
 
     /// <summary>
@@ -62,7 +69,11 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Publisher data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Chỉnh sửa nhà xuất bản";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -72,7 +83,8 @@ public class PublisherController(PublisherService _publisherService) : Controlle
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Chỉnh sửa nhà xuất bản";
+            return View("Edit", data);
         }
     }
 

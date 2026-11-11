@@ -18,7 +18,8 @@ public class LanguageController(LanguageService _languageService) : Controller
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new Language { IsActive = true });
+        ViewBag.Title = "Bổ sung ngôn ngữ";
+        return View("Edit", new Language { IsActive = true });
     }
 
     /// <summary>
@@ -28,7 +29,11 @@ public class LanguageController(LanguageService _languageService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Language data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Bổ sung ngôn ngữ";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -38,7 +43,8 @@ public class LanguageController(LanguageService _languageService) : Controller
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Bổ sung ngôn ngữ";
+            return View("Edit", data);
         }
     }
 
@@ -50,9 +56,10 @@ public class LanguageController(LanguageService _languageService) : Controller
     {
         var language = await _languageService.GetAsync(id);
         if (language == null)
-            return NotFound();
+            return RedirectToAction(nameof(Index));
 
-        return View(language);
+        ViewBag.Title = "Chỉnh sửa ngôn ngữ";
+        return View("Edit", language);
     }
 
     /// <summary>
@@ -62,7 +69,11 @@ public class LanguageController(LanguageService _languageService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Language data)
     {
-        ModelState.Clear();
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Title = "Chỉnh sửa ngôn ngữ";
+            return View("Edit", data);
+        }
 
         try
         {
@@ -72,7 +83,8 @@ public class LanguageController(LanguageService _languageService) : Controller
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(data);
+            ViewBag.Title = "Chỉnh sửa ngôn ngữ";
+            return View("Edit", data);
         }
     }
 
