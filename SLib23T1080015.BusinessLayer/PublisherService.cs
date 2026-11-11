@@ -10,11 +10,11 @@ namespace SLib23T1080015.BusinessLayer
     /// </summary>
     public class PublisherService
     {
-        private const int MaxPublisherNameLength = 255;
-        private const int MaxAddressLength = 255;
-        private const int MaxPhoneLength = 50;
-        private const int MaxEmailLength = 100;
-        private const int MaxWebsiteLength = 255;
+        private const int MaxPublisherNameLength = 200;
+        private const int MaxAddressLength = 300;
+        private const int MaxPhoneLength = 20;
+        private const int MaxEmailLength = 254;
+        private const int MaxWebsiteLength = 300;
 
         private readonly IPublisherRepository _publisherRepository;
 

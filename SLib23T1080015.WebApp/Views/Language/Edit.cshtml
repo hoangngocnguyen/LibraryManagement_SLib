@@ -22,13 +22,13 @@
 
             <div class="mb-3">
                 <label asp-for="LanguageCode" class="form-label fw-bold">Mã ngôn ngữ <span class="text-danger">*</span></label>
-                <input asp-for="LanguageCode" class="form-control" maxlength="20" autofocus placeholder="Nhập mã ngôn ngữ..." />
+                <input asp-for="LanguageCode" class="form-control" maxlength="10" autofocus placeholder="Nhập mã ngôn ngữ..." />
                 <span asp-validation-for="LanguageCode" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="LanguageName" class="form-label fw-bold">Tên ngôn ngữ <span class="text-danger">*</span></label>
-                <input asp-for="LanguageName" class="form-control" maxlength="255" placeholder="Nhập tên ngôn ngữ..." />
+                <input asp-for="LanguageName" class="form-control" maxlength="100" placeholder="Nhập tên ngôn ngữ..." />
                 <span asp-validation-for="LanguageName" class="text-danger"></span>
             </div>
 

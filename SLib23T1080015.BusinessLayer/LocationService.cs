@@ -10,9 +10,9 @@ namespace SLib23T1080015.BusinessLayer
     /// </summary>
     public class LocationService
     {
-        private const int MaxLocationCodeLength = 50;
-        private const int MaxLocationNameLength = 255;
-        private const int MaxFloorLength = 50;
+        private const int MaxLocationCodeLength = 30;
+        private const int MaxLocationNameLength = 150;
+        private const int MaxFloorLength = 30;
         private const int MaxRoomLength = 50;
         private const int MaxShelfLength = 50;
 

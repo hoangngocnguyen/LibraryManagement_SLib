@@ -10,8 +10,8 @@ namespace SLib23T1080015.BusinessLayer
     /// </summary>
     public class LanguageService
     {
-        private const int MaxLanguageCodeLength = 20;
-        private const int MaxLanguageNameLength = 255;
+        private const int MaxLanguageCodeLength = 10;
+        private const int MaxLanguageNameLength = 100;
 
         private readonly ILanguageRepository _languageRepository;
 

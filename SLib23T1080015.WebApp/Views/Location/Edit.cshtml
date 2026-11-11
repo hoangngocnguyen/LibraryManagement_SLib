@@ -22,20 +22,20 @@
 
             <div class="mb-3">
                 <label asp-for="LocationCode" class="form-label fw-bold">Mã vị trí <span class="text-danger">*</span></label>
-                <input asp-for="LocationCode" class="form-control" maxlength="50" autofocus placeholder="Nhập mã vị trí..." />
+                <input asp-for="LocationCode" class="form-control" maxlength="30" autofocus placeholder="Nhập mã vị trí..." />
                 <span asp-validation-for="LocationCode" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="LocationName" class="form-label fw-bold">Tên vị trí <span class="text-danger">*</span></label>
-                <input asp-for="LocationName" class="form-control" maxlength="255" placeholder="Nhập tên vị trí..." />
+                <input asp-for="LocationName" class="form-control" maxlength="150" placeholder="Nhập tên vị trí..." />
                 <span asp-validation-for="LocationName" class="text-danger"></span>
             </div>
 
             <div class="row">
                 <div class="col-md-4 mb-3">
                     <label asp-for="Floor" class="form-label">Tầng</label>
-                    <input asp-for="Floor" class="form-control" maxlength="50" placeholder="Tầng..." />
+                    <input asp-for="Floor" class="form-control" maxlength="30" placeholder="Tầng..." />
                     <span asp-validation-for="Floor" class="text-danger"></span>
                 </div>
                 <div class="col-md-4 mb-3">

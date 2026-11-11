@@ -10,7 +10,7 @@ namespace SLib23T1080015.BusinessLayer
     /// </summary>
     public class CategoryService
     {
-        private const int MaxCategoryNameLength = 255;
+        private const int MaxCategoryNameLength = 150;
 
         private readonly ICategoryRepository _categoryRepository;
 

@@ -10,7 +10,7 @@ namespace SLib23T1080015.BusinessLayer
     /// </summary>
     public class MemberTypeService
     {
-        private const int MaxTypeNameLength = 255;
+        private const int MaxTypeNameLength = 100;
 
         private readonly IMemberTypeRepository _memberTypeRepository;
 
