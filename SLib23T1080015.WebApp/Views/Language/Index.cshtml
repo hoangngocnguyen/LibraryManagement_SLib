@@ -3,24 +3,39 @@
     ViewData["Title"] = "Danh mục ngôn ngữ";
 }
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">Bổ sung ngôn ngữ</a>
-</p>
+<div class="row mb-3 align-items-center">
+    <div class="col-md-6 mb-2 mb-md-0">
+        <div class="input-group border rounded-3 bg-white">
+            <input type="text" id="txtSearchLanguage" class="form-control border-0 bg-transparent shadow-none"
+                   placeholder="Nhập tên hoặc mã ngôn ngữ để lọc..." autocomplete="off" />
+            <button type="button" id="btnSearchLanguage"
+                    class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3">
+                <i class="bi bi-search fs-5"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="col-md-6 text-md-end">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Bổ sung ngôn ngữ
+        </a>
+    </div>
+</div>
 
 @if (Model.Count == 0)
 {
-    <p>Chưa có ngôn ngữ nào.</p>
+    <div class="alert alert-info">Chưa có ngôn ngữ nào.</div>
 }
 else
 {
-    <table class="table table-bordered table-striped align-middle">
+    <table id="tblLanguage" class="table table-bordered table-striped align-middle">
         <thead>
             <tr>
                 <th style="width: 80px;">Mã</th>
                 <th style="width: 150px;">Mã ngôn ngữ</th>
                 <th>Tên ngôn ngữ</th>
                 <th style="width: 130px;">Trạng thái</th>
-                <th style="width: 160px;" class="text-center">Thao tác</th>
+                <th style="width: 120px;" class="text-center">Thao tác</th>
             </tr>
         </thead>
         <tbody>
@@ -29,7 +44,7 @@ else
                 <tr>
                     <td>@item.LanguageId</td>
                     <td><code>@item.LanguageCode</code></td>
-                    <td>@item.LanguageName</td>
+                    <td class="fw-semibold">@item.LanguageName</td>
                     <td>
                         @if (item.IsActive)
                         {
@@ -52,4 +67,50 @@ else
             }
         </tbody>
     </table>
+
+    <div id="noResultLanguage" class="alert alert-warning mt-3 d-none">Không tìm thấy ngôn ngữ nào phù hợp.</div>
+
+    <script>
+        (function () {
+            const input = document.getElementById('txtSearchLanguage');
+            const searchBtn = document.getElementById('btnSearchLanguage');
+            const rows = document.querySelectorAll('#tblLanguage tbody tr');
+            const noResult = document.getElementById('noResultLanguage');
+
+            const normalize = s => (s || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'd')
+                .trim();
+
+            function filter() {
+                const keyword = normalize(input.value);
+                let shown = 0;
+
+                rows.forEach(function (row) {
+                    const code = normalize(row.cells[1].textContent); // Cột Mã ngôn ngữ
+                    const name = normalize(row.cells[2].textContent); // Cột Tên ngôn ngữ
+                    
+                    const match = name.includes(keyword) || code.includes(keyword);
+                    row.style.display = match ? '' : 'none';
+                    if (match) shown++;
+                });
+
+                noResult.classList.toggle('d-none', shown !== 0);
+            }
+
+            input.addEventListener('input', filter);
+            if (searchBtn) {
+                searchBtn.addEventListener('click', filter);
+            }
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    filter();
+                }
+            });
+        })();
+    </script>
 }

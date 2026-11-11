@@ -3,17 +3,32 @@
     ViewBag.Title = "Quản lý vị trí lưu trữ";
 }
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">Bổ sung vị trí</a>
-</p>
+<div class="row mb-3 align-items-center">
+    <div class="col-md-6 mb-2 mb-md-0">
+        <div class="input-group border rounded-3 bg-white">
+            <input type="text" id="txtSearchLocation" class="form-control border-0 bg-transparent shadow-none"
+                   placeholder="Nhập tên hoặc mã vị trí để lọc..." autocomplete="off" />
+            <button type="button" id="btnSearchLocation"
+                    class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3">
+                <i class="bi bi-search fs-5"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="col-md-6 text-md-end">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Bổ sung vị trí
+        </a>
+    </div>
+</div>
 
 @if (Model.Count == 0)
 {
-    <p>Chưa có vị trí lưu trữ nào.</p>
+    <div class="alert alert-info">Chưa có vị trí lưu trữ nào.</div>
 }
 else
 {
-    <table class="table table-bordered table-striped align-middle">
+    <table id="tblLocation" class="table table-bordered table-striped align-middle">
         <thead>
             <tr>
                 <th style="width: 80px;">Mã</th>
@@ -24,7 +39,7 @@ else
                 <th style="width: 90px;">Kệ</th>
                 <th>Mô tả</th>
                 <th style="width: 130px;">Trạng thái</th>
-                <th style="width: 160px;" class="text-center">Thao tác</th>
+                <th style="width: 120px;" class="text-center">Thao tác</th>
             </tr>
         </thead>
         <tbody>
@@ -33,7 +48,7 @@ else
                 <tr>
                     <td>@item.LocationId</td>
                     <td><code>@item.LocationCode</code></td>
-                    <td>@item.LocationName</td>
+                    <td class="fw-semibold">@item.LocationName</td>
                     <td>@item.Floor</td>
                     <td>@item.Room</td>
                     <td>@item.Shelf</td>
@@ -60,4 +75,50 @@ else
             }
         </tbody>
     </table>
+
+    <div id="noResultLocation" class="alert alert-warning mt-3 d-none">Không tìm thấy vị trí nào phù hợp.</div>
+
+    <script>
+        (function () {
+            const input = document.getElementById('txtSearchLocation');
+            const searchBtn = document.getElementById('btnSearchLocation');
+            const rows = document.querySelectorAll('#tblLocation tbody tr');
+            const noResult = document.getElementById('noResultLocation');
+
+            const normalize = s => (s || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'd')
+                .trim();
+
+            function filter() {
+                const keyword = normalize(input.value);
+                let shown = 0;
+
+                rows.forEach(function (row) {
+                    const code = normalize(row.cells[1].textContent); // Cột Mã vị trí
+                    const name = normalize(row.cells[2].textContent); // Cột Tên vị trí
+                    
+                    const match = name.includes(keyword) || code.includes(keyword);
+                    row.style.display = match ? '' : 'none';
+                    if (match) shown++;
+                });
+
+                noResult.classList.toggle('d-none', shown !== 0);
+            }
+
+            input.addEventListener('input', filter);
+            if (searchBtn) {
+                searchBtn.addEventListener('click', filter);
+            }
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    filter();
+                }
+            });
+        })();
+    </script>
 }
