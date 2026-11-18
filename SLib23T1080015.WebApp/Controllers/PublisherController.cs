@@ -1,12 +1,12 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SLib23T1080015.BusinessLayer;
+using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
 /// <summary>
-/// Quản lý nhà xuất bản (Clean Controller: không try/catch, không if kiểm tra dữ liệu).
-/// Bắt lỗi tự động thông qua BusinessExceptionFilter.
+/// Quản lý nhà xuất bản và hiển thị lỗi nghiệp vụ trên form hoặc danh sách.
 /// </summary>
 public class PublisherController(PublisherService _publisherService) : Controller
 {
@@ -33,20 +33,39 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Publisher data)
     {
-        await _publisherService.AddAsync(data);
-        TempData["SuccessMessage"] = "Bổ sung nhà xuất bản thành công!";
-        return RedirectToAction(nameof(Index));
+        ViewBag.Title = "Bổ sung nhà xuất bản";
+        if (!ModelState.IsValid) return View("Edit", data);
+
+        try
+        {
+            await _publisherService.AddAsync(data);
+            TempData["SuccessMessage"] = "Bổ sung nhà xuất bản thành công!";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(ex.Field, ex.Message);
+            return View("Edit", data);
+        }
     }
 
     /// <summary>
-    /// Hiển thị form chỉnh sửa nhà xuất bản.
+    /// Hiển thị form chỉnh sửa thông tin nhà xuất bản.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var publisher = await _publisherService.GetRequiredAsync(id);
-        ViewBag.Title = "Chỉnh sửa nhà xuất bản";
-        return View("Edit", publisher);
+        try
+        {
+            var publisher = await _publisherService.GetRequiredAsync(id);
+            ViewBag.Title = "Chỉnh sửa nhà xuất bản";
+            return View("Edit", publisher);
+        }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     /// <summary>
@@ -56,9 +75,20 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Publisher data)
     {
-        await _publisherService.UpdateAsync(data);
-        TempData["SuccessMessage"] = "Cập nhật nhà xuất bản thành công!";
-        return RedirectToAction(nameof(Index));
+        ViewBag.Title = "Chỉnh sửa nhà xuất bản";
+        if (!ModelState.IsValid) return View("Edit", data);
+
+        try
+        {
+            await _publisherService.UpdateAsync(data);
+            TempData["SuccessMessage"] = "Cập nhật thông tin nhà xuất bản thành công!";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(ex.Field, ex.Message);
+            return View("Edit", data);
+        }
     }
 
     /// <summary>
@@ -67,9 +97,17 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var publisher = await _publisherService.GetRequiredAsync(id);
-        ViewBag.InUse = await _publisherService.InUseAsync(id);
-        return View(publisher);
+        try
+        {
+            var publisher = await _publisherService.GetRequiredAsync(id);
+            ViewBag.InUse = await _publisherService.InUseAsync(id);
+            return View(publisher);
+        }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     /// <summary>
@@ -79,8 +117,15 @@ public class PublisherController(PublisherService _publisherService) : Controlle
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        await _publisherService.DeleteAsync(id);
-        TempData["SuccessMessage"] = "Xóa nhà xuất bản thành công!";
+        try
+        {
+            await _publisherService.DeleteAsync(id);
+            TempData["SuccessMessage"] = "Xóa nhà xuất bản thành công!";
+        }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
         return RedirectToAction(nameof(Index));
     }
 }

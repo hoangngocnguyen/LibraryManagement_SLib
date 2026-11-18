@@ -1,4 +1,4 @@
-using SLib23T1080015.BusinessLayer.Common;
+﻿using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.Entities;
 
@@ -6,7 +6,7 @@ namespace SLib23T1080015.BusinessLayer
 {
     /// <summary>
     /// Các chức năng nghiệp vụ liên quan đến vị trí lưu trữ (Location).
-    /// Validate dùng ErrorCollector để gom lỗi và ném BusinessException.
+    /// Kiểm tra dữ liệu vị trí lưu trữ trước khi ghi vào kho dữ liệu.
     /// </summary>
     public class LocationService
     {
@@ -27,9 +27,9 @@ namespace SLib23T1080015.BusinessLayer
         /// <summary>
         /// Lấy danh sách vị trí lưu trữ.
         /// </summary>
-        public Task<IList<Location>> ListAsync()
+        public async Task<IList<Location>> ListAsync()
         {
-            return _locationRepository.ListAsync();
+            return await _locationRepository.ListAsync();
         }
 
         /// <summary>
@@ -42,16 +42,16 @@ namespace SLib23T1080015.BusinessLayer
         }
 
         /// <summary>
-        /// Lấy thông tin một vị trí lưu trữ, ném NotFoundException nếu không tìm thấy.
+        /// Lấy thông tin một vị trí lưu trữ, ném BusinessException nếu không tìm thấy.
         /// </summary>
         public async Task<Location> GetRequiredAsync(int locationId)
         {
             if (locationId <= 0)
-                throw new NotFoundException("Mã vị trí không hợp lệ.");
+                throw new BusinessException("Không tìm thấy vị trí lưu trữ.");
 
             var location = await _locationRepository.GetAsync(locationId);
             if (location == null)
-                throw new NotFoundException("Vị trí lưu trữ không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy vị trí lưu trữ.");
 
             return location;
         }
@@ -64,6 +64,7 @@ namespace SLib23T1080015.BusinessLayer
             await ValidateAsync(data, excludeId: 0);
 
             TrimData(data);
+            data.IsActive = true;
             return await _locationRepository.AddAsync(data);
         }
 
@@ -72,17 +73,23 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> UpdateAsync(Location data)
         {
-            if (data == null || data.LocationId <= 0)
-                throw new NotFoundException("Mã vị trí không hợp lệ.");
+            ArgumentNullException.ThrowIfNull(data);
+            if (data.LocationId <= 0)
+                throw new BusinessException("Không tìm thấy vị trí lưu trữ.");
 
             var existing = await _locationRepository.GetAsync(data.LocationId);
             if (existing == null)
-                throw new NotFoundException("Vị trí lưu trữ không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy vị trí lưu trữ.");
 
             await ValidateAsync(data, excludeId: data.LocationId);
 
-            TrimData(data);
-            return await _locationRepository.UpdateAsync(data);
+            existing.LocationCode = data.LocationCode.Trim();
+            existing.LocationName = data.LocationName.Trim();
+            existing.Floor = data.Floor?.Trim();
+            existing.Room = data.Room?.Trim();
+            existing.Shelf = data.Shelf?.Trim();
+            existing.Description = data.Description?.Trim();
+            return await _locationRepository.UpdateAsync(existing);
         }
 
         /// <summary>
@@ -91,11 +98,11 @@ namespace SLib23T1080015.BusinessLayer
         public async Task<bool> DeleteAsync(int locationId)
         {
             if (locationId <= 0)
-                throw new NotFoundException("Mã vị trí không hợp lệ.");
+                throw new BusinessException("Không tìm thấy vị trí lưu trữ.");
 
             var existing = await _locationRepository.GetAsync(locationId);
             if (existing == null)
-                throw new NotFoundException("Vị trí lưu trữ không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy vị trí lưu trữ.");
 
             if (await _locationRepository.InUseAsync(locationId))
                 throw new BusinessException("Vị trí lưu trữ đang được sử dụng, không thể xóa.");
@@ -115,36 +122,32 @@ namespace SLib23T1080015.BusinessLayer
         #region Private helpers
 
         /// <summary>
-        /// Kiểm tra toàn diện dữ liệu và nghiệp vụ của vị trí lưu trữ, gom tất cả ô sai bằng ErrorCollector.
+        /// Kiểm tra dữ liệu vị trí lưu trữ theo thứ tự ưu tiên.
         /// </summary>
         private async Task ValidateAsync(Location data, int excludeId)
         {
-            if (data == null)
-                throw new BusinessException("Dữ liệu vị trí lưu trữ không được để trống.");
+            ArgumentNullException.ThrowIfNull(data);
 
-            var errors = new ErrorCollector();
+            var code = data.LocationCode?.Trim();
+            if (string.IsNullOrEmpty(code))
+                throw new BusinessException("Vui lòng nhập mã vị trí.", nameof(data.LocationCode));
+            if (code.Length > MaxLocationCodeLength)
+                throw new BusinessException($"Mã vị trí tối đa {MaxLocationCodeLength} ký tự.", nameof(data.LocationCode));
+            if (await IsCodeDuplicatedAsync(code, excludeId))
+                throw new BusinessException("Mã vị trí đã tồn tại trong hệ thống.", nameof(data.LocationCode));
 
-            // 1. Kiểm tra ô Mã vị trí
-            errors.Required(data.LocationCode, nameof(data.LocationCode), "mã vị trí")
-                  .MaxLength(data.LocationCode?.Trim(), MaxLocationCodeLength, nameof(data.LocationCode), "Mã vị trí");
+            var name = data.LocationName?.Trim();
+            if (string.IsNullOrEmpty(name))
+                throw new BusinessException("Vui lòng nhập tên vị trí.", nameof(data.LocationName));
+            if (name.Length > MaxLocationNameLength)
+                throw new BusinessException($"Tên vị trí tối đa {MaxLocationNameLength} ký tự.", nameof(data.LocationName));
 
-            if (!string.IsNullOrWhiteSpace(data.LocationCode) && data.LocationCode.Trim().Length <= MaxLocationCodeLength)
-            {
-                var codeDuplicated = await IsCodeDuplicatedAsync(data.LocationCode, excludeId);
-                errors.Check(!codeDuplicated, nameof(data.LocationCode), "Mã vị trí đã tồn tại trong hệ thống.");
-            }
-
-            // 2. Kiểm tra ô Tên vị trí
-            errors.Required(data.LocationName, nameof(data.LocationName), "tên vị trí")
-                  .MaxLength(data.LocationName?.Trim(), MaxLocationNameLength, nameof(data.LocationName), "Tên vị trí");
-
-            // 3. Kiểm tra độ dài các ô phụ: Tầng, Phòng, Kệ
-            errors.MaxLength(data.Floor?.Trim(), MaxFloorLength, nameof(data.Floor), "Tầng")
-                  .MaxLength(data.Room?.Trim(), MaxRoomLength, nameof(data.Room), "Phòng")
-                  .MaxLength(data.Shelf?.Trim(), MaxShelfLength, nameof(data.Shelf), "Kệ");
-
-            // Gom tất cả lỗi và ném BusinessException
-            errors.ThrowIfAny();
+            if (data.Floor?.Trim().Length > MaxFloorLength)
+                throw new BusinessException($"Tầng tối đa {MaxFloorLength} ký tự.", nameof(data.Floor));
+            if (data.Room?.Trim().Length > MaxRoomLength)
+                throw new BusinessException($"Phòng tối đa {MaxRoomLength} ký tự.", nameof(data.Room));
+            if (data.Shelf?.Trim().Length > MaxShelfLength)
+                throw new BusinessException($"Kệ tối đa {MaxShelfLength} ký tự.", nameof(data.Shelf));
         }
 
         private static void TrimData(Location data)

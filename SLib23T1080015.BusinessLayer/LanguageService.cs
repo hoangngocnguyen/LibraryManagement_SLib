@@ -1,4 +1,4 @@
-using SLib23T1080015.BusinessLayer.Common;
+﻿using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.Entities;
 
@@ -6,7 +6,7 @@ namespace SLib23T1080015.BusinessLayer
 {
     /// <summary>
     /// Các chức năng nghiệp vụ liên quan đến ngôn ngữ (Language).
-    /// Validate dùng ErrorCollector để gom lỗi và ném BusinessException.
+    /// Kiểm tra dữ liệu ngôn ngữ trước khi ghi vào kho dữ liệu.
     /// </summary>
     public class LanguageService
     {
@@ -24,9 +24,9 @@ namespace SLib23T1080015.BusinessLayer
         /// <summary>
         /// Lấy danh sách ngôn ngữ.
         /// </summary>
-        public Task<IList<Language>> ListAsync()
+        public async Task<IList<Language>> ListAsync()
         {
-            return _languageRepository.ListAsync();
+            return await _languageRepository.ListAsync();
         }
 
         /// <summary>
@@ -39,16 +39,16 @@ namespace SLib23T1080015.BusinessLayer
         }
 
         /// <summary>
-        /// Lấy thông tin một ngôn ngữ, ném NotFoundException nếu không tìm thấy.
+        /// Lấy thông tin một ngôn ngữ, ném BusinessException nếu không tìm thấy.
         /// </summary>
         public async Task<Language> GetRequiredAsync(int languageId)
         {
             if (languageId <= 0)
-                throw new NotFoundException("Mã ngôn ngữ không hợp lệ.");
+                throw new BusinessException("Không tìm thấy ngôn ngữ.");
 
             var language = await _languageRepository.GetAsync(languageId);
             if (language == null)
-                throw new NotFoundException("Ngôn ngữ không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy ngôn ngữ.");
 
             return language;
         }
@@ -62,6 +62,7 @@ namespace SLib23T1080015.BusinessLayer
 
             data.LanguageCode = data.LanguageCode.Trim();
             data.LanguageName = data.LanguageName.Trim();
+            data.IsActive = true;
             return await _languageRepository.AddAsync(data);
         }
 
@@ -70,18 +71,19 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> UpdateAsync(Language data)
         {
-            if (data == null || data.LanguageId <= 0)
-                throw new NotFoundException("Mã ngôn ngữ không hợp lệ.");
+            ArgumentNullException.ThrowIfNull(data);
+            if (data.LanguageId <= 0)
+                throw new BusinessException("Không tìm thấy ngôn ngữ.");
 
             var existing = await _languageRepository.GetAsync(data.LanguageId);
             if (existing == null)
-                throw new NotFoundException("Ngôn ngữ không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy ngôn ngữ.");
 
             await ValidateAsync(data, excludeId: data.LanguageId);
 
-            data.LanguageCode = data.LanguageCode.Trim();
-            data.LanguageName = data.LanguageName.Trim();
-            return await _languageRepository.UpdateAsync(data);
+            existing.LanguageCode = data.LanguageCode.Trim();
+            existing.LanguageName = data.LanguageName.Trim();
+            return await _languageRepository.UpdateAsync(existing);
         }
 
         /// <summary>
@@ -90,11 +92,11 @@ namespace SLib23T1080015.BusinessLayer
         public async Task<bool> DeleteAsync(int languageId)
         {
             if (languageId <= 0)
-                throw new NotFoundException("Mã ngôn ngữ không hợp lệ.");
+                throw new BusinessException("Không tìm thấy ngôn ngữ.");
 
             var existing = await _languageRepository.GetAsync(languageId);
             if (existing == null)
-                throw new NotFoundException("Ngôn ngữ không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy ngôn ngữ.");
 
             if (await _languageRepository.InUseAsync(languageId))
                 throw new BusinessException("Ngôn ngữ đang được sử dụng, không thể xóa.");
@@ -114,37 +116,27 @@ namespace SLib23T1080015.BusinessLayer
         #region Private helpers
 
         /// <summary>
-        /// Kiểm tra toàn diện dữ liệu và nghiệp vụ của ngôn ngữ, gom tất cả ô sai bằng ErrorCollector.
+        /// Kiểm tra dữ liệu ngôn ngữ theo thứ tự ưu tiên.
         /// </summary>
         private async Task ValidateAsync(Language data, int excludeId)
         {
-            if (data == null)
-                throw new BusinessException("Dữ liệu ngôn ngữ không được để trống.");
+            ArgumentNullException.ThrowIfNull(data);
 
-            var errors = new ErrorCollector();
+            var code = data.LanguageCode?.Trim();
+            if (string.IsNullOrEmpty(code))
+                throw new BusinessException("Vui lòng nhập mã ngôn ngữ.", nameof(data.LanguageCode));
+            if (code.Length > MaxLanguageCodeLength)
+                throw new BusinessException($"Mã ngôn ngữ tối đa {MaxLanguageCodeLength} ký tự.", nameof(data.LanguageCode));
+            if (await IsCodeDuplicatedAsync(code, excludeId))
+                throw new BusinessException("Mã ngôn ngữ đã tồn tại trong hệ thống.", nameof(data.LanguageCode));
 
-            // 1. Kiểm tra ô Mã ngôn ngữ
-            errors.Required(data.LanguageCode, nameof(data.LanguageCode), "mã ngôn ngữ")
-                  .MaxLength(data.LanguageCode?.Trim(), MaxLanguageCodeLength, nameof(data.LanguageCode), "Mã ngôn ngữ");
-
-            if (!string.IsNullOrWhiteSpace(data.LanguageCode) && data.LanguageCode.Trim().Length <= MaxLanguageCodeLength)
-            {
-                var codeDuplicated = await IsCodeDuplicatedAsync(data.LanguageCode, excludeId);
-                errors.Check(!codeDuplicated, nameof(data.LanguageCode), "Mã ngôn ngữ đã tồn tại trong hệ thống.");
-            }
-
-            // 2. Kiểm tra ô Tên ngôn ngữ
-            errors.Required(data.LanguageName, nameof(data.LanguageName), "tên ngôn ngữ")
-                  .MaxLength(data.LanguageName?.Trim(), MaxLanguageNameLength, nameof(data.LanguageName), "Tên ngôn ngữ");
-
-            if (!string.IsNullOrWhiteSpace(data.LanguageName) && data.LanguageName.Trim().Length <= MaxLanguageNameLength)
-            {
-                var nameDuplicated = await IsNameDuplicatedAsync(data.LanguageName, excludeId);
-                errors.Check(!nameDuplicated, nameof(data.LanguageName), "Tên ngôn ngữ đã tồn tại trong hệ thống.");
-            }
-
-            // Gom tất cả lỗi và ném BusinessException
-            errors.ThrowIfAny();
+            var name = data.LanguageName?.Trim();
+            if (string.IsNullOrEmpty(name))
+                throw new BusinessException("Vui lòng nhập tên ngôn ngữ.", nameof(data.LanguageName));
+            if (name.Length > MaxLanguageNameLength)
+                throw new BusinessException($"Tên ngôn ngữ tối đa {MaxLanguageNameLength} ký tự.", nameof(data.LanguageName));
+            if (await IsNameDuplicatedAsync(name, excludeId))
+                throw new BusinessException("Tên ngôn ngữ đã tồn tại trong hệ thống.", nameof(data.LanguageName));
         }
 
         private async Task<bool> IsCodeDuplicatedAsync(string languageCode, int excludeId)

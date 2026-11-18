@@ -1,4 +1,4 @@
-using SLib23T1080015.BusinessLayer.Common;
+﻿using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.Entities;
 
@@ -6,7 +6,7 @@ namespace SLib23T1080015.BusinessLayer
 {
     /// <summary>
     /// Các chức năng nghiệp vụ liên quan đến nhà xuất bản (Publisher).
-    /// Validate dùng ErrorCollector để gom lỗi và ném BusinessException.
+    /// Kiểm tra dữ liệu nhà xuất bản trước khi ghi vào kho dữ liệu.
     /// </summary>
     public class PublisherService
     {
@@ -27,9 +27,9 @@ namespace SLib23T1080015.BusinessLayer
         /// <summary>
         /// Lấy danh sách nhà xuất bản.
         /// </summary>
-        public Task<IList<Publisher>> ListAsync()
+        public async Task<IList<Publisher>> ListAsync()
         {
-            return _publisherRepository.ListAsync();
+            return await _publisherRepository.ListAsync();
         }
 
         /// <summary>
@@ -42,16 +42,16 @@ namespace SLib23T1080015.BusinessLayer
         }
 
         /// <summary>
-        /// Lấy thông tin một nhà xuất bản, ném NotFoundException nếu không tìm thấy.
+        /// Lấy thông tin một nhà xuất bản, ném BusinessException nếu không tìm thấy.
         /// </summary>
         public async Task<Publisher> GetRequiredAsync(int publisherId)
         {
             if (publisherId <= 0)
-                throw new NotFoundException("Mã nhà xuất bản không hợp lệ.");
+                throw new BusinessException("Không tìm thấy nhà xuất bản.");
 
             var publisher = await _publisherRepository.GetAsync(publisherId);
             if (publisher == null)
-                throw new NotFoundException("Nhà xuất bản không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy nhà xuất bản.");
 
             return publisher;
         }
@@ -63,10 +63,11 @@ namespace SLib23T1080015.BusinessLayer
         {
             await ValidateAsync(data, excludeId: 0);
 
+            TrimData(data);
+            data.IsActive = true;
             if (data.CreatedAt == default)
                 data.CreatedAt = DateTime.Now;
 
-            TrimData(data);
             return await _publisherRepository.AddAsync(data);
         }
 
@@ -75,17 +76,22 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> UpdateAsync(Publisher data)
         {
-            if (data == null || data.PublisherId <= 0)
-                throw new NotFoundException("Mã nhà xuất bản không hợp lệ.");
+            ArgumentNullException.ThrowIfNull(data);
+            if (data.PublisherId <= 0)
+                throw new BusinessException("Không tìm thấy nhà xuất bản.");
 
             var existing = await _publisherRepository.GetAsync(data.PublisherId);
             if (existing == null)
-                throw new NotFoundException("Nhà xuất bản không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy nhà xuất bản.");
 
             await ValidateAsync(data, excludeId: data.PublisherId);
 
-            TrimData(data);
-            return await _publisherRepository.UpdateAsync(data);
+            existing.PublisherName = data.PublisherName.Trim();
+            existing.Address = data.Address?.Trim();
+            existing.Phone = data.Phone?.Trim();
+            existing.Email = data.Email?.Trim();
+            existing.Website = data.Website?.Trim();
+            return await _publisherRepository.UpdateAsync(existing);
         }
 
         /// <summary>
@@ -94,11 +100,11 @@ namespace SLib23T1080015.BusinessLayer
         public async Task<bool> DeleteAsync(int publisherId)
         {
             if (publisherId <= 0)
-                throw new NotFoundException("Mã nhà xuất bản không hợp lệ.");
+                throw new BusinessException("Không tìm thấy nhà xuất bản.");
 
             var existing = await _publisherRepository.GetAsync(publisherId);
             if (existing == null)
-                throw new NotFoundException("Nhà xuất bản không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy nhà xuất bản.");
 
             if (await _publisherRepository.InUseAsync(publisherId))
                 throw new BusinessException("Nhà xuất bản đang được sử dụng, không thể xóa.");
@@ -118,33 +124,28 @@ namespace SLib23T1080015.BusinessLayer
         #region Private helpers
 
         /// <summary>
-        /// Kiểm tra toàn diện dữ liệu và nghiệp vụ của nhà xuất bản, gom tất cả ô sai bằng ErrorCollector.
+        /// Kiểm tra dữ liệu nhà xuất bản theo thứ tự ưu tiên.
         /// </summary>
         private async Task ValidateAsync(Publisher data, int excludeId)
         {
-            if (data == null)
-                throw new BusinessException("Dữ liệu nhà xuất bản không được để trống.");
+            ArgumentNullException.ThrowIfNull(data);
 
-            var errors = new ErrorCollector();
+            var name = data.PublisherName?.Trim();
+            if (string.IsNullOrEmpty(name))
+                throw new BusinessException("Vui lòng nhập tên nhà xuất bản.", nameof(data.PublisherName));
+            if (name.Length > MaxPublisherNameLength)
+                throw new BusinessException($"Tên nhà xuất bản tối đa {MaxPublisherNameLength} ký tự.", nameof(data.PublisherName));
+            if (await IsNameDuplicatedAsync(name, excludeId))
+                throw new BusinessException("Tên nhà xuất bản đã tồn tại trong hệ thống.", nameof(data.PublisherName));
 
-            // 1. Kiểm tra ô Tên nhà xuất bản
-            errors.Required(data.PublisherName, nameof(data.PublisherName), "tên nhà xuất bản")
-                  .MaxLength(data.PublisherName?.Trim(), MaxPublisherNameLength, nameof(data.PublisherName), "Tên nhà xuất bản");
-
-            if (!string.IsNullOrWhiteSpace(data.PublisherName) && data.PublisherName.Trim().Length <= MaxPublisherNameLength)
-            {
-                var duplicated = await IsNameDuplicatedAsync(data.PublisherName, excludeId);
-                errors.Check(!duplicated, nameof(data.PublisherName), "Tên nhà xuất bản đã tồn tại trong hệ thống.");
-            }
-
-            // 2. Kiểm tra độ dài các ô phụ
-            errors.MaxLength(data.Address?.Trim(), MaxAddressLength, nameof(data.Address), "Địa chỉ")
-                  .MaxLength(data.Phone?.Trim(), MaxPhoneLength, nameof(data.Phone), "Số điện thoại")
-                  .MaxLength(data.Email?.Trim(), MaxEmailLength, nameof(data.Email), "Email")
-                  .MaxLength(data.Website?.Trim(), MaxWebsiteLength, nameof(data.Website), "Website");
-
-            // Gom tất cả lỗi và ném BusinessException
-            errors.ThrowIfAny();
+            if (data.Address?.Trim().Length > MaxAddressLength)
+                throw new BusinessException($"Địa chỉ tối đa {MaxAddressLength} ký tự.", nameof(data.Address));
+            if (data.Phone?.Trim().Length > MaxPhoneLength)
+                throw new BusinessException($"Số điện thoại tối đa {MaxPhoneLength} ký tự.", nameof(data.Phone));
+            if (data.Email?.Trim().Length > MaxEmailLength)
+                throw new BusinessException($"Email tối đa {MaxEmailLength} ký tự.", nameof(data.Email));
+            if (data.Website?.Trim().Length > MaxWebsiteLength)
+                throw new BusinessException($"Website tối đa {MaxWebsiteLength} ký tự.", nameof(data.Website));
         }
 
         private static void TrimData(Publisher data)

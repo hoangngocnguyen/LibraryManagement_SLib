@@ -6,7 +6,7 @@ namespace SLib23T1080015.BusinessLayer
 {
     /// <summary>
     /// Các chức năng nghiệp vụ liên quan đến tác giả (Author).
-    /// Validate dùng ErrorCollector để gom lỗi và ném BusinessException.
+    /// Kiểm tra dữ liệu tác giả trước khi ghi vào kho dữ liệu.
     /// </summary>
     public class AuthorService
     {
@@ -43,11 +43,11 @@ namespace SLib23T1080015.BusinessLayer
         public async Task<Author> GetRequiredAsync(int authorId)
         {
             if (authorId <= 0)
-                throw new NotFoundException("Mã tác giả không hợp lệ.");
+                throw new BusinessException("Không tìm thấy tác giả.");
 
             var author = await _authorRepository.GetAsync(authorId);
             if (author == null)
-                throw new NotFoundException("Tác giả không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy tác giả.");
 
             return author;
         }
@@ -61,6 +61,7 @@ namespace SLib23T1080015.BusinessLayer
 
             data.AuthorName = data.AuthorName.Trim();
             data.Biography = data.Biography?.Trim();
+            data.IsActive = true;
             return await _authorRepository.AddAsync(data);
         }
 
@@ -69,18 +70,21 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<bool> UpdateAsync(Author data)
         {
-            if (data == null || data.AuthorId <= 0)
-                throw new NotFoundException("Mã tác giả không hợp lệ.");
+            ArgumentNullException.ThrowIfNull(data);
+            if (data.AuthorId <= 0)
+                throw new BusinessException("Không tìm thấy tác giả.");
 
             var existing = await _authorRepository.GetAsync(data.AuthorId);
             if (existing == null)
-                throw new NotFoundException("Tác giả không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy tác giả.");
 
             await ValidateAsync(data, excludeId: data.AuthorId);
 
-            data.AuthorName = data.AuthorName.Trim();
-            data.Biography = data.Biography?.Trim();
-            return await _authorRepository.UpdateAsync(data);
+            existing.AuthorName = data.AuthorName.Trim();
+            existing.Biography = data.Biography?.Trim();
+            existing.BirthDate = data.BirthDate;
+            existing.DeathDate = data.DeathDate;
+            return await _authorRepository.UpdateAsync(existing);
         }
 
         /// <summary>
@@ -89,11 +93,11 @@ namespace SLib23T1080015.BusinessLayer
         public async Task<bool> DeleteAsync(int authorId)
         {
             if (authorId <= 0)
-                throw new NotFoundException("Mã tác giả không hợp lệ.");
+                throw new BusinessException("Không tìm thấy tác giả.");
 
             var existing = await _authorRepository.GetAsync(authorId);
             if (existing == null)
-                throw new NotFoundException("Tác giả không tồn tại hoặc đã bị xóa.");
+                throw new BusinessException("Không tìm thấy tác giả.");
 
             if (await _authorRepository.InUseAsync(authorId))
                 throw new BusinessException("Tác giả đang được sử dụng, không thể xóa.");
@@ -113,47 +117,28 @@ namespace SLib23T1080015.BusinessLayer
         #region Private helpers
 
         /// <summary>
-        /// Kiểm tra toàn diện dữ liệu và nghiệp vụ của tác giả, gom tất cả các ô sai bằng ErrorCollector.
+        /// Kiểm tra dữ liệu tác giả theo thứ tự ưu tiên.
         /// </summary>
         private async Task ValidateAsync(Author data, int excludeId)
         {
-            if (data == null)
-                throw new BusinessException("Dữ liệu tác giả không được để trống.");
+            ArgumentNullException.ThrowIfNull(data);
 
-            var errors = new ErrorCollector();
+            var name = data.AuthorName?.Trim();
+            if (string.IsNullOrEmpty(name))
+                throw new BusinessException("Vui lòng nhập tên tác giả.", nameof(data.AuthorName));
+            if (name.Length > MaxAuthorNameLength)
+                throw new BusinessException($"Tên tác giả tối đa {MaxAuthorNameLength} ký tự.", nameof(data.AuthorName));
+            if (await IsNameDuplicatedAsync(name, excludeId))
+                throw new BusinessException("Tên tác giả đã tồn tại trong hệ thống.", nameof(data.AuthorName));
 
-            // 1. Kiểm tra ô Tên tác giả: bắt buộc, độ dài tối đa
-            errors.Required(data.AuthorName, nameof(data.AuthorName), "tên tác giả")
-                  .MaxLength(data.AuthorName?.Trim(), MaxAuthorNameLength, nameof(data.AuthorName), "Tên tác giả");
-
-            // Kiểm tra trùng tên từ CSDL (nếu tên không trống và không quá độ dài)
-            if (!string.IsNullOrWhiteSpace(data.AuthorName) && data.AuthorName.Trim().Length <= MaxAuthorNameLength)
-            {
-                var duplicated = await IsNameDuplicatedAsync(data.AuthorName, excludeId);
-                errors.Check(!duplicated, nameof(data.AuthorName), "Tên tác giả đã tồn tại trong hệ thống.");
-            }
-
-            // 2. Kiểm tra ô Ngày sinh
-            if (data.BirthDate.HasValue)
-            {
-                errors.Check(data.BirthDate.Value.Year >= 1000, nameof(data.BirthDate), "Ngày sinh không hợp lệ (năm phải từ 1000 trở lên).");
-                errors.Check(data.BirthDate.Value.Date <= DateTime.Today, nameof(data.BirthDate), "Ngày sinh không được là ngày trong tương lai.");
-            }
-
-            // 3. Kiểm tra ô Ngày mất
-            if (data.DeathDate.HasValue)
-            {
-                errors.Check(data.BirthDate.HasValue, nameof(data.DeathDate), "Phải nhập ngày sinh trước khi nhập ngày mất.");
-                errors.Check(data.DeathDate.Value.Date <= DateTime.Today, nameof(data.DeathDate), "Ngày mất không được là ngày trong tương lai.");
-
-                if (data.BirthDate.HasValue)
-                {
-                    errors.Check(data.DeathDate.Value.Date > data.BirthDate.Value.Date, nameof(data.DeathDate), "Ngày mất phải sau ngày sinh.");
-                }
-            }
-
-            // Gom tất cả lỗi và ném BusinessException
-            errors.ThrowIfAny();
+            if (data.BirthDate > DateTime.Today)
+                throw new BusinessException("Ngày sinh không được là ngày trong tương lai.", nameof(data.BirthDate));
+            if (data.DeathDate > DateTime.Today)
+                throw new BusinessException("Ngày mất không được là ngày trong tương lai.", nameof(data.DeathDate));
+            if (data.DeathDate.HasValue && !data.BirthDate.HasValue)
+                throw new BusinessException("Phải nhập ngày sinh trước khi nhập ngày mất.", nameof(data.DeathDate));
+            if (data.DeathDate.HasValue && data.BirthDate.HasValue && data.DeathDate.Value.Date <= data.BirthDate.Value.Date)
+                throw new BusinessException("Ngày mất phải sau ngày sinh.", nameof(data.DeathDate));
         }
 
         private async Task<bool> IsNameDuplicatedAsync(string authorName, int excludeId)

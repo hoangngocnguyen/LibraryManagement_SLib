@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1080015.BusinessLayer;
+using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
 /// <summary>
-/// Quản lý tác giả (Clean Controller: không try/catch, không if kiểm tra dữ liệu).
-/// Bắt lỗi tự động thông qua BusinessExceptionFilter.
+/// Quản lý tác giả và hiển thị lỗi nghiệp vụ trên form hoặc danh sách.
 /// </summary>
 public class AuthorController(AuthorService _authorService) : Controller
 {
@@ -33,9 +33,20 @@ public class AuthorController(AuthorService _authorService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Author data)
     {
-        await _authorService.AddAsync(data);
-        TempData["SuccessMessage"] = "Bổ sung tác giả thành công!";
-        return RedirectToAction(nameof(Index));
+        ViewBag.Title = "Bổ sung tác giả";
+        if (!ModelState.IsValid) return View("Edit", data);
+
+        try
+        {
+            await _authorService.AddAsync(data);
+            TempData["SuccessMessage"] = "Bổ sung tác giả thành công!";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(ex.Field, ex.Message);
+            return View("Edit", data);
+        }
     }
 
     /// <summary>
@@ -44,9 +55,17 @@ public class AuthorController(AuthorService _authorService) : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var author = await _authorService.GetRequiredAsync(id);
-        ViewBag.Title = "Chỉnh sửa tác giả";
-        return View("Edit", author);
+        try
+        {
+            var author = await _authorService.GetRequiredAsync(id);
+            ViewBag.Title = "Chỉnh sửa tác giả";
+            return View("Edit", author);
+        }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     /// <summary>
@@ -56,9 +75,21 @@ public class AuthorController(AuthorService _authorService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Author data)
     {
-        await _authorService.UpdateAsync(data);
-        TempData["SuccessMessage"] = "Cập nhật thông tin tác giả thành công!";
-        return RedirectToAction(nameof(Index));
+        ViewBag.Title = "Chỉnh sửa tác giả";
+        if (!ModelState.IsValid) return View("Edit", data);
+
+        try
+        {
+            await _authorService.UpdateAsync(data);
+            TempData["SuccessMessage"] = "Cập nhật thông tin tác giả thành công!";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(ex.Field, ex.Message);
+            return View("Edit", data);
+        }
+
     }
 
     /// <summary>
@@ -67,9 +98,17 @@ public class AuthorController(AuthorService _authorService) : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var author = await _authorService.GetRequiredAsync(id);
-        ViewBag.InUse = await _authorService.InUseAsync(id);
-        return View(author);
+        try
+        {
+            var author = await _authorService.GetRequiredAsync(id);
+            ViewBag.InUse = await _authorService.InUseAsync(id);
+            return View(author);
+        }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     /// <summary>
@@ -79,8 +118,15 @@ public class AuthorController(AuthorService _authorService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        await _authorService.DeleteAsync(id);
-        TempData["SuccessMessage"] = "Xóa tác giả thành công!";
+        try
+        {
+            await _authorService.DeleteAsync(id);
+            TempData["SuccessMessage"] = "Xóa tác giả thành công!";
+        }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
         return RedirectToAction(nameof(Index));
     }
 }
