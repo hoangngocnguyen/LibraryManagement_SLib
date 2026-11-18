@@ -59,3 +59,18 @@ body {
   background: rgba(var(--bs-body-bg-rgb), 0.96);
   backdrop-filter: blur(2px);
 }
+
+.member-card {
+  color: #fff;
+  border: 0;
+  background: linear-gradient(135deg, #174c75 0%, #2879a7 58%, #34a0a0 100%);
+  box-shadow: 0 0.75rem 1.75rem rgba(23, 76, 117, 0.2);
+}
+
+.member-code {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.member-card .card-body { padding: 1.5rem; }

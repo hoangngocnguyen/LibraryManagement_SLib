@@ -184,7 +184,62 @@ Tạo `MemberService.cs`:
 - **Kiểm tra ngày hết hạn**: `ExpiredAt` không được nhỏ hơn ngày đăng ký `RegisteredAt`.
 - **Gia hạn thẻ**: Cho phép gia hạn thêm `n` tháng hoặc đến ngày chỉ định.
 - **Khóa / Mở khóa thẻ**: Thay đổi trạng thái giữa `Active` và `Suspended`.
-- **Xóa thẻ**: Nếu `HasLoanHistoryAsync` trả về true -> Ném `InvalidOperationException("Độc giả đã có lịch sử mượn trả, không thể xóa. Bạn có thể chuyển trạng thái sang Đóng thẻ (Closed).")`.
+- **Xóa thẻ**: Nếu `HasLoanHistoryAsync` trả về true -> Ném `BusinessException("Độc giả đã có lịch sử mượn trả, không thể xóa. Bạn có thể chuyển trạng thái sang Đóng thẻ (Closed).")`.
+
+### 4.1. Nghiệp vụ & Validation
+
+#### a) Tạo / cập nhật độc giả
+- **Trùng mã thẻ**: gọi `IsCodeDuplicatedAsync(MemberCode, excludeMemberId)`. Nếu trùng -> ném `BusinessException("Mã thẻ độc giả đã tồn tại.")`. Khi cập nhật phải loại trừ chính bản ghi đang sửa.
+- **Không đổi mã thẻ sau khi tạo**: `MemberCode` đã gắn với phiếu mượn, nên khi cập nhật bỏ qua giá trị client gửi lên.
+- **Loại độc giả hợp lệ**: `MemberTypeId` phải tồn tại và `MemberTypes.IsActive = true`. Nếu không -> ném `BusinessException("Loại độc giả không tồn tại hoặc đã bị ẩn.")`. Dropdown chỉ liệt kê các loại đang hoạt động.
+- **Độc giả đang thuộc loại đã bị ẩn**: vẫn hiển thị tên loại bình thường. Chỉ kiểm tra `IsActive` khi người dùng **đổi sang** loại khác; nếu không đổi `MemberTypeId` thì không kiểm tra.
+- **Đổi loại độc giả**: nếu `CurrentBorrowingCount` lớn hơn `MaxActiveLoans` của loại mới -> từ chối.
+- **Ngày hết hạn**: `ExpiredAt` phải **lớn hơn** `RegisteredAt`. Nếu để trống khi tạo mới thì hệ thống tự đặt theo hằng số thời hạn mặc định của thẻ.
+- **Trạng thái khi tạo mới**: luôn là `Active`, bỏ qua giá trị client gửi lên.
+- **Cập nhật thông tin không được thay đổi `ExpiredAt` và `MemberStatus`**: hai trường này chỉ đổi qua chức năng Gia hạn thẻ và Khóa / Mở khóa / Đóng thẻ, để không có đường lách quy tắc.
+- **Dữ liệu khác**: `DateOfBirth` không ở tương lai; `Gender` thuộc `Male / Female / Other`.
+
+#### b) Gia hạn thẻ
+> Lưu ý: đây là gia hạn **thẻ độc giả** (`ExpiredAt`), khác với `MaxRenewals` của loại độc giả là số lần gia hạn **sách đang mượn**.
+
+Điều kiện được gia hạn:
+- `MemberStatus` phải là `Active`. Thẻ `Suspended` phải mở khóa trước; thẻ `Closed` không được gia hạn.
+- Thẻ đã hết hạn (`IsCardExpired = true`) vẫn được gia hạn.
+
+Hai cách gia hạn (chỉ chọn một):
+- **Thêm `n` tháng**: `n` từ 1 đến `MaxRenewMonths` mỗi lần (hằng số cấu hình, ví dụ 12).
+  - Thẻ còn hạn: `ExpiredAt mới = ExpiredAt cũ + n tháng`.
+  - Thẻ đã hết hạn: `ExpiredAt mới = hôm nay + n tháng`.
+- **Đến ngày chỉ định**: `NewExpiredAt` do người dùng nhập.
+
+Ràng buộc chung cho cả hai cách:
+- `ExpiredAt mới` phải **lớn hơn** `ExpiredAt cũ` và lớn hơn hôm nay.
+- `ExpiredAt mới` không được vượt `hôm nay + MaxCardValidityMonths` (hằng số cấu hình, ví dụ 48 tháng). Đây là chốt chặn chống gia hạn vô hạn: bấm bao nhiêu lần cũng không vượt trần.
+- Nếu `ExpiredAt cũ` đã chạm trần -> báo "Thẻ đã đạt thời hạn tối đa, không thể gia hạn thêm".
+- **Chống bấm đúp**: câu `UPDATE` có điều kiện `WHERE MemberId = @Id AND ExpiredAt = @OldExpiredAt`. Nếu không có dòng nào bị ảnh hưởng -> báo "Dữ liệu đã thay đổi, vui lòng tải lại".
+- Giao diện vô hiệu hóa nút sau khi bấm.
+
+#### c) Khóa / Mở khóa / Đóng thẻ
+| Từ | Đến | Cho phép | Điều kiện |
+|---|---|---|---|
+| `Active` | `Suspended` | Có | Nên nhập lý do, ghi vào `Notes` |
+| `Suspended` | `Active` | Có | Không có điều kiện thêm |
+| `Active` / `Suspended` | `Closed` | Có | `CurrentBorrowingCount = 0` |
+| `Closed` | bất kỳ | Không | Muốn dùng lại thì tạo thẻ mới |
+
+- Chuyển sang đúng trạng thái hiện tại, hoặc chuyển ngoài bảng trên -> ném `BusinessException`.
+- Thẻ `Suspended`: không được mượn mới, nhưng vẫn được trả sách đang mượn.
+- **"Hết hạn" không phải trạng thái lưu trong DB**: luôn tính từ `ExpiredAt` qua `IsCardExpired`. Thẻ hết hạn không được mượn mới.
+
+#### d) Xóa thẻ
+- Gọi `HasLoanHistoryAsync(MemberId)`. Nếu `true` -> ném `BusinessException("Độc giả đã có lịch sử mượn trả, không thể xóa. Bạn có thể chuyển trạng thái sang Đóng thẻ (Closed).")`.
+- Nếu `false` (thẻ tạo nhầm, chưa phát sinh gì) -> cho phép xóa.
+
+#### e) Điều kiện mượn sách (module mượn trả kiểm tra, ghi ở đây để đồng bộ)
+- `MemberStatus = Active` và thẻ chưa hết hạn (`IsCardExpired = false`).
+- `CurrentBorrowingCount < MaxActiveLoans` của loại độc giả. Nếu `MaxActiveLoans = 0` thì loại này không được mượn.
+- Hạn trả của phiếu mượn = ngày mượn + `LoanPeriodDays` của loại độc giả.
+- Số lần gia hạn **sách** của một phiếu mượn không vượt `MaxRenewals` của loại độc giả.
 
 ---
 

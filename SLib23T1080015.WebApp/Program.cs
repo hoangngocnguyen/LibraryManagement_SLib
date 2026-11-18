@@ -50,6 +50,7 @@ builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ILanguageRepository, LanguageRepository>();
 builder.Services.AddScoped<ILocationRepository, LocationRepository>();
 builder.Services.AddScoped<IMemberTypeRepository, MemberTypeRepository>();
+builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 builder.Services.AddScoped<IPublisherRepository, PublisherRepository>();
 
 // BusinessLayer
@@ -58,6 +59,7 @@ builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<LanguageService>();
 builder.Services.AddScoped<LocationService>();
 builder.Services.AddScoped<MemberTypeService>();
+builder.Services.AddScoped<MemberService>();
 builder.Services.AddScoped<PublisherService>();
 
 var app = builder.Build();
