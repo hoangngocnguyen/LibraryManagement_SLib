@@ -1,7 +1,6 @@
 using SLib23T1080015.BusinessLayer;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.DataLayer.SQLServer;
-using SLib23T1080015.WebApp.Filters;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 
@@ -34,13 +33,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews(options =>
 {
-    // Đăng ký bộ lọc xử lý BusinessException toàn cục
-    options.Filters.Add<BusinessExceptionFilter>();
-
     // Cấu hình thông báo tiếng Việt thuần cho Model Binding chuẩn ASP.NET Core (không dùng thư viện ngoài)
     options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(_ => "Trường này không được để trống.");
     options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((value, field) => $"Giá trị '{value}' không hợp lệ.");
     options.ModelBindingMessageProvider.SetMissingKeyOrValueAccessor(() => "Giá trị bắt buộc bị thiếu.");
+
+    // Tắt tự động thêm [Required] cho non-nullable reference types
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 });
 
 builder.Services.AddScoped(_ => new DbHelper(builder.Configuration));
