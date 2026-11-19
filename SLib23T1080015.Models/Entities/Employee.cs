@@ -43,7 +43,7 @@ namespace SLib23T1080015.Models.Entities
         public string? Address { get; set; }
 
         /// <summary>
-        /// Mật khẩu. Không lưu mật khẩu thô; nên lưu chuỗi đã băm (cột CSDL hiện là nvarchar(50), cần mở rộng nếu dùng BCrypt).
+        /// Mật khẩu tài khoản. Hiện lưu dạng chữ theo yêu cầu; cần chuyển sang hash an toàn trong bước nâng cấp sau.
         /// </summary>
         public string? Password { get; set; }
 

@@ -37,9 +37,9 @@ sequenceDiagram
 
 1. **Tài khoản đăng nhập**:
    - Dùng `Email` làm tên đăng nhập. Email là duy nhất trong bảng `Employees`.
-2. **Mật khẩu an toàn**:
-   - Tuyệt đối không lưu mật khẩu thô dạng clear-text trong CSDL.
-   - Sử dụng thuật toán băm (BCrypt hoặc PBKDF2/SHA-256 có Salt).
+2. **Mật khẩu**:
+   - Giai đoạn hiện tại lưu mật khẩu dạng chữ do cột `Employees.Password` đang là `nvarchar(50)` và theo quyết định triển khai.
+   - Kế hoạch chuyển sang hash an toàn được hoãn; cần cập nhật schema và triển khai migration mật khẩu riêng sau.
 3. **Trạng thái tài khoản (`IsWorking`)**:
    - `IsWorking = true`: Đang làm việc, được phép đăng nhập.
    - `IsWorking = false`: Đã nghỉ việc / bị vô hiệu hóa, tự động chặn đăng nhập ngay lập tức.
@@ -146,7 +146,7 @@ namespace SLib23T1080015.DataLayer.Interfaces
         Task<Employee?> GetByEmailAsync(string email);
         Task<int> AddAsync(Employee employee);
         Task<bool> UpdateAsync(Employee employee);
-        Task<bool> UpdatePasswordAsync(int employeeId, string passwordHash);
+        Task<bool> UpdatePasswordAsync(int employeeId, string password);
         Task<bool> UpdateStatusAsync(int employeeId, bool isWorking);
         Task<bool> IsEmailDuplicatedAsync(string email, int excludeEmployeeId);
     }
@@ -163,7 +163,7 @@ Tạo `EmployeeService.cs`:
 - `Task<Employee?> AuthenticateAsync(string email, string password)`:
   - Tra cứu nhân viên theo `email`.
   - Kiểm tra `IsWorking == true`. Nếu `false` -> Ném `InvalidOperationException("Tài khoản này đã bị khóa hoặc nhân viên đã thôi việc.")`.
-  - Xác thực mật khẩu thông qua hàm băm (hỗ trợ hash chuẩn hoặc migrate từ text nếu có sẵn).
+  - So sánh mật khẩu dạng chữ trong giai đoạn hiện tại; chuyển sang hash ở bước nâng cấp sau.
 - `Task ChangePasswordAsync(int employeeId, string oldPassword, string newPassword)`:
   - Kiểm tra mật khẩu cũ.
   - Băm mật khẩu mới và lưu vào database.
@@ -212,7 +212,7 @@ Khi bạn muốn triển khai module này, hãy tag file này và yêu cầu tri
   - [ ] Cài đặt `EmployeeRepository.cs` với Dapper trong `DataLayer.SQLServer`.
   - [ ] Đăng ký DI trong `Program.cs`.
 - [ ] **Bước 3 (BusinessLayer)**:
-  - [ ] Cài đặt `EmployeeService.cs` với logic hash mật khẩu và authenticate.
+  - [ ] Cài đặt `EmployeeService.cs` với logic mật khẩu hiện tại và authenticate; hoãn hash đến khi schema được nâng cấp.
   - [ ] Đăng ký DI trong `Program.cs`.
 - [ ] **Bước 4 (WebApp - Cấu hình Auth & Controller)**:
   - [ ] Cấu hình Cookie Authentication trong `Program.cs` (`builder.Services.AddAuthentication(...)` & `app.UseAuthentication()`).

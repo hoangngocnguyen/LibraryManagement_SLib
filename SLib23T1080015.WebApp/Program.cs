@@ -3,6 +3,8 @@ using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.DataLayer.SQLServer;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 
 // Cấu hình Định dạng Ngày tháng và Ngôn ngữ mặc định sang vi-VN
 var cultureInfo = new CultureInfo("vi-VN");
@@ -44,6 +46,18 @@ builder.Services.AddControllersWithViews(options =>
 
 builder.Services.AddScoped(_ => new DbHelper(builder.Configuration));
 
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.LogoutPath = "/Account/Logout";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization(options =>
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
 // DataLayer
 builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
@@ -52,6 +66,7 @@ builder.Services.AddScoped<ILocationRepository, LocationRepository>();
 builder.Services.AddScoped<IMemberTypeRepository, MemberTypeRepository>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 builder.Services.AddScoped<IPublisherRepository, PublisherRepository>();
+builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 
 // BusinessLayer
 builder.Services.AddScoped<AuthorService>();
@@ -61,6 +76,7 @@ builder.Services.AddScoped<LocationService>();
 builder.Services.AddScoped<MemberTypeService>();
 builder.Services.AddScoped<MemberService>();
 builder.Services.AddScoped<PublisherService>();
+builder.Services.AddScoped<EmployeeService>();
 
 var app = builder.Build();
 
@@ -79,6 +95,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

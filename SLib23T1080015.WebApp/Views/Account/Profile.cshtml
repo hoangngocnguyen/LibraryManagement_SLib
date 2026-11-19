@@ -1,0 +1,17 @@
+@{
+    ViewBag.Title = "Thông tin nhân viên";
+    var employee = (SLib23T1080015.Models.Entities.Employee)ViewBag.Employee;
+}
+<div class="card card-outline card-primary" style="max-width: 720px">
+    <div class="card-header"><h3 class="card-title">Thông tin nhân viên</h3></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Họ và tên</dt><dd class="col-sm-8">@employee.LastName @employee.FirstName</dd>
+            <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@employee.Email</dd>
+            <dt class="col-sm-4">Số điện thoại</dt><dd class="col-sm-8">@(employee.Phone ?? "—")</dd>
+            <dt class="col-sm-4">Ngày sinh</dt><dd class="col-sm-8">@(employee.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</dd>
+            <dt class="col-sm-4">Địa chỉ</dt><dd class="col-sm-8">@(employee.Address ?? "—")</dd>
+        </dl>
+    </div>
+    <div class="card-footer text-end"><a asp-action="ChangePassword" class="btn btn-primary"><i class="bi bi-key me-1"></i> Đổi mật khẩu</a><a asp-controller="Home" asp-action="Index" class="btn btn-secondary ms-1">Quay lại</a></div>
+</div>

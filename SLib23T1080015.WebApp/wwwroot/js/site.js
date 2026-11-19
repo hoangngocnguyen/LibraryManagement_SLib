@@ -1,4 +1,8 @@
 (() => {
+    // Nhanh chóng đưa focus tới trường lỗi đầu tiên trên các form quản trị.
+    const invalid = document.querySelector('.input-validation-error, .validation-summary-errors:not(:empty)');
+    if (invalid && invalid.matches('input, select, textarea')) invalid.focus();
+
     const config = window.memberManagement;
     if (!config) return;
     const token = document.querySelector('#memberToken input[name="__RequestVerificationToken"]')?.value;

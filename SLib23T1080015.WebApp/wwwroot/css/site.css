@@ -9,11 +9,16 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-check-input:focus {
   box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
-html, body {
+html,
+body {
   min-height: 100%;
   height: 100%;
 }
@@ -73,4 +78,24 @@ body {
   letter-spacing: 0.16em;
 }
 
-.member-card .card-body { padding: 1.5rem; }
+.member-card .card-body {
+  padding: 1.5rem;
+}
+
+/* Ẩn hoàn toàn khung đỏ khi chưa có lỗi */
+.validation-summary-valid {
+  display: none;
+}
+
+/* Thu gọn chiều cao và khoảng cách khi có lỗi */
+.validation-summary-errors {
+  padding: 0.6rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.validation-summary-errors ul {
+  margin-bottom: 0;
+  padding-left: 1.2rem;
+  /* Căn lề dấu chấm đầu dòng cho gọn */
+}
