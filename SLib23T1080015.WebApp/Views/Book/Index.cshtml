@@ -1,0 +1,306 @@
+@model IList<SLib23T1080015.Models.DTOs.BookListDto>
+@using SLib23T1080015.Models.DTOs
+@{
+    var pagination = (PagedResult<BookListDto>)ViewBag.Result;
+    var filter = (BookSearchFilter)ViewBag.Filter;
+    var hasActiveFilter = !string.IsNullOrWhiteSpace(filter.SearchKeyword)
+        || filter.CategoryId.HasValue
+        || filter.AuthorId.HasValue
+        || filter.PublisherId.HasValue
+        || (filter.OnlyAvailable == true);
+}
+
+<form method="get" asp-action="Index" class="card shadow-sm border-0 mb-3">
+    <div class="card-body py-3">
+        <div class="d-flex justify-content-end mb-3">
+            <a asp-action="Create" class="btn btn-primary btn-sm text-nowrap">
+                <i class="bi bi-plus-lg me-1"></i>Bổ sung đầu sách
+            </a>
+        </div>
+
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text"
+                           name="SearchKeyword"
+                           value="@filter.SearchKeyword"
+                           class="form-control"
+                           placeholder="Tìm nhan đề, ISBN, tác giả..." />
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                <select name="CategoryId" class="form-select" aria-label="Thể loại">
+                    <option value="">Tất cả thể loại</option>
+                    @foreach (Category c in ViewBag.Categories)
+                    {
+                        <option value="@c.CategoryId" selected="@(filter.CategoryId == c.CategoryId)">@c.CategoryName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                <select name="AuthorId" class="form-select" aria-label="Tác giả">
+                    <option value="">Tất cả tác giả</option>
+                    @foreach (Author a in ViewBag.Authors)
+                    {
+                        <option value="@a.AuthorId" selected="@(filter.AuthorId == a.AuthorId)">@a.AuthorName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-6 col-lg-2">
+                <select name="PublisherId" class="form-select" aria-label="Nhà xuất bản">
+                    <option value="">Nhà xuất bản</option>
+                    @foreach (Publisher p in ViewBag.Publishers)
+                    {
+                        <option value="@p.PublisherId" selected="@(filter.PublisherId == p.PublisherId)">@p.PublisherName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-6 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 text-nowrap">
+                    <i class="bi bi-funnel me-1"></i>Lọc
+                </button>
+                @if (hasActiveFilter)
+                {
+                    <a asp-action="Index"
+                       asp-route-PageSize="@filter.PageSize"
+                       class="btn btn-outline-secondary"
+                       title="Xóa bộ lọc"
+                       aria-label="Xóa bộ lọc">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                }
+            </div>
+
+            <input type="hidden" name="PageSize" value="@filter.PageSize" />
+            <input type="hidden" name="PageIndex" value="1" />
+
+            <div class="col-12 pt-1">
+                <div class="form-check mb-0">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           id="onlyAvailableCheck"
+                           name="OnlyAvailable"
+                           value="true"
+                           checked="@(filter.OnlyAvailable == true)" />
+                    <label class="form-check-label user-select-none" for="onlyAvailableCheck">
+                        Chỉ hiện sách còn bản sao
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-0" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-info-circle-fill me-2 fs-5 flex-shrink-0"></i>
+            <span>Không tìm thấy đầu sách phù hợp với điều kiện hiện tại.</span>
+        </div>
+        @if (hasActiveFilter)
+        {
+            <a asp-action="Index" asp-route-PageSize="@filter.PageSize" class="btn btn-sm btn-outline-primary text-nowrap">
+                Xóa bộ lọc
+            </a>
+        }
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <table class="table table-bordered table-striped table-hover align-middle mb-0 book-responsive-table">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center col-cover">Bìa</th>
+                    <th>Nhan đề / ISBN</th>
+                    <th class="d-none d-lg-table-cell">Tác giả</th>
+                    <th class="d-none d-md-table-cell">Thể loại</th>
+                    <th class="d-none d-xl-table-cell">Nhà XB</th>
+                    <th class="text-center col-copies">Bản sao</th>
+                    <th class="text-center d-none d-sm-table-cell col-status">Trạng thái</th>
+                    <th class="text-center col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center">
+                            @if (!string.IsNullOrEmpty(item.CoverImagePath))
+                            {
+                                <img src="@item.CoverImagePath"
+                                     alt="Bìa @item.Title"
+                                     class="book-cover-thumb rounded border"
+                                     loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="d-inline-flex align-items-center justify-content-center bg-light text-muted rounded border book-cover-thumb">
+                                    <i class="bi bi-book fs-6"></i>
+                                </div>
+                            }
+                        </td>
+
+                        <td class="text-break">
+                            <a asp-action="Details" asp-route-id="@item.BookId" class="fw-semibold text-decoration-none d-block">
+                                @item.Title
+                            </a>
+                            <div class="small text-muted">
+                                <i class="bi bi-upc me-1"></i>@(item.ISBN ?? "Chưa có ISBN")
+                            </div>
+
+                            <!-- Thông tin bổ sung chỉ hiện khi cột tương ứng bị ẩn trên màn nhỏ -->
+                            <div class="small text-secondary mt-1 d-lg-none">
+                                <strong>Tác giả:</strong> @item.AuthorsSummary
+                            </div>
+                            <div class="small text-secondary d-md-none">
+                                <strong>Thể loại:</strong> @item.CategoriesSummary
+                            </div>
+                            <div class="small text-secondary d-xl-none">
+                                <strong>NXB:</strong> @item.PublisherName
+                            </div>
+                            <div class="mt-1 d-sm-none">
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                                        Đang hiển thị
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                        Đã ẩn
+                                    </span>
+                                }
+                            </div>
+                        </td>
+
+                        <td class="d-none d-lg-table-cell text-break">@item.AuthorsSummary</td>
+                        <td class="d-none d-md-table-cell text-break">@item.CategoriesSummary</td>
+                        <td class="d-none d-xl-table-cell text-break">@item.PublisherName</td>
+
+                        <td class="text-center">
+                            <span class="fw-semibold @(item.AvailableCopies > 0 ? "text-success" : "text-danger")">
+                                @item.AvailableCopies
+                            </span>
+                            <span class="text-muted">/ @item.TotalCopies</span>
+                        </td>
+
+                        <td class="text-center d-none d-sm-table-cell">
+                            @if (item.IsActive)
+                            {
+                                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                                    Đang hiển thị
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                    Đã ẩn
+                                </span>
+                            }
+                        </td>
+
+                        <td class="text-center">
+                            <div class="d-inline-flex flex-column flex-sm-row gap-1">
+                                <a asp-action="Details"
+                                   asp-route-id="@item.BookId"
+                                   class="btn btn-sm btn-outline-secondary"
+                                   title="Chi tiết"
+                                   aria-label="Chi tiết @item.Title">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a asp-action="Edit"
+                                   asp-route-id="@item.BookId"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="Sửa"
+                                   aria-label="Sửa @item.Title">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-2">
+            <div class="text-muted small">
+                Hiển thị <strong>@Model.Count</strong> / <strong>@pagination.TotalCount</strong> đầu sách
+                (Trang @pagination.PageIndex / @pagination.TotalPages)
+            </div>
+
+            <div class="d-flex align-items-center gap-3 flex-wrap justify-content-center">
+                <form method="get" class="d-flex align-items-center gap-2 mb-0">
+                    <input type="hidden" name="SearchKeyword" value="@filter.SearchKeyword" />
+                    <input type="hidden" name="CategoryId" value="@filter.CategoryId" />
+                    <input type="hidden" name="AuthorId" value="@filter.AuthorId" />
+                    <input type="hidden" name="PublisherId" value="@filter.PublisherId" />
+                    <input type="hidden" name="LanguageId" value="@filter.LanguageId" />
+                    <input type="hidden" name="OnlyAvailable" value="@filter.OnlyAvailable" />
+                    <input type="hidden" name="PageIndex" value="1" />
+                    <label for="bookPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
+                    <select id="bookPageSize" name="PageSize" class="form-select form-select-sm" onchange="this.form.submit()" style="width:auto">
+                        <option value="10" selected="@(pagination.PageSize == 10)">10 dòng</option>
+                        <option value="20" selected="@(pagination.PageSize == 20)">20 dòng</option>
+                        <option value="50" selected="@(pagination.PageSize == 50)">50 dòng</option>
+                    </select>
+                </form>
+
+                @if (pagination.TotalPages > 1)
+                {
+                    <nav aria-label="Phân trang danh sách đầu sách">
+                        <ul class="pagination pagination-sm flex-wrap justify-content-center mb-0">
+                            <li class="page-item @(!pagination.HasPrevious ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-SearchKeyword="@filter.SearchKeyword"
+                                   asp-route-CategoryId="@filter.CategoryId"
+                                   asp-route-AuthorId="@filter.AuthorId"
+                                   asp-route-PublisherId="@filter.PublisherId"
+                                   asp-route-LanguageId="@filter.LanguageId"
+                                   asp-route-OnlyAvailable="@filter.OnlyAvailable"
+                                   asp-route-PageSize="@pagination.PageSize"
+                                   asp-route-PageIndex="@(pagination.PageIndex - 1)">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                            @for (var p = 1; p <= pagination.TotalPages; p++)
+                            {
+                                <li class="page-item @(p == pagination.PageIndex ? "active" : "")">
+                                    <a class="page-link" asp-action="Index"
+                                       asp-route-SearchKeyword="@filter.SearchKeyword"
+                                       asp-route-CategoryId="@filter.CategoryId"
+                                       asp-route-AuthorId="@filter.AuthorId"
+                                       asp-route-PublisherId="@filter.PublisherId"
+                                       asp-route-LanguageId="@filter.LanguageId"
+                                       asp-route-OnlyAvailable="@filter.OnlyAvailable"
+                                       asp-route-PageSize="@pagination.PageSize"
+                                       asp-route-PageIndex="@p">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(!pagination.HasNext ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-SearchKeyword="@filter.SearchKeyword"
+                                   asp-route-CategoryId="@filter.CategoryId"
+                                   asp-route-AuthorId="@filter.AuthorId"
+                                   asp-route-PublisherId="@filter.PublisherId"
+                                   asp-route-LanguageId="@filter.LanguageId"
+                                   asp-route-OnlyAvailable="@filter.OnlyAvailable"
+                                   asp-route-PageSize="@pagination.PageSize"
+                                   asp-route-PageIndex="@(pagination.PageIndex + 1)">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    </div>
+}

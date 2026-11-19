@@ -3,6 +3,29 @@
     const invalid = document.querySelector('.input-validation-error, .validation-summary-errors:not(:empty)');
     if (invalid && invalid.matches('input, select, textarea')) invalid.focus();
 
+    const copyConfig = window.bookCopyManagement;
+    if (copyConfig) {
+        const token = document.querySelector('#bookCopyToken input[name="__RequestVerificationToken"]')?.value;
+        const message = document.getElementById('bookCopyMessage');
+        document.querySelectorAll('[data-copy-save]').forEach(button => button.addEventListener('click', async () => {
+            const row = button.closest('[data-book-copy-row]');
+            button.disabled = true;
+            try {
+                const response = await fetch(copyConfig.updateUrl, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                    body: JSON.stringify({ bookCopyId: Number(row.dataset.id), locationId: row.querySelector('[data-location]').value || null,
+                        copyCondition: row.querySelector('[data-condition]').value, copyStatus: row.querySelector('[data-status]').value })
+                });
+                const result = await response.json();
+                message.textContent = result.message || 'Không thể cập nhật bản sao.';
+                message.className = `alert alert-${response.ok ? 'success' : 'danger'} mt-3`;
+            } catch {
+                message.textContent = 'Không thể kết nối để cập nhật bản sao.';
+                message.className = 'alert alert-danger mt-3';
+            } finally { button.disabled = false; }
+        }));
+    }
+
     const config = window.memberManagement;
     if (!config) return;
     const token = document.querySelector('#memberToken input[name="__RequestVerificationToken"]')?.value;

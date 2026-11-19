@@ -36,7 +36,8 @@ erDiagram
    - `Title` là bắt buộc, độ dài tối đa 255 ký tự.
    - `ISBN` là tùy chọn; nếu có thì phải duy nhất trong toàn bộ hệ thống.
    - Phải chọn ít nhất 1 Tác giả và ít nhất 1 Thể loại.
-   - Hỗ trợ tải lên (Upload) file ảnh bìa sách (lưu trong `wwwroot/uploads/books/`).
+   - Hỗ trợ tải lên (Upload) file ảnh bìa sách trong `wwwroot/uploads/books/`; tên file chuẩn hóa từ nhan đề (slug không dấu, tối đa 60 ký tự) kèm mã ngắn chống trùng, ví dụ `lap-trinh-web-a1b2c3d4.jpg`.
+   - Khi sửa đầu sách mà không chọn ảnh mới, giữ nguyên ảnh hiện tại. Khi chọn ảnh mới, chỉ xóa file ảnh cũ sau khi cập nhật database thành công. Nếu cập nhật database thất bại, xóa file ảnh mới vừa tải lên và giữ ảnh cũ.
 2. **Sinh mã vạch cho bản sao (`BookCopy.Barcode`)**:
    - Khi nhập số lượng bản sao mới cho một đầu sách, hệ thống hỗ trợ sinh mã vạch tự động theo format: `BC{BookId:D6}-{Số bản sao:D3}` (Ví dụ: `BC000102-001`, `BC000102-002`) hoặc cho phép quét mã vạch có sẵn dán trên gáy sách.
 3. **Xóa bản sao & Xóa đầu sách**:
@@ -208,7 +209,8 @@ Tạo `BookService.cs` và `BookCopyService.cs`:
 - **Thêm/Sửa đầu sách**:
   - Kiểm tra `Title` không rỗng.
   - Kiểm tra trùng lặp `ISBN` qua `IsIsbnDuplicatedAsync`.
-  - Xử lý lưu ảnh bìa vào thư mục và lưu URL vào database.
+  - Lưu ảnh bìa với tên file slug từ nhan đề kèm mã ngắn duy nhất; lưu URL vào database.
+  - Khi sửa, không tải ảnh mới thì giữ ảnh cũ. Khi có ảnh mới, chỉ xóa ảnh cũ sau khi repository cập nhật thành công; nếu repository lỗi thì xóa ảnh mới tải lên để tránh file mồ côi và giữ nguyên ảnh cũ.
   - Gọi Repository để thực hiện lưu Book, đồng thời xóa/chèn các bản ghi tương ứng trong `BookAuthors` và `BookCategories` trong một Transaction.
 - **Xóa đầu sách**:
   - Kiểm tra xem có bản sao nào đang `OnLoan` không. Nếu có -> Ném lỗi `InvalidOperationException("Không thể ẩn đầu sách khi còn bản sao đang được mượn.")`.

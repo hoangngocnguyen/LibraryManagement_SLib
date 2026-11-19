@@ -1,0 +1,305 @@
+@model SLib23T1080015.Models.DTOs.BookEditDto
+@using SLib23T1080015.Models.Entities
+@{
+    bool isEdit = Model.BookId > 0;
+    ViewData["Title"] = ViewBag.Title;
+    var hasExistingCover = !string.IsNullOrWhiteSpace(Model.CoverImagePath);
+}
+
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header">
+        <h3 class="card-title">@ViewData["Title"]</h3>
+    </div>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")"
+          asp-route-id="@(isEdit ? Model.BookId : null)"
+          method="post"
+          enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            @if (isEdit)
+            {
+                <input asp-for="BookId" type="hidden" />
+                <input asp-for="CoverImagePath" type="hidden" />
+            }
+
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold">Nhan đề <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" maxlength="255" autofocus />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Subtitle" class="form-label">Nhan đề phụ</label>
+                            <input asp-for="Subtitle" class="form-control" maxlength="255" />
+                            <span asp-validation-for="Subtitle" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ISBN" class="form-label">ISBN</label>
+                            <input asp-for="ISBN" class="form-control" maxlength="20" />
+                            <span asp-validation-for="ISBN" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="PublisherId" class="form-label">Nhà xuất bản</label>
+                            <select asp-for="PublisherId" class="form-select">
+                                <option value="">-- Chọn nhà xuất bản --</option>
+                                @foreach (Publisher x in ViewBag.Publishers)
+                                {
+                                    <option value="@x.PublisherId">@x.PublisherName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="PublisherId" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="LanguageId" class="form-label">Ngôn ngữ</label>
+                            <select asp-for="LanguageId" class="form-select">
+                                <option value="">-- Chọn ngôn ngữ --</option>
+                                @foreach (Language x in ViewBag.Languages)
+                                {
+                                    <option value="@x.LanguageId">@x.LanguageName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="LanguageId" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="PublicationYear" class="form-label">Năm xuất bản</label>
+                            <input asp-for="PublicationYear" type="number" min="1000" max="9999" class="form-control" />
+                            <span asp-validation-for="PublicationYear" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Edition" class="form-label">Lần xuất bản</label>
+                            <input asp-for="Edition" class="form-control" maxlength="50" />
+                            <span asp-validation-for="Edition" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="PageCount" class="form-label">Số trang</label>
+                            <input asp-for="PageCount" type="number" min="1" class="form-control" />
+                            <span asp-validation-for="PageCount" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Tóm tắt</label>
+                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="mb-3">
+                        <label asp-for="CoverImageFile" class="form-label">Ảnh bìa (JPG, PNG, WebP; tối đa 5 MB)</label>
+                        <input asp-for="CoverImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                        <span asp-validation-for="CoverImageFile" class="text-danger"></span>
+                    </div>
+
+                    <!-- Khung xem trước ảnh bìa -->
+                    <div id="coverPreviewWrapper" class="mb-3 text-center @(hasExistingCover ? "" : "d-none")">
+                        <img id="coverPreviewImg"
+                             src="@(hasExistingCover ? Model.CoverImagePath : "#")"
+                             data-original-src="@(hasExistingCover ? Model.CoverImagePath : "")"
+                             class="img-thumbnail rounded border"
+                             style="max-height: 280px; object-fit: contain;"
+                             alt="Xem trước ảnh bìa" />
+                        <div id="coverPreviewCaption" class="form-text mt-1">
+                            @(hasExistingCover ? "Ảnh bìa hiện tại" : "")
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tác giả <span class="text-danger">*</span></label>
+                        <div class="searchable-multi-select" data-searchable-multi-select data-placeholder="-- Chọn tác giả --">
+                            <button type="button" class="form-select text-start text-truncate" data-multi-select-toggle aria-expanded="false">
+                                -- Chọn tác giả --
+                            </button>
+                            <div class="searchable-multi-select-menu d-none" data-multi-select-menu>
+                                <input type="search" class="form-control form-control-sm mb-2" data-multi-select-search placeholder="Tìm tác giả..." autocomplete="off" />
+                                <div class="searchable-multi-select-options" data-multi-select-options role="group" aria-label="Danh sách tác giả">
+                            @foreach (Author x in ViewBag.Authors)
+                            {
+                                    <label class="searchable-multi-select-option">
+                                        <input class="form-check-input mt-0" type="checkbox" name="SelectedAuthorIds" value="@x.AuthorId" data-multi-select-option checked="@(Model.SelectedAuthorIds?.Contains(x.AuthorId) == true)" />
+                                        <span>@x.AuthorName</span>
+                                    </label>
+                            }
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mt-2" data-multi-select-selected aria-live="polite"></div>
+                        </div>
+                        <div class="form-text">Có thể chọn nhiều tác giả.</div>
+                        <span asp-validation-for="SelectedAuthorIds" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Thể loại <span class="text-danger">*</span></label>
+                        <div class="searchable-multi-select" data-searchable-multi-select data-placeholder="-- Chọn thể loại --">
+                            <button type="button" class="form-select text-start text-truncate" data-multi-select-toggle aria-expanded="false">
+                                -- Chọn thể loại --
+                            </button>
+                            <div class="searchable-multi-select-menu d-none" data-multi-select-menu>
+                                <input type="search" class="form-control form-control-sm mb-2" data-multi-select-search placeholder="Tìm thể loại..." autocomplete="off" />
+                                <div class="searchable-multi-select-options" data-multi-select-options role="group" aria-label="Danh sách thể loại">
+                            @foreach (Category x in ViewBag.Categories)
+                            {
+                                    <label class="searchable-multi-select-option">
+                                        <input class="form-check-input mt-0" type="checkbox" name="SelectedCategoryIds" value="@x.CategoryId" data-multi-select-option checked="@(Model.SelectedCategoryIds?.Contains(x.CategoryId) == true)" />
+                                        <span>@x.CategoryName</span>
+                                    </label>
+                            }
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mt-2" data-multi-select-selected aria-live="polite"></div>
+                        </div>
+                        <div class="form-text">Có thể chọn nhiều thể loại.</div>
+                        <span asp-validation-for="SelectedCategoryIds" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i>Lưu thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-1">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const fileInput = document.getElementById("CoverImageFile");
+            const previewWrapper = document.getElementById("coverPreviewWrapper");
+            const previewImg = document.getElementById("coverPreviewImg");
+            const previewCaption = document.getElementById("coverPreviewCaption");
+
+            if (!fileInput || !previewWrapper || !previewImg) return;
+
+            const originalSrc = previewImg.dataset.originalSrc || "";
+            let currentObjectUrl = null;
+
+            function cleanupObjectUrl() {
+                if (currentObjectUrl) {
+                    URL.revokeObjectURL(currentObjectUrl);
+                    currentObjectUrl = null;
+                }
+            }
+
+            fileInput.addEventListener("change", function () {
+                cleanupObjectUrl();
+
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) {
+                    if (originalSrc) {
+                        previewImg.src = originalSrc;
+                        previewWrapper.classList.remove("d-none");
+                        if (previewCaption) previewCaption.textContent = "Ảnh bìa hiện tại";
+                    } else {
+                        previewImg.src = "#";
+                        previewWrapper.classList.add("d-none");
+                        if (previewCaption) previewCaption.textContent = "";
+                    }
+                    return;
+                }
+
+                // Kiểm tra nhanh định dạng và dung lượng tối đa 5 MB trên client
+                const maxBytes = 5 * 1024 * 1024;
+                const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+                if (!allowedTypes.includes(file.type) || file.size > maxBytes) {
+                    if (originalSrc) {
+                        previewImg.src = originalSrc;
+                        previewWrapper.classList.remove("d-none");
+                        if (previewCaption) previewCaption.textContent = "Ảnh bìa hiện tại (file mới không hợp lệ)";
+                    } else {
+                        previewWrapper.classList.add("d-none");
+                    }
+                    return;
+                }
+
+                currentObjectUrl = URL.createObjectURL(file);
+                previewImg.src = currentObjectUrl;
+                previewWrapper.classList.remove("d-none");
+                if (previewCaption) {
+                    previewCaption.textContent = `Ảnh mới: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+                }
+            });
+
+            window.addEventListener("beforeunload", cleanupObjectUrl);
+        })();
+
+        (function () {
+            const widgets = Array.from(document.querySelectorAll("[data-searchable-multi-select]"));
+
+            function updateWidget(widget) {
+                const selected = Array.from(widget.querySelectorAll("[data-multi-select-option]:checked"));
+                const toggle = widget.querySelector("[data-multi-select-toggle]");
+                const selectedDisplay = widget.querySelector("[data-multi-select-selected]");
+                toggle.textContent = selected.length
+                    ? selected.map(option => option.parentElement.querySelector("span").textContent.trim()).join(", ")
+                    : widget.dataset.placeholder;
+                selectedDisplay.replaceChildren();
+                selected.forEach(option => {
+                    const badge = document.createElement("span");
+                    badge.className = "badge text-bg-light border text-wrap text-start";
+                    badge.textContent = option.parentElement.querySelector("span").textContent.trim();
+                    selectedDisplay.appendChild(badge);
+                });
+            }
+
+            widgets.forEach(widget => {
+                const toggle = widget.querySelector("[data-multi-select-toggle]");
+                const menu = widget.querySelector("[data-multi-select-menu]");
+                const search = widget.querySelector("[data-multi-select-search]");
+
+                toggle.addEventListener("click", () => {
+                    const opening = menu.classList.contains("d-none");
+                    widgets.forEach(other => {
+                        other.querySelector("[data-multi-select-menu]").classList.add("d-none");
+                        other.querySelector("[data-multi-select-toggle]").setAttribute("aria-expanded", "false");
+                    });
+                    if (opening) {
+                        menu.classList.remove("d-none");
+                        toggle.setAttribute("aria-expanded", "true");
+                        search.focus();
+                    }
+                });
+
+                search.addEventListener("input", () => {
+                    const keyword = search.value.trim().toLocaleLowerCase("vi");
+                    widget.querySelectorAll("[data-multi-select-option]").forEach(option => {
+                        const label = option.parentElement.querySelector("span").textContent.toLocaleLowerCase("vi");
+                        option.parentElement.hidden = !label.includes(keyword);
+                    });
+                });
+                widget.querySelectorAll("[data-multi-select-option]").forEach(option => {
+                    option.addEventListener("change", () => updateWidget(widget));
+                });
+                updateWidget(widget);
+            });
+
+            document.addEventListener("click", event => {
+                widgets.forEach(widget => {
+                    if (!widget.contains(event.target)) {
+                        widget.querySelector("[data-multi-select-menu]").classList.add("d-none");
+                        widget.querySelector("[data-multi-select-toggle]").setAttribute("aria-expanded", "false");
+                    }
+                });
+            });
+        })();
+    </script>
+}
