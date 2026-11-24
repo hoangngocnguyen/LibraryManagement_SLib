@@ -11,6 +11,7 @@ public interface IBookRepository
     Task<int> AddAsync(Book book, IEnumerable<int> authorIds, IEnumerable<int> categoryIds);
     Task<bool> UpdateAsync(Book book, IEnumerable<int> authorIds, IEnumerable<int> categoryIds);
     Task<bool> SoftDeleteAsync(int bookId);
+    Task<bool> RestoreAsync(int bookId);
     Task<bool> HasOnLoanCopiesAsync(int bookId);
     Task<bool> IsIsbnDuplicatedAsync(string isbn, int excludeBookId);
 }

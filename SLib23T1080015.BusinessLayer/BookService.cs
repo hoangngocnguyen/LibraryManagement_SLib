@@ -55,6 +55,16 @@ public class BookService
         return await _books.SoftDeleteAsync(id);
     }
 
+    public async Task<bool> RestoreAsync(int id)
+    {
+        if(id<=0) throw new BusinessException("Không tìm thấy đầu sách.");
+        var book = await _books.GetByIdAsync(id) ?? throw new BusinessException("Không tìm thấy đầu sách.");
+        if(book.IsActive) return true;
+        if(!string.IsNullOrWhiteSpace(book.ISBN) && await _books.IsIsbnDuplicatedAsync(book.ISBN, id))
+            throw new BusinessException("ISBN của đầu sách đã bị trùng với một đầu sách khác trong hệ thống.");
+        return await _books.RestoreAsync(id);
+    }
+
     private async Task ValidateAsync(BookEditDto dto,int excludeId)
     {
         ArgumentNullException.ThrowIfNull(dto);

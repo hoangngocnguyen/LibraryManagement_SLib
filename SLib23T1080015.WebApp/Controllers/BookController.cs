@@ -76,6 +76,14 @@ public class BookController(BookService bookService, BookCopyService copyService
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(int id)
+    {
+        try { await bookService.RestoreAsync(id); TempData["SuccessMessage"]="Đã bỏ ẩn đầu sách."; }
+        catch(BusinessException ex) { TempData["ErrorMessage"]=ex.Message; }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddCopies(int bookId,AddBookCopiesDto data)
     {
         if(!ModelState.IsValid) { TempData["ErrorMessage"]="Thông tin nhập bản sao không hợp lệ."; return RedirectToAction(nameof(Details),new{id=bookId}); }

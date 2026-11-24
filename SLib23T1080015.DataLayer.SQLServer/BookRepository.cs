@@ -58,31 +58,36 @@ FROM dbo.Books b LEFT JOIN dbo.Publishers p ON p.PublisherId=b.PublisherId LEFT 
     public async Task<int> AddAsync(Book book, IEnumerable<int> authorIds, IEnumerable<int> categoryIds)
     {
         using var c = _dbHelper.GetConnection(); await c.OpenAsync(); using var tx = c.BeginTransaction();
-        try {
+        try
+        {
             var id = await c.ExecuteScalarAsync<int>(@"INSERT dbo.Books(ISBN,Title,Subtitle,PublisherId,LanguageId,PublicationYear,Edition,Description,PageCount,CoverImagePath,IsActive) VALUES(@ISBN,@Title,@Subtitle,@PublisherId,@LanguageId,@PublicationYear,@Edition,@Description,@PageCount,@CoverImagePath,1); SELECT CAST(SCOPE_IDENTITY() AS int);", book, tx);
             await InsertLinks(c, tx, id, authorIds, categoryIds); tx.Commit(); return id;
-        } catch { tx.Rollback(); throw; }
+        }
+        catch { tx.Rollback(); throw; }
     }
 
     public async Task<bool> UpdateAsync(Book book, IEnumerable<int> authorIds, IEnumerable<int> categoryIds)
     {
         using var c = _dbHelper.GetConnection(); await c.OpenAsync(); using var tx = c.BeginTransaction();
-        try {
+        try
+        {
             var count = await c.ExecuteAsync(@"UPDATE dbo.Books SET ISBN=@ISBN,Title=@Title,Subtitle=@Subtitle,PublisherId=@PublisherId,LanguageId=@LanguageId,PublicationYear=@PublicationYear,Edition=@Edition,Description=@Description,PageCount=@PageCount,CoverImagePath=@CoverImagePath,UpdatedAt=SYSDATETIME() WHERE BookId=@BookId", book, tx);
             if (count == 0) { tx.Rollback(); return false; }
             await c.ExecuteAsync("DELETE dbo.BookAuthors WHERE BookId=@BookId; DELETE dbo.BookCategories WHERE BookId=@BookId", new { book.BookId }, tx);
             await InsertLinks(c, tx, book.BookId, authorIds, categoryIds); tx.Commit(); return true;
-        } catch { tx.Rollback(); throw; }
+        }
+        catch { tx.Rollback(); throw; }
     }
 
     private static async Task InsertLinks(System.Data.IDbConnection c, System.Data.IDbTransaction tx, int id, IEnumerable<int> authors, IEnumerable<int> categories)
     {
         var ordered = authors.Distinct().ToList();
-        for (var i=0;i<ordered.Count;i++) await c.ExecuteAsync("INSERT dbo.BookAuthors(BookId,AuthorId,AuthorOrder) VALUES(@id,@author,@order)", new { id, author=ordered[i], order=i+1 }, tx);
+        for (var i = 0; i < ordered.Count; i++) await c.ExecuteAsync("INSERT dbo.BookAuthors(BookId,AuthorId,AuthorOrder) VALUES(@id,@author,@order)", new { id, author = ordered[i], order = i + 1 }, tx);
         foreach (var category in categories.Distinct()) await c.ExecuteAsync("INSERT dbo.BookCategories(BookId,CategoryId) VALUES(@id,@category)", new { id, category }, tx);
     }
 
-    public async Task<bool> SoftDeleteAsync(int bookId) { using var c=_dbHelper.GetConnection(); return await c.ExecuteAsync("UPDATE dbo.Books SET IsActive=0,UpdatedAt=SYSDATETIME() WHERE BookId=@bookId", new { bookId })>0; }
-    public async Task<bool> HasOnLoanCopiesAsync(int bookId) { using var c=_dbHelper.GetConnection(); return await c.ExecuteScalarAsync<bool>("SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.BookCopies WHERE BookId=@bookId AND CopyStatus='OnLoan') THEN 1 ELSE 0 END", new { bookId }); }
-    public async Task<bool> IsIsbnDuplicatedAsync(string isbn, int excludeBookId) { using var c=_dbHelper.GetConnection(); return await c.ExecuteScalarAsync<bool>("SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.Books WHERE ISBN=@isbn AND BookId<>@excludeBookId) THEN 1 ELSE 0 END", new { isbn, excludeBookId }); }
+    public async Task<bool> SoftDeleteAsync(int bookId) { using var c = _dbHelper.GetConnection(); return await c.ExecuteAsync("UPDATE dbo.Books SET IsActive=0,UpdatedAt=SYSDATETIME() WHERE BookId=@bookId", new { bookId }) > 0; }
+    public async Task<bool> RestoreAsync(int bookId) { using var c = _dbHelper.GetConnection(); return await c.ExecuteAsync("UPDATE dbo.Books SET IsActive=1,UpdatedAt=SYSDATETIME() WHERE BookId=@bookId", new { bookId }) > 0; }
+    public async Task<bool> HasOnLoanCopiesAsync(int bookId) { using var c = _dbHelper.GetConnection(); return await c.ExecuteScalarAsync<bool>("SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.BookCopies WHERE BookId=@bookId AND CopyStatus='OnLoan') THEN 1 ELSE 0 END", new { bookId }); }
+    public async Task<bool> IsIsbnDuplicatedAsync(string isbn, int excludeBookId) { using var c = _dbHelper.GetConnection(); return await c.ExecuteScalarAsync<bool>("SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.Books WHERE ISBN=@isbn AND BookId<>@excludeBookId) THEN 1 ELSE 0 END", new { isbn, excludeBookId }); }
 }
