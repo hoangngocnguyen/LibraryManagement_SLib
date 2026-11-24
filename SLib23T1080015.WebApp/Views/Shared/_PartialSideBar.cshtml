@@ -1,3 +1,25 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    bool IsActive(string controller, string? action = null)
+    {
+        if (!string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (action != null && !string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase))
+            return false;
+        return true;
+    }
+
+    bool IsGroupActive(params string[] controllers)
+    {
+        return controllers.Any(c => string.Equals(currentController, c, StringComparison.OrdinalIgnoreCase));
+    }
+
+    var isDataGroupActive = IsGroupActive("Publisher", "Author", "Category", "Language", "MemberType", "Location");
+    var isBusinessGroupActive = IsGroupActive("Book", "Member", "Employee", "Borrowing", "Returns");
+}
+
 <!--begin::Sidebar-->
 <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
     <!--begin::Sidebar Brand-->
@@ -15,14 +37,14 @@
             <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="navigation"
                 aria-label="Main navigation" data-accordion="false" id="navigation">
                 <li class="nav-item">
-                    <a href="/" class="nav-link">
+                    <a asp-controller="Home" asp-action="Index" class="nav-link @(IsActive("Home") ? "active" : "")">
                         <i class="nav-icon bi bi-house-door"></i>
                         <p>Trang chủ</p>
                     </a>
                 </li>
 
-                <li class="nav-item menu-open">
-                    <a href="#" class="nav-link active">
+                <li class="nav-item @(isDataGroupActive ? "menu-open" : "")">
+                    <a href="#" class="nav-link @(isDataGroupActive ? "active" : "")">
                         <i class="nav-icon bi bi-folder2-open"></i>
                         <p>
                             Danh mục dữ liệu
@@ -31,37 +53,37 @@
                     </a>
                     <ul class="nav nav-treeview">
                         <li class="nav-item">
-                            <a href="~/Publisher" class="nav-link">
+                            <a asp-controller="Publisher" asp-action="Index" class="nav-link @(IsActive("Publisher") ? "active" : "")">
                                 <i class="nav-icon bi bi-building"></i>
                                 <p>Nhà xuất bản</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Author" class="nav-link">
+                            <a asp-controller="Author" asp-action="Index" class="nav-link @(IsActive("Author") ? "active" : "")">
                                 <i class="nav-icon bi bi-person-lines-fill"></i>
                                 <p>Tác giả</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Category" class="nav-link">
+                            <a asp-controller="Category" asp-action="Index" class="nav-link @(IsActive("Category") ? "active" : "")">
                                 <i class="nav-icon bi bi-tags"></i>
                                 <p>Phân loại sách</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Language" class="nav-link">
+                            <a asp-controller="Language" asp-action="Index" class="nav-link @(IsActive("Language") ? "active" : "")">
                                 <i class="nav-icon bi bi-translate"></i>
                                 <p>Ngôn ngữ</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/MemberType" class="nav-link">
+                            <a asp-controller="MemberType" asp-action="Index" class="nav-link @(IsActive("MemberType") ? "active" : "")">
                                 <i class="nav-icon bi bi-person-badge"></i>
                                 <p>Phân loại độc giả</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Location" class="nav-link">
+                            <a asp-controller="Location" asp-action="Index" class="nav-link @(IsActive("Location") ? "active" : "")">
                                 <i class="nav-icon bi bi-bookshelf"></i>
                                 <p>Nơi lưu trữ sách</p>
                             </a>
@@ -69,8 +91,8 @@
                     </ul>
                 </li>
 
-                <li class="nav-item menu-open">
-                    <a href="#" class="nav-link active">
+                <li class="nav-item @(isBusinessGroupActive ? "menu-open" : "")">
+                    <a href="#" class="nav-link @(isBusinessGroupActive ? "active" : "")">
                         <i class="nav-icon bi bi-journal-bookmark"></i>
                         <p>
                             Nghiệp vụ thư viện
@@ -79,31 +101,31 @@
                     </a>
                     <ul class="nav nav-treeview">
                         <li class="nav-item">
-                            <a href="~/Book" class="nav-link">
+                            <a asp-controller="Book" asp-action="Index" class="nav-link @(IsActive("Book") ? "active" : "")">
                                 <i class="nav-icon bi bi-book"></i>
                                 <p>Quản lý sách</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Member" class="nav-link">
+                            <a asp-controller="Member" asp-action="Index" class="nav-link @(IsActive("Member") ? "active" : "")">
                                 <i class="nav-icon bi bi-people"></i>
                                 <p>Quản lý độc giả</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Employee" class="nav-link">
+                            <a asp-controller="Employee" asp-action="Index" class="nav-link @(IsActive("Employee") ? "active" : "")">
                                 <i class="nav-icon bi bi-person-workspace"></i>
                                 <p>Quản lý nhân viên</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Borrowing" class="nav-link">
+                            <a asp-controller="Borrowing" asp-action="Index" class="nav-link @(IsActive("Borrowing") ? "active" : "")">
                                 <i class="nav-icon bi bi-box-arrow-up"></i>
                                 <p>Quản lý mượn sách</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Returns" class="nav-link">
+                            <a asp-controller="Returns" asp-action="Index" class="nav-link @(IsActive("Returns") ? "active" : "")">
                                 <i class="nav-icon bi bi-box-arrow-in-down"></i>
                                 <p>Quản lý trả sách</p>
                             </a>
