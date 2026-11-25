@@ -22,6 +22,8 @@
         + (filter.OnlyAvailable == true ? 1 : 0);
 
     var hasAnyFilter = !string.IsNullOrWhiteSpace(filter.SearchKeyword) || activeFilterCount > 0;
+
+    var blankCover = Url.Content("~/images/blank-cover.jpg");
 }
 
 <form id="bookFilterForm" method="get" asp-action="Index" class="mb-3">
@@ -270,13 +272,15 @@ else
                                 <img src="@item.CoverImagePath"
                                      alt="Bìa @item.Title"
                                      class="book-cover-thumb rounded border"
-                                     loading="lazy" />
+                                     loading="lazy"
+                                     />
                             }
                             else
                             {
-                                <div class="d-inline-flex align-items-center justify-content-center bg-light text-muted rounded border book-cover-thumb">
-                                    <i class="bi bi-book fs-6"></i>
-                                </div>
+                                <img src="@blankCover"
+                                     alt="Bìa @item.Title"
+                                     class="book-cover-thumb rounded border"
+                                     loading="lazy" />
                             }
                         </td>
 
