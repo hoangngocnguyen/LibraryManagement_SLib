@@ -112,12 +112,15 @@
                                 <p>Quản lý độc giả</p>
                             </a>
                         </li>
+                        @if (User.IsInRole(WebUserRoles.Administrator))
+                        {
                         <li class="nav-item">
                             <a asp-controller="Employee" asp-action="Index" class="nav-link @(IsActive("Employee") ? "active" : "")">
                                 <i class="nav-icon bi bi-person-workspace"></i>
                                 <p>Quản lý nhân viên</p>
                             </a>
                         </li>
+                        }
                         <li class="nav-item">
                             <a asp-controller="Borrowing" asp-action="Index" class="nav-link @(IsActive("Borrowing") ? "active" : "")">
                                 <i class="nav-icon bi bi-box-arrow-up"></i>

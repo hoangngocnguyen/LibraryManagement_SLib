@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 
 namespace SLib23T1080015.WebApp;
@@ -22,16 +22,24 @@ public class WebUserData
     {
         get
         {
-            List<Claim> claims = new List<Claim>()
+            var claims = new List<Claim>
             {
-                new Claim(nameof(UserId), UserId ?? ""),
-                new Claim(nameof(UserName), UserName ?? ""),
-                new Claim(nameof(DisplayName), DisplayName ?? ""),
-                new Claim(nameof(Email), Email ?? ""),
+                // Standard Claims – cho User.Identity.Name, [Authorize(Roles=...)], User.IsInRole(...)
+                new(ClaimTypes.NameIdentifier, UserId ?? ""),
+                new(ClaimTypes.Name, DisplayName ?? UserName ?? ""),
+                new(ClaimTypes.Email, Email ?? ""),
+
+                // Custom Claims – cho User.GetUserData()
+                new(nameof(UserId), UserId ?? ""),
+                new(nameof(UserName), UserName ?? ""),
+                new(nameof(DisplayName), DisplayName ?? ""),
+                new(nameof(Email), Email ?? ""),
             };
+
             if (Roles != null)
                 foreach (var role in Roles)
                     claims.Add(new Claim(ClaimTypes.Role, role));
+
             return claims;
         }
     }
@@ -52,15 +60,24 @@ public class WebUserData
 /// Định nghĩa tên của các role sử dụng trong phân quyền chức năng cho nhân viên
 /// </summary>
 public class WebUserRoles
-{        
+{
+    /// <summary>Quản trị viên hệ thống (khớp giá trị 'ADMIN' trong CSDL)</summary>
+    public const string Administrator = "ADMIN";
+    /// <summary>Nhân viên thư viện (khớp giá trị 'EMPLOYEE' trong CSDL)</summary>
+    public const string Employee = "EMPLOYEE";
+
+    /// <summary>Ánh xạ tên role kỹ thuật sang tên hiển thị tiếng Việt</summary>
+    private static readonly Dictionary<string, string> DisplayNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [Administrator] = "Quản trị viên",
+        [Employee]      = "Nhân viên",
+    };
+
     /// <summary>
-    /// Quản trị
+    /// Trả về tên hiển thị tiếng Việt. Nếu không tìm thấy, trả về chính roleName đó.
     /// </summary>
-    public const string Administrator = "admin";  
-    /// <summary>
-    /// Nhân viên
-    /// </summary>
-    public const string Employee = "employee";    
+    public static string GetDisplayName(string roleName)
+        => DisplayNames.TryGetValue(roleName, out var display) ? display : roleName;
 }
 
 /// <summary>

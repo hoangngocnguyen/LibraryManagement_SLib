@@ -55,6 +55,8 @@ public class EmployeeEditDto
     [DataType(DataType.Password)]
     public string? ConfirmPassword { get; set; }
     public bool IsWorking { get; set; } = true;
+    /// <summary>Danh sách RoleId được chọn trong form thêm/sửa nhân viên</summary>
+    public List<int> SelectedRoleIds { get; set; } = new();
 }
 
 public class EmployeeListDto
@@ -67,4 +69,7 @@ public class EmployeeListDto
     public string? Phone { get; set; }
     public bool IsWorking { get; set; }
     public int CreatedLoansCount { get; set; }
+    /// <summary>Danh sách vai trò dạng chuỗi, ví dụ: "ADMIN, EMPLOYEE"</summary>
+    public string RolesSummary { get; set; } = string.Empty;
+    public List<string> Roles { get; set; } = new();
 }

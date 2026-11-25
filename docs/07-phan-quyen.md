@@ -1,228 +1,339 @@
-# **I. Tổng Quan Hiện Trạng & Vấn Đề Cần Giải Quyết**
+# Kế Hoạch & Thiết Kế Chi Tiết: Phân Hệ Xác Thực & Phân Quyền (Authentication & Authorization)
 
-## **1. Vấn đề Claim Mapping trong&#x20;**`WebSecurityModels.cs`
+> **Cập nhật theo Database DDL thực tế:** Áp dụng cấu trúc phân quyền quan hệ nhiều - nhiều (N - N) giữa `Employees` và `Roles` thông qua bảng trung gian `EmployeeRoles` tại [`docs/sql/02-update_role.sql`](file:///e:/HocTap/N4/HK1/LapTrinhWebUngDung/SLib23T1080015/docs/sql/02-update_role.sql).
 
-**Hiện trạng:**
+---
 
-- `WebUserData.Claims` chỉ add claim dạng `nameof(UserId)`, `nameof(DisplayName)`, `nameof(Email)`.
-- Trong khi đó, các thành phần mặc định của ASP.NET Core MVC (như `User.Identity.Name`, `_PartialHeader.cshtml`, tag helper phân quyền) lại tìm các claim chuẩn là `ClaimTypes.Name`, `ClaimTypes.NameIdentifier`, `ClaimTypes.Email`.
+## I. Cấu Trúc Cơ Sở Dữ Liệu Thực Tế (`02-update_role.sql`)
 
-**Giải pháp:**
+Hệ thống phân quyền được thiết kế theo quan hệ nhiều - nhiều (N - N), một nhân viên có thể sở hữu một hoặc nhiều vai trò:
 
-Cần đồng bộ cả 2 loại claim để vừa dùng được `User.GetUserData()` của bạn, vừa tương thích 100% với các tính năng có sẵn của ASP.NET Core (`User.Identity.Name`, `User.IsInRole(...)`, `[Authorize(Roles = ...)]`).
+```mermaid
+erDiagram
+    Employees ||--o{ EmployeeRoles : "sở hữu"
+    Roles ||--o{ EmployeeRoles : "được gán"
 
-## **2. Dữ liệu Vai trò (Roles)**
+    Employees {
+        int EmployeeId PK
+        string FirstName
+        string LastName
+        string Email
+        string Password
+        bool IsWorking
+    }
 
-- Trong `WebSecurityModels.cs` đã định nghĩa 2 vai trò: `Administrator = "admin"` và `Employee = "employee"`.
-- Bảng `dbo.Employees` và entity `Employee.cs` hiện tại chưa có trường `Role`. Cần quyết định cơ chế lưu trữ/xác định role (Chi tiết ở Phần II).
+    Roles {
+        int RoleID PK
+        string Name UK "ADMIN, EMPLOYEE"
+        string Description
+    }
 
-## **3.&#x20;**`AccountController.cs`**&#x20;chưa tận dụng WebSecurityModels**
-
-- Action `Login` hiện đang tự tạo `ClaimsIdentity` thủ công, chưa gán Role, chưa dùng `WebUserData.CreatePrincipal()`.
-- Action `Profile` và `ChangePassword` đang parse `NameIdentifier` thủ công thay vì dùng extension helper.
-
-# **II. Kế Hoạch Triển Khai Chi Tiết Từng Bước**
-
-## **1. Kiến trúc Authen & Authorize**
-
-| 1. Data Layer         | 2. Business Layer      | 3. WebApp & UI      |
-| --------------------- | ---------------------- | ------------------- |
-| - Thêm Role vào Model | - Thẩm định đăng nhập  | - AccountController |
-| - Sửa Repo GetByEmail | - Gán roles tương ứng  | - Gắn `[Authorize]` |
-| - Lưu Role nhân viên  | - Cung cấp helper info | - Ẩn/Hiện Sidebar   |
-
-## **2. Bước 1: Chuẩn hóa&#x20;**`WebSecurityModels.cs`**&#x20;(Claim Mapping 2 chiều)**
-
-Trong getter `WebUserData.Claims`, bổ sung các `ClaimTypes` chuẩn:
-
-- `new Claim(ClaimTypes.NameIdentifier, UserId ?? "")` và `new Claim(nameof(UserId), UserId ?? "")`.
-- `new Claim(ClaimTypes.Name, DisplayName ?? UserName ?? "")` và `new Claim(nameof(DisplayName), DisplayName ?? "")`.
-- `new Claim(ClaimTypes.Email, Email ?? "")` và `new Claim(nameof(Email), Email ?? "")`.
-
-**Vòng lặp Roles:** `new Claim(ClaimTypes.Role, role)` (đã có).
-
-Nhờ đó:
-
-- Header hiển thị `@User.Identity?.Name` bình thường.
-- Các Controller dùng `[Authorize(Roles = WebUserRoles.Administrator)]` kiểm tra quyền tức thì.
-- Lấy dữ liệu nhanh ở mọi nơi bằng `User.GetUserData()`.
-
-## **3. Bước 2: Thiết kế Quản lý Role cho Nhân viên (2 Phương án)**
-
-Bạn có thể chọn 1 trong 2 phương án tùy theo yêu cầu của bài tập:
-
-### **Phương án A (Khuyến nghị - Chuẩn bài bản): Bổ sung cột Role vào CSDL**
-
-**Chạy lệnh SQL:**
-
-```
-ALTER TABLE dbo.Employees ADD Role NVARCHAR(50) NOT NULL CONSTRAINT DF_Employees_Role DEFAULT 'employee';
-
--- Cập nhật tài khoản quản trị đầu tiên
-UPDATE dbo.Employees SET Role = 'admin' WHERE EmployeeId = 1;
+    EmployeeRoles {
+        int EmployeeId PK, FK
+        int RoleId PK, FK
+        datetime AssignedAt
+    }
 ```
 
-**Cập nhật các thành phần:**
+- **`Roles`**:
+  - `RoleID` (INT, Identity, PK)
+  - `Name` (NVARCHAR(50), UK): Giá trị chuẩn viết hoa là `'ADMIN'` và `'EMPLOYEE'`
+  - `Description` (NVARCHAR(255))
+- **`EmployeeRoles`**:
+  - `EmployeeId` (INT, FK -> `Employees.EmployeeId`)
+  - `RoleId` (INT, FK -> `Roles.RoleID`)
+  - `AssignedAt` (DATETIME)
+  - Khóa chính kép: `PK_EmployeeRoles (EmployeeId, RoleId)`
 
-- `Employee.cs`: Thêm thuộc tính `public string Role { get; set; } = WebUserRoles.Employee;`.
-- `EmployeeRepository.cs`: Thêm cột `Role` vào các câu query `SELECT`, `INSERT`, `UPDATE`.
-- `EmployeeEditDto.cs`: Thêm chọn Role (Admin / Nhân viên) khi tạo/chỉnh sửa nhân viên.
+---
 
-### **Phương án B (Nhanh gọn - Không sửa CSDL): Phân quyền theo quy ước (Convention)**
-
-Không cần sửa bảng SQL.
-
-Trong code xác thực (`EmployeeService`):
-
-- Tài khoản đầu tiên (`EmployeeId == 1`) hoặc email chứa chữ `admin@` -> Được gán role `WebUserRoles.Administrator`.
-- Tất cả tài khoản khác -> Gán role `WebUserRoles.Employee`.
-
-## **4. Bước 3: Cập nhật Business Layer (**`EmployeeService.cs`**)**
-
-Cập nhật hàm `AuthenticateAsync(email, password)`:
-
-\- Trả về thông tin `Employee` kèm danh sách Role (ví dụ: Admin cũng đồng thời có quyền Employee).
-
-Thêm phương thức hỗ trợ `GetRolesAsync(Employee employee)`:
-
-\- Trả về `List<string>` để nạp vào `WebUserData`.
-
-## **5. Bước 4: Tái Cấu Trúc&#x20;**`AccountController.cs`
-
-### **Action Login (POST)**
-
-1. Thẩm định `ModelState`.
-2. Gọi `await service.AuthenticateAsync(data.Email, data.Password)`.
-3. Khởi tạo đối tượng `WebUserData`:
+## II. Kế Hoạch Thực Thi Chi Tiết Từng Tầng
 
 ```
-var userData = new WebUserData
+┌────────────────────────────────────────────────────────────────────────┐
+│                        KIẾN TRÚC AUTHEN & AUTHORIZE                    │
+├─────────────────────────┬────────────────────────┬─────────────────────┤
+│ 1. Data Layer           │ 2. Business Layer      │ 3. WebApp & UI      │
+│ • Model: Role,          │ • AuthenticateAsync    │ • WebSecurityModels │
+│   EmployeeRole          │   (nạp roles từ DB)    │ • AccountController │
+│ • IEmployeeRepository:  │ • Create / Update      │ • EmployeeController│
+│   GetRolesByEmployeeId  │   Employee có roles    │ • Ẩn/Hiện Sidebar   │
+│   UpdateRoles (Tx)      │ • GetRolesAsync        │ • Header Badge Role │
+└─────────────────────────┴────────────────────────┴─────────────────────┘
+```
+
+---
+
+### 1. Tầng Models & Entities (`SLib23T1080015.Models`)
+
+#### 1.1. Tạo mới Entity: `SLib23T1080015.Models/Entities/Role.cs`
+```csharp
+namespace SLib23T1080015.Models.Entities
 {
-    UserId = employee.EmployeeId.ToString(),
-    UserName = employee.Email,
-    DisplayName = $"{employee.LastName} {employee.FirstName}".Trim(),
-    Email = employee.Email,
-    Roles = await service.GetRolesAsync(employee)
-};
-```
-
-4\. Thực hiện đăng nhập:
-
-```
-await HttpContext.SignInAsync(
-    CookieAuthenticationDefaults.AuthenticationScheme,
-    userData.CreatePrincipal(),
-    new AuthenticationProperties 
-    { 
-        IsPersistent = data.RememberMe, 
-        AllowRefresh = true,
-        ExpiresUtc = data.RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : null
-    });
-```
-
-5\. **Chuyển hướng:** Nếu có `ReturnUrl` an toàn (`Url.IsLocalUrl`) -> chuyển về `ReturnUrl`; ngược lại về `Home/Index`.
-
-### **Action Logout (POST)**
-
-- Gọi `await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);`.
-- Chuyển hướng về `/Account/Login`.
-
-### **Action Profile & ChangePassword**
-
-\- Dùng `User.GetUserData()?.UserId` để lấy ID nhân viên đăng nhập thay vì parse string thủ công.
-
-### **Action AccessDenied (GET)**
-
-\- Giữ nguyên `[AllowAnonymous]` để hiển thị giao diện khi bị 403 Forbidden.
-
-## **6. Bước 5: Áp Dụng Phân Quyền (**`[Authorize]`**) Lên Toàn Ứng Dụng**
-
-### **Chức năng chỉ dành riêng cho Quản trị viên (Admin)**
-
-\- `EmployeeController.cs`: Đặt `[Authorize(Roles = WebUserRoles.Administrator)]` lên toàn Controller (Chỉ Admin mới được xem danh sách, tạo, sửa, khóa nhân viên).
-
-### **Chức năng dành cho cả Admin và Nhân viên (Employee)**
-
-Các controller nghiệp vụ:
-
-- `BookController`
-- `CategoryController`
-- `PublisherController`
-- `AuthorController`
-- `LanguageController`
-- `LocationController`
-- `MemberTypeController`
-- `MemberController`
-- `BorrowingController`
-- `ReturnsController`
-
-Mặc định đã có `FallbackPolicy = RequireAuthenticatedUser()` trong `Program.cs`, có thể bổ sung `[Authorize(Roles = $"{WebUserRoles.Administrator},{WebUserRoles.Employee}")]` để chặt chẽ.
-
-### **Các trang công khai (Không cần đăng nhập)**
-
-Đảm bảo `[AllowAnonymous]` tại:
-
-- `AccountController.Login`
-- `AccountController.AccessDenied`
-
-## **7. Bước 6: Tối Ưu Giao Diện Theo Quyền (UI Authorization)**
-
-### **Sidebar (**`_PartialSideBar.cshtml`**)**
-
-Menu **"Quản lý nhân viên"**: Bọc trong điều kiện:
-
-```
-@if (User.IsInRole(WebUserRoles.Administrator))
-{
-    <li class="nav-item">
-        <a asp-controller="Employee" asp-action="Index" class="nav-link ...">
-            <i class="nav-icon bi bi-person-workspace"></i>
-            <p>Quản lý nhân viên</p>
-        </a>
-    </li>
+    public class Role
+    {
+        public int RoleId { get; set; }
+        public string Name { get; set; } = string.Empty; // 'ADMIN', 'EMPLOYEE'
+        public string? Description { get; set; }
+    }
 }
 ```
 
-Nhân viên thường đăng nhập vào sẽ không thấy mục Quản lý nhân viên trên menu.
-
-### **Header (**`_PartialHeader.cshtml`**)**
-
-Lấy tên hiển thị từ `User.GetUserData()?.DisplayName ?? User.Identity?.Name`.
-
-Hiển thị badge vai trò bên cạnh tên:
-
-```
-@if (User.IsInRole(WebUserRoles.Administrator))
+#### 1.2. Tạo mới Entity: `SLib23T1080015.Models/Entities/EmployeeRole.cs`
+```csharp
+namespace SLib23T1080015.Models.Entities
 {
-    <span class="badge bg-danger ms-1">Admin</span>
-}
-else
-{
-    <span class="badge bg-info ms-1">Thủ thư</span>
+    public class EmployeeRole
+    {
+        public int EmployeeId { get; set; }
+        public int RoleId { get; set; }
+        public DateTime AssignedAt { get; set; } = DateTime.Now;
+    }
 }
 ```
 
-### **View&#x20;**`AccessDenied.cshtml`
+#### 1.3. Cập nhật DTOs: `SLib23T1080015.Models/DTOs/EmployeeDtos.cs`
+- **`EmployeeListDto`**: Thêm cột hiển thị danh sách vai trò trên bảng:
+  ```csharp
+  public string RolesSummary { get; set; } = string.Empty; // Ví dụ: "ADMIN, EMPLOYEE"
+  public List<string> Roles { get; set; } = new();
+  ```
+- **`EmployeeEditDto`**: Thêm danh sách chọn vai trò khi tạo mới hoặc cập nhật nhân viên:
+  ```csharp
+  public List<int> SelectedRoleIds { get; set; } = new(); // Checkbox danh sách role
+  ```
 
-Trang trí lại giao diện đẹp mắt, có:
+---
 
-- Icon cảnh báo.
-- Thông báo rõ vai trò hiện tại không đủ quyền.
-- Nút **"Quay lại trang chủ"**.
+### 2. Tầng Bảo Mật & Claim Mapping (`SLib23T1080015.WebApp`)
 
+Cập nhật [`SLib23T1080015.WebApp/WebSecurityModels.cs`](file:///e:/HocTap/N4/HK1/LapTrinhWebUngDung/SLib23T1080015/SLib23T1080015.WebApp/WebSecurityModels.cs) để đồng bộ với cơ sở dữ liệu và tương thích hai chiều với chuẩn ASP.NET Core:
 
-// Đăng nhập thành công
-tạo thông tin của người dùng ghi trong "giấy chứng nhận" WebUserData.
-DisplayName ' Quản trị hệ thống'
-Role = list<string> {dùng constant WebUserRoles.Administrator, Employee...}
+#### 2.1. Chuẩn hóa Hằng Số Role:
+```csharp
+public class WebUserRoles
+{        
+    /// <summary>
+    /// Quản trị viên hệ thống (khớp giá trị 'ADMIN' trong CSDL)
+    /// </summary>
+    public const string Administrator = "ADMIN";  
 
+    /// <summary>
+    /// Nhân viên thư viện (khớp giá trị 'EMPLOYEE' trong CSDL)
+    /// </summary>
+    public const string Employee = "EMPLOYEE";    
+}
+```
 
+#### 2.2. Chuẩn hóa `WebUserData.Claims` (Claim Mapping 2 chiều):
+Cung cấp cả `ClaimTypes` chuẩn của .NET và custom name để:
+- `@User.Identity?.Name` và `@User.FindFirst(ClaimTypes.Email)` hoạt động chuẩn.
+- `[Authorize(Roles = WebUserRoles.Administrator)]` và `User.IsInRole(...)` nhận diện đúng.
+- `User.GetUserData()` đọc được dữ liệu.
 
-# Có cần role admin?, vì CSDL chưa lưu cột role.
-# Nếu không lưu cột role sao mà quản lý ai là admin, employee, đăng nhập thì tính tài khoản là bảng nào.
+```csharp
+private List<Claim> Claims
+{
+    get
+    {
+        var claims = new List<Claim>
+        {
+            // Standard Claims (cho ASP.NET Core)
+            new(ClaimTypes.NameIdentifier, UserId ?? ""),
+            new(ClaimTypes.Name, DisplayName ?? UserName ?? ""),
+            new(ClaimTypes.Email, Email ?? ""),
 
+            // Custom Claims (cho User.GetUserData())
+            new(nameof(UserId), UserId ?? ""),
+            new(nameof(UserName), UserName ?? ""),
+            new(nameof(DisplayName), DisplayName ?? ""),
+            new(nameof(Email), Email ?? "")
+        };
 
+        if (Roles != null)
+        {
+            foreach (var role in Roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+        }
 
+        return claims;
+    }
+}
+```
 
+---
 
-tôi đã cập nhật lại trong [07-phan-quyen.md](file;file:///e%3A/HocTap/N4/HK1/LapTrinhWebUngDung/SLib23T1080015/docs/07-phan-quyen.md) , cái role thì vì là csdl chỉ có member là login nên cho là admininistraor và employee như tôi đã nói nha, triển khai đi
+### 3. Tầng Truy Cập Dữ Liệu (`SLib23T1080015.DataLayer`)
+
+#### 3.1. Mở rộng `IEmployeeRepository.cs`:
+```csharp
+public interface IEmployeeRepository
+{
+    Task<IList<EmployeeListDto>> ListAsync(string? searchKeyword);
+    Task<Employee?> GetByIdAsync(int employeeId);
+    Task<Employee?> GetByEmailAsync(string email);
+    Task<int> AddAsync(Employee employee, IEnumerable<int> roleIds);
+    Task<bool> UpdateAsync(Employee employee, IEnumerable<int> roleIds);
+    Task<bool> UpdatePasswordAsync(int employeeId, string password);
+    Task<bool> UpdateStatusAsync(int employeeId, bool isWorking);
+    Task<bool> IsEmailDuplicatedAsync(string email, int excludeEmployeeId);
+
+    // Bổ sung các phương thức phân quyền N-N
+    Task<IList<string>> GetRolesByEmployeeIdAsync(int employeeId);
+    Task<IList<int>> GetRoleIdsByEmployeeIdAsync(int employeeId);
+    Task<IList<Role>> GetAllRolesAsync();
+}
+```
+
+#### 3.2. Cài đặt Dapper trong `EmployeeRepository.cs`:
+1. **Lấy danh sách vai trò của một nhân viên:**
+   ```sql
+   SELECT r.Name
+   FROM dbo.Roles r
+   JOIN dbo.EmployeeRoles er ON r.RoleID = er.RoleId
+   WHERE er.EmployeeId = @employeeId;
+   ```
+2. **Lấy danh sách RoleId của nhân viên (cho màn hình Edit):**
+   ```sql
+   SELECT RoleId FROM dbo.EmployeeRoles WHERE EmployeeId = @employeeId;
+   ```
+3. **Lấy tất cả Role trong hệ thống:**
+   ```sql
+   SELECT RoleID, Name, Description FROM dbo.Roles ORDER BY Name;
+   ```
+4. **Cập nhật vai trò bằng Transaction trong `AddAsync` & `UpdateAsync`:**
+   - Trong `AddAsync`: Thực hiện `INSERT INTO Employees` lấy `EmployeeId`, sau đó lặp qua danh sách `roleIds` để `INSERT INTO EmployeeRoles (EmployeeId, RoleId)`.
+   - Trong `UpdateAsync`: Thực hiện `UPDATE Employees`, sau đó xóa quyền cũ `DELETE FROM EmployeeRoles WHERE EmployeeId = @id`, và `INSERT INTO EmployeeRoles` cho các role mới.
+5. **Cập nhật `ListAsync`:**
+   - Sử dụng `LEFT JOIN dbo.EmployeeRoles er ON er.EmployeeId = e.EmployeeId LEFT JOIN dbo.Roles r ON r.RoleID = er.RoleId` kết hợp `STRING_AGG(r.Name, ', ') AS RolesSummary` để hiển thị trên bảng quản lý.
+
+---
+
+### 4. Tầng Nghiệp Vụ (`SLib23T1080015.BusinessLayer`)
+
+Cập nhật `EmployeeService.cs`:
+
+1. **`AuthenticateAsync(string email, string password)`**:
+   - Thẩm định email, password, và trạng thái `IsWorking`.
+   - Trả về đối tượng `Employee`.
+2. **`GetRolesAsync(int employeeId)`**:
+   - Gọi `repository.GetRolesByEmployeeIdAsync(employeeId)`.
+   - Đảm bảo nếu nhân viên chưa được gán role nào trong DB thì mặc định trả về `List<string> { WebUserRoles.Employee }`.
+3. **`CreateEmployeeAsync(EmployeeEditDto dto)`**:
+   - Kiểm tra trùng email, mật khẩu hợp lệ.
+   - Nếu `dto.SelectedRoleIds` trống, tự động gán role `EMPLOYEE` mặc định.
+   - Gọi `repository.AddAsync(employee, dto.SelectedRoleIds)`.
+4. **`UpdateEmployeeAsync(EmployeeEditDto dto)`**:
+   - Cập nhật thông tin nhân viên và danh sách role `dto.SelectedRoleIds`.
+5. **`GetAllRolesAsync()` & `GetRoleIdsByEmployeeIdAsync(int employeeId)`**:
+   - Cung cấp dữ liệu để Controller nạp danh sách role cho form tạo/sửa.
+
+---
+
+### 5. Tầng Giao Diện & Điều Khiển (`SLib23T1080015.WebApp`)
+
+#### 5.1. Tái Cấu Trúc `AccountController.cs`:
+- **`Login` (POST):**
+  ```csharp
+  var employee = await service.AuthenticateAsync(data.Email, data.Password);
+  var roles = await service.GetRolesAsync(employee.EmployeeId);
+
+  var userData = new WebUserData
+  {
+      UserId = employee.EmployeeId.ToString(),
+      UserName = employee.Email,
+      DisplayName = $"{employee.LastName} {employee.FirstName}".Trim(),
+      Email = employee.Email,
+      Roles = roles.ToList()
+  };
+
+  await HttpContext.SignInAsync(
+      CookieAuthenticationDefaults.AuthenticationScheme,
+      userData.CreatePrincipal(),
+      new AuthenticationProperties
+      {
+          IsPersistent = data.RememberMe,
+          AllowRefresh = true,
+          ExpiresUtc = data.RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : null
+      });
+
+  if (!string.IsNullOrWhiteSpace(data.ReturnUrl) && Url.IsLocalUrl(data.ReturnUrl))
+      return LocalRedirect(data.ReturnUrl);
+
+  return RedirectToAction("Index", "Home");
+  ```
+- **`Profile` & `ChangePassword`:**
+  - Dùng `int.Parse(User.GetUserData()?.UserId!)` thay vì đọc thô từ ClaimTypes.
+- **`AccessDenied` (GET):**
+  - Giữ `[AllowAnonymous]` để hiển thị trang khi bị 403 Forbidden.
+
+#### 5.2. Phân Quyền Trong `EmployeeController.cs`:
+- Chỉ cho phép `ADMIN` được quản lý nhân sự:
+  ```csharp
+  [Authorize(Roles = WebUserRoles.Administrator)]
+  public class EmployeeController(EmployeeService service) : Controller
+  ```
+- Trong `Create` (GET) & `Edit` (GET):
+  - Nạp danh sách tất cả các Role: `ViewBag.AllRoles = await service.GetAllRolesAsync();`.
+  - Trong `Edit` (GET): Nạp sẵn các Role đang có của nhân viên: `dto.SelectedRoleIds = (await service.GetRoleIdsByEmployeeIdAsync(id)).ToList();`.
+
+#### 5.3. Điều Hướng & Hiển Thị Theo Quyền Trên Giao Diện:
+1. **Sidebar (`Views/Shared/_PartialSideBar.cshtml`):**
+   - Ẩn menu "Quản lý nhân viên" đối với nhân viên thường:
+     ```razor
+     @if (User.IsInRole(WebUserRoles.Administrator))
+     {
+         <li class="nav-item">
+             <a asp-controller="Employee" asp-action="Index" class="nav-link @(IsActive("Employee") ? "active" : "")">
+                 <i class="nav-icon bi bi-person-workspace"></i>
+                 <p>Quản lý nhân viên</p>
+             </a>
+         </li>
+     }
+     ```
+2. **Header (`Views/Shared/_PartialHeader.cshtml`):**
+   - Hiển thị vai trò của nhân viên đang đăng nhập:
+     ```razor
+     <span class="d-none d-md-inline">@User.Identity?.Name</span>
+     @if (User.IsInRole(WebUserRoles.Administrator))
+     {
+         <span class="badge bg-danger ms-1">Admin</span>
+     }
+     else
+     {
+         <span class="badge bg-secondary ms-1">Thủ thư</span>
+     }
+     ```
+3. **Form Thêm/Sửa Nhân Viên (`Views/Employee/Edit.cshtml`):**
+   - Bổ sung nhóm Checkbox để Admin chọn quyền (`ADMIN`, `EMPLOYEE`) cho nhân viên.
+
+---
+
+## III. Kế Hoạch Triển Khai Theo Thứ Tự Thực Hiện (Checklist)
+
+- [x] **Bước 1 (Models & DTOs)**:
+  - [x] Tạo `SLib23T1080015.Models/Entities/Role.cs`.
+  - [x] Tạo `SLib23T1080015.Models/Entities/EmployeeRole.cs`.
+  - [x] Cập nhật `EmployeeListDto` (thêm `RolesSummary`) và `EmployeeEditDto` (thêm `SelectedRoleIds`).
+- [x] **Bước 2 (Security Models)**:
+  - [x] Cập nhật `WebUserRoles` trong `WebSecurityModels.cs` thành `ADMIN` và `EMPLOYEE`.
+  - [x] Cập nhật `WebUserData.Claims` map đầy đủ cả standard claims và custom claims.
+- [x] **Bước 3 (DataLayer)**:
+  - [x] Cập nhật interface `IEmployeeRepository.cs`.
+  - [x] Triển khai các phương thức query role và transaction gán role trong `EmployeeRepository.cs`.
+- [x] **Bước 4 (BusinessLayer)**:
+  - [x] Cập nhật `EmployeeService.cs` (`AuthenticateAsync`, `GetRolesAsync`, `CreateEmployeeAsync`, `UpdateEmployeeAsync`, `GetAllRolesAsync`).
+- [x] **Bước 5 (Controllers)**:
+  - [x] Refactor `AccountController.cs` (gán claims qua `WebUserData.CreatePrincipal()`).
+  - [x] Phân quyền `[Authorize(Roles = WebUserRoles.Administrator)]` cho `EmployeeController.cs`.
+- [x] **Bước 6 (Views & UI)**:
+  - [x] Cập nhật `_PartialSideBar.cshtml` ẩn/hiện menu nhân viên theo role Admin.
+  - [x] Cập nhật `_PartialHeader.cshtml` hiển thị tên và badge role.
+  - [x] Cập nhật `Views/Employee/Edit.cshtml` cho phép tích chọn vai trò.
+  - [x] Hoàn thiện `Views/Account/AccessDenied.cshtml`.
+- [ ] **Bước 7 (Kiểm Thử)**:
+  - [ ] Đăng nhập tài khoản Admin: Kiểm tra truy cập được mọi chức năng, bao gồm Quản lý nhân viên.
+  - [ ] Đăng nhập tài khoản Employee: Kiểm tra không thấy menu Quản lý nhân viên; nếu cố tình gõ URL `/Employee` sẽ bị điều hướng sang trang `/Account/AccessDenied`.
+  - [ ] Kiểm tra thêm/sửa nhân viên và gán quyền thành công.

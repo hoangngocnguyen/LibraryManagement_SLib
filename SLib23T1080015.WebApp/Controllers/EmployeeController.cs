@@ -7,7 +7,7 @@ using System.Security.Claims;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
-[Authorize]
+[Authorize(Roles = WebUserRoles.Administrator)]
 public class EmployeeController(EmployeeService service) : Controller
 {
     public async Task<IActionResult> Index(string? keyword)
@@ -17,9 +17,10 @@ public class EmployeeController(EmployeeService service) : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
         ViewBag.Title = "Thêm nhân viên";
+        ViewBag.AllRoles = await service.GetAllRolesAsync();
         return View("Edit", new EmployeeEditDto { IsWorking = true });
     }
 
@@ -27,14 +28,23 @@ public class EmployeeController(EmployeeService service) : Controller
     public async Task<IActionResult> Create(EmployeeEditDto data)
     {
         ViewBag.Title = "Thêm nhân viên";
-        if (!ModelState.IsValid) return View("Edit", data);
+        if (!ModelState.IsValid)
+        {
+            ViewBag.AllRoles = await service.GetAllRolesAsync();
+            return View("Edit", data);
+        }
         try
         {
             await service.CreateEmployeeAsync(data);
             TempData["SuccessMessage"] = "Thêm nhân viên thành công!";
             return RedirectToAction(nameof(Index));
         }
-        catch (BusinessException ex) { ModelState.AddModelError(ex.Field, ex.Message); return View("Edit", data); }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(ex.Field, ex.Message);
+            ViewBag.AllRoles = await service.GetAllRolesAsync();
+            return View("Edit", data);
+        }
     }
 
     [HttpGet]
@@ -44,24 +54,49 @@ public class EmployeeController(EmployeeService service) : Controller
         {
             var employee = await service.GetRequiredAsync(id);
             ViewBag.Title = "Chỉnh sửa nhân viên";
-            return View(new EmployeeEditDto { EmployeeId = employee.EmployeeId, FirstName = employee.FirstName, LastName = employee.LastName,
-                DateOfBirth = employee.DateOfBirth, Email = employee.Email, Phone = employee.Phone, Address = employee.Address, IsWorking = employee.IsWorking });
+            ViewBag.AllRoles = await service.GetAllRolesAsync();
+            var dto = new EmployeeEditDto
+            {
+                EmployeeId = employee.EmployeeId,
+                FirstName = employee.FirstName,
+                LastName = employee.LastName,
+                DateOfBirth = employee.DateOfBirth,
+                Email = employee.Email,
+                Phone = employee.Phone,
+                Address = employee.Address,
+                IsWorking = employee.IsWorking,
+                SelectedRoleIds = (await service.GetRoleIdsByEmployeeIdAsync(id)).ToList()
+            };
+            return View(dto);
         }
-        catch (BusinessException ex) { TempData["ErrorMessage"] = ex.Message; return RedirectToAction(nameof(Index)); }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EmployeeEditDto data)
     {
         ViewBag.Title = "Chỉnh sửa nhân viên";
-        if (!ModelState.IsValid) return View(data);
+        if (!ModelState.IsValid)
+        {
+            ViewBag.AllRoles = await service.GetAllRolesAsync();
+            return View(data);
+        }
         try
         {
             await service.UpdateEmployeeAsync(data);
             TempData["SuccessMessage"] = "Cập nhật nhân viên thành công!";
             return RedirectToAction(nameof(Index));
         }
-        catch (BusinessException ex) { ModelState.AddModelError(ex.Field, ex.Message); return View(data); }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(ex.Field, ex.Message);
+            ViewBag.AllRoles = await service.GetAllRolesAsync();
+            return View(data);
+        }
     }
 
     [HttpPost, ValidateAntiForgeryToken]

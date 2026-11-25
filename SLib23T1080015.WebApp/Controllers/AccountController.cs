@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -15,9 +14,7 @@ public class AccountController(EmployeeService service) : Controller
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-        {
             return RedirectToAction("Index", "Home");
-        }
 
         return View(new LoginDto { ReturnUrl = returnUrl });
     }
@@ -26,36 +23,34 @@ public class AccountController(EmployeeService service) : Controller
     public async Task<IActionResult> Login(LoginDto data)
     {
         if (!ModelState.IsValid)
-        {
             return View(data);
-        }
 
         try
         {
             var employee = await service.AuthenticateAsync(data.Email, data.Password);
-            var claims = new List<Claim>
-            {
-                new(ClaimTypes.NameIdentifier, employee!.EmployeeId.ToString()),
-                new(ClaimTypes.Name, $"{employee.LastName} {employee.FirstName}".Trim()),
-                new(ClaimTypes.Email, employee.Email)
-            };
+            var roles = await service.GetRolesAsync(employee!.EmployeeId);
 
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var properties = new AuthenticationProperties
+            var userData = new WebUserData
             {
-                IsPersistent = data.RememberMe,
-                AllowRefresh = true
+                UserId = employee.EmployeeId.ToString(),
+                UserName = employee.Email,
+                DisplayName = $"{employee.LastName} {employee.FirstName}".Trim(),
+                Email = employee.Email,
+                Roles = roles.ToList()
             };
 
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity),
-                properties);
+                userData.CreatePrincipal(),
+                new AuthenticationProperties
+                {
+                    IsPersistent = data.RememberMe,
+                    AllowRefresh = true,
+                    ExpiresUtc = data.RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : null
+                });
 
             if (!string.IsNullOrWhiteSpace(data.ReturnUrl) && Url.IsLocalUrl(data.ReturnUrl))
-            {
                 return LocalRedirect(data.ReturnUrl);
-            }
 
             return RedirectToAction("Index", "Home");
         }
@@ -78,7 +73,7 @@ public class AccountController(EmployeeService service) : Controller
     {
         try
         {
-            var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var id = int.Parse(User.GetUserData()?.UserId!);
             var employee = await service.GetRequiredAsync(id);
             ViewBag.Employee = employee;
             return View();
@@ -97,13 +92,11 @@ public class AccountController(EmployeeService service) : Controller
     public async Task<IActionResult> ChangePassword(ChangePasswordDto data)
     {
         if (!ModelState.IsValid)
-        {
             return View(data);
-        }
 
         try
         {
-            var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var id = int.Parse(User.GetUserData()?.UserId!);
             await service.ChangePasswordAsync(id, data.CurrentPassword, data.NewPassword, data.ConfirmPassword);
             TempData["SuccessMessage"] = "Đổi mật khẩu thành công.";
             return RedirectToAction("Index", "Home");

@@ -10,7 +10,9 @@
             <button class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3" title="Tìm kiếm"><i class="bi bi-search fs-5"></i></button>
         </form>
     </div>
-    <div class="col-md-6 text-md-end"><a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Thêm nhân viên</a></div>
+    <div class="col-md-6 text-md-end">
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Thêm nhân viên</a>
+    </div>
 </div>
 
 @if (Model.Count == 0)
@@ -21,17 +23,50 @@ else
 {
     <div class="table-responsive">
         <table class="table table-bordered table-striped align-middle">
-            <thead><tr><th>Họ và tên</th><th>Email</th><th>Điện thoại</th><th class="text-center">Phiếu mượn đã lập</th><th class="text-center">Trạng thái</th><th class="text-center" style="width:150px">Thao tác</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Họ và tên</th>
+                    <th>Email</th>
+                    <th>Điện thoại</th>
+                    <th class="text-center">Vai trò</th>
+                    <th class="text-center">Phiếu mượn đã lập</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center" style="width:150px">Thao tác</th>
+                </tr>
+            </thead>
             <tbody>
             @foreach (var item in Model)
             {
                 <tr>
-                    <td>@item.FullName</td><td>@item.Email</td><td>@item.Phone</td><td class="text-center">@item.CreatedLoansCount</td>
-                    <td class="text-center">@if (item.IsWorking) { <span class="badge bg-success">Đang làm việc</span> } else { <span class="badge bg-secondary">Đã nghỉ / khóa</span> }</td>
+                    <td>@item.FullName</td>
+                    <td>@item.Email</td>
+                    <td>@item.Phone</td>
+                    <td class="text-center">
+                        @if (!string.IsNullOrWhiteSpace(item.RolesSummary))
+                        {
+                            foreach (var role in item.RolesSummary.Split(',', StringSplitOptions.TrimEntries))
+                            {
+                                <span class="badge @(role == WebUserRoles.Administrator ? "bg-danger" : "bg-primary") me-1">
+                                    @WebUserRoles.GetDisplayName(role)
+                                </span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted small">—</span>
+                        }
+                    </td>
+                    <td class="text-center">@item.CreatedLoansCount</td>
+                    <td class="text-center">
+                        @if (item.IsWorking) { <span class="badge bg-success">Đang làm việc</span> }
+                        else { <span class="badge bg-secondary">Đã nghỉ / khóa</span> }
+                    </td>
                     <td class="text-center">
                         <a asp-action="Edit" asp-route-id="@item.EmployeeId" class="btn btn-sm btn-outline-primary me-1" title="Sửa"><i class="bi bi-pencil-square"></i></a>
                         <form asp-action="ToggleStatus" method="post" class="d-inline" onsubmit="return confirm('@(item.IsWorking ? "Khóa tài khoản nhân viên này?" : "Mở lại tài khoản nhân viên này?")')">
-                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.EmployeeId" /><input type="hidden" name="isWorking" value="@(!item.IsWorking)" />
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.EmployeeId" />
+                            <input type="hidden" name="isWorking" value="@(!item.IsWorking)" />
                             <button class="btn btn-sm @(item.IsWorking ? "btn-outline-danger" : "btn-outline-success")" title="@(item.IsWorking ? "Khóa" : "Mở khóa")"><i class="bi @(item.IsWorking ? "bi-person-x" : "bi-person-check")"></i></button>
                         </form>
                     </td>

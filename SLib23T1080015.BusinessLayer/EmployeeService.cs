@@ -25,6 +25,22 @@ public class EmployeeService(IEmployeeRepository repository)
         return await repository.GetByIdAsync(id) ?? throw new BusinessException("Không tìm thấy nhân viên.");
     }
 
+    /// <summary>
+    /// Lấy danh sách tên role của nhân viên. Nếu chưa gán, mặc định là EMPLOYEE.
+    /// </summary>
+    public async Task<IList<string>> GetRolesAsync(int employeeId)
+    {
+        var roles = await repository.GetRolesByEmployeeIdAsync(employeeId);
+        if (roles == null || roles.Count == 0)
+            return new List<string> { "EMPLOYEE" }; // default role
+        return roles;
+    }
+
+    public async Task<IList<Role>> GetAllRolesAsync() => await repository.GetAllRolesAsync();
+
+    public async Task<IList<int>> GetRoleIdsByEmployeeIdAsync(int employeeId)
+        => await repository.GetRoleIdsByEmployeeIdAsync(employeeId);
+
     public async Task<int> CreateEmployeeAsync(EmployeeEditDto dto)
     {
         Validate(dto, isCreate: true);
@@ -35,7 +51,13 @@ public class EmployeeService(IEmployeeRepository repository)
         employee.Email = email;
         employee.Password = dto.Password;
         employee.IsWorking = true;
-        return await repository.AddAsync(employee);
+
+        // Nếu không chọn role, gán mặc định EMPLOYEE
+        var roleIds = dto.SelectedRoleIds.Count > 0
+            ? dto.SelectedRoleIds
+            : await GetDefaultRoleIds();
+
+        return await repository.AddAsync(employee, roleIds);
     }
 
     public async Task UpdateEmployeeAsync(EmployeeEditDto dto)
@@ -48,7 +70,14 @@ public class EmployeeService(IEmployeeRepository repository)
         var employee = Map(dto);
         employee.Email = email;
         employee.Password = string.IsNullOrWhiteSpace(dto.Password) ? existing.Password : dto.Password;
-        if (!await repository.UpdateAsync(employee)) throw new BusinessException("Không thể cập nhật nhân viên.");
+
+        // Nếu không chọn role, giữ role hiện tại
+        var roleIds = dto.SelectedRoleIds.Count > 0
+            ? dto.SelectedRoleIds
+            : (await repository.GetRoleIdsByEmployeeIdAsync(dto.EmployeeId)).ToList();
+
+        if (!await repository.UpdateAsync(employee, roleIds))
+            throw new BusinessException("Không thể cập nhật nhân viên.");
     }
 
     public async Task UpdateStatusAsync(int id, bool isWorking)
@@ -71,6 +100,14 @@ public class EmployeeService(IEmployeeRepository repository)
             throw new BusinessException("Xác nhận mật khẩu mới không khớp.", nameof(ChangePasswordDto.ConfirmPassword));
         if (!await repository.UpdatePasswordAsync(employeeId, newPassword))
             throw new BusinessException("Không thể đổi mật khẩu cho tài khoản này.");
+    }
+
+    // Lấy RoleId của role EMPLOYEE để gán mặc định
+    private async Task<List<int>> GetDefaultRoleIds()
+    {
+        var allRoles = await repository.GetAllRolesAsync();
+        var emp = allRoles.FirstOrDefault(r => r.Name == "EMPLOYEE");
+        return emp != null ? new List<int> { emp.RoleId } : new List<int>();
     }
 
     private static void Validate(EmployeeEditDto dto, bool isCreate)
@@ -100,5 +137,4 @@ public class EmployeeService(IEmployeeRepository repository)
         FirstName = dto.FirstName.Trim(), LastName = dto.LastName.Trim(), DateOfBirth = dto.DateOfBirth,
         Email = dto.Email.Trim(), Phone = dto.Phone?.Trim(), Address = dto.Address?.Trim(), IsWorking = dto.IsWorking
     };
-
 }
