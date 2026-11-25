@@ -49,14 +49,23 @@ builder.Services.AddScoped(_ => new DbHelper(builder.Configuration));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
+        options.Cookie.Name = "SLib23T1080015.Auth"; // Tên cookie (nên đặt riêng cho project)
+        options.Cookie.HttpOnly = true;             // Chống truy cập cookie qua JS (XSS)
+        options.Cookie.SameSite = SameSiteMode.Lax; // Phù hợp điều hướng bình thường / login redirect
+        options.ExpireTimeSpan = TimeSpan.FromHours(8); // Thời gian sống của phiên đăng nhập
+        options.SlidingExpiration = true;           // Tự gia hạn khi người dùng còn hoạt động
+        
+        // Chưa đăng nhập thì redirect về trang login, nếu không có quyền thì redirect về trang AccessDenied
         options.LoginPath = "/Account/Login";
         options.LogoutPath = "/Account/Logout";
         options.AccessDeniedPath = "/Account/AccessDenied";
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
     });
-builder.Services.AddAuthorization(options =>
-    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// Cấu hình Authorization mặc định: tất cả các Controller/Action đều yêu cầu đăng nhập, trừ khi có [AllowAnonymous]
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build());
 
 // DataLayer
 builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
@@ -99,6 +108,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+// Authentication trước Authorization
 app.UseAuthentication();
 app.UseAuthorization();
 

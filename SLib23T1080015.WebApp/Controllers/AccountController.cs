@@ -14,14 +14,22 @@ public class AccountController(EmployeeService service) : Controller
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null)
     {
-        if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction("Index", "Home");
+        }
+
         return View(new LoginDto { ReturnUrl = returnUrl });
     }
 
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginDto data)
     {
-        if (!ModelState.IsValid) return View(data);
+        if (!ModelState.IsValid)
+        {
+            return View(data);
+        }
+
         try
         {
             var employee = await service.AuthenticateAsync(data.Email, data.Password);
@@ -31,13 +39,31 @@ public class AccountController(EmployeeService service) : Controller
                 new(ClaimTypes.Name, $"{employee.LastName} {employee.FirstName}".Trim()),
                 new(ClaimTypes.Email, employee.Email)
             };
+
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
-                new AuthenticationProperties { IsPersistent = data.RememberMe, AllowRefresh = true });
-            if (!string.IsNullOrWhiteSpace(data.ReturnUrl) && Url.IsLocalUrl(data.ReturnUrl)) return LocalRedirect(data.ReturnUrl);
+            var properties = new AuthenticationProperties
+            {
+                IsPersistent = data.RememberMe,
+                AllowRefresh = true
+            };
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity),
+                properties);
+
+            if (!string.IsNullOrWhiteSpace(data.ReturnUrl) && Url.IsLocalUrl(data.ReturnUrl))
+            {
+                return LocalRedirect(data.ReturnUrl);
+            }
+
             return RedirectToAction("Index", "Home");
         }
-        catch (BusinessException ex) { ModelState.AddModelError(string.Empty, ex.Message); return View(data); }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(data);
+        }
     }
 
     [Authorize, HttpPost, ValidateAntiForgeryToken]
@@ -57,7 +83,11 @@ public class AccountController(EmployeeService service) : Controller
             ViewBag.Employee = employee;
             return View();
         }
-        catch (BusinessException ex) { TempData["ErrorMessage"] = ex.Message; return RedirectToAction(nameof(Login)); }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Login));
+        }
     }
 
     [Authorize, HttpGet]
@@ -66,7 +96,11 @@ public class AccountController(EmployeeService service) : Controller
     [Authorize, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(ChangePasswordDto data)
     {
-        if (!ModelState.IsValid) return View(data);
+        if (!ModelState.IsValid)
+        {
+            return View(data);
+        }
+
         try
         {
             var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -74,7 +108,11 @@ public class AccountController(EmployeeService service) : Controller
             TempData["SuccessMessage"] = "Đổi mật khẩu thành công.";
             return RedirectToAction("Index", "Home");
         }
-        catch (BusinessException ex) { ModelState.AddModelError(ex.Field, ex.Message); return View(data); }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError(ex.Field, ex.Message);
+            return View(data);
+        }
     }
 
     [AllowAnonymous, HttpGet]
