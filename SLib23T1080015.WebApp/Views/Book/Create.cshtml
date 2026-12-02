@@ -1,0 +1,112 @@
+@model SLib23T1080015.Models.DTOs.BookEditDto
+@using SLib23T1080015.Models.Entities
+@{
+    ViewData["Title"] = ViewBag.Title ?? "Bổ sung đầu sách";
+    var publishers = ViewBag.Publishers as IEnumerable<Publisher> ?? Enumerable.Empty<Publisher>();
+    var languages = ViewBag.Languages as IEnumerable<Language> ?? Enumerable.Empty<Language>();
+    var lastCreatedBookId = TempData["LastCreatedBookId"];
+    var lastCreatedBookTitle = TempData["LastCreatedBookTitle"] as string;
+}
+
+<div class="row">
+    <div class="col-12">
+        @if (lastCreatedBookId != null)
+        {
+            <div class="alert alert-light border d-flex align-items-center justify-content-between gap-2 mb-3">
+                <div class="small">
+                    <i class="bi bi-journal-check text-success me-1"></i>
+                    Bạn vừa thêm <strong>@lastCreatedBookTitle</strong>. Muốn bổ sung tác giả, thể loại hoặc ảnh bìa ngay?
+                </div>
+                <a asp-action="Edit" asp-route-id="@lastCreatedBookId" class="btn btn-sm btn-outline-primary text-nowrap">
+                    <i class="bi bi-pencil-square me-1"></i>Cập nhật cuốn này
+                </a>
+            </div>
+        }
+
+        <div class="card card-outline card-primary mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h3 class="card-title mb-0">@ViewData["Title"]</h3>
+            </div>
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="card-body">
+                    <div class="alert alert-info py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-lightbulb fs-6 flex-shrink-0"></i>
+                        <span>Chỉ cần nhập <strong>Nhan đề</strong> và các thông tin cơ bản. Tác giả, thể loại và ảnh bìa có thể bổ sung ngay sau khi lưu.</span>
+                    </div>
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold">Nhan đề <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" maxlength="255" placeholder="Nhập nhan đề đầu sách..." autofocus />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ISBN" class="form-label">ISBN</label>
+                            <input asp-for="ISBN" class="form-control" maxlength="20" placeholder="Ví dụ: 9786041234567" />
+                            <span asp-validation-for="ISBN" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <label asp-for="PublicationYear" class="form-label">Năm xuất bản</label>
+                            <input asp-for="PublicationYear" type="number" min="1000" max="9999" class="form-control" placeholder="YYYY" />
+                            <span asp-validation-for="PublicationYear" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <label asp-for="PageCount" class="form-label">Số trang</label>
+                            <input asp-for="PageCount" type="number" min="1" class="form-control" placeholder="Số trang" />
+                            <span asp-validation-for="PageCount" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="PublisherId" class="form-label">Nhà xuất bản</label>
+                            <select asp-for="PublisherId" class="w-100 js-searchable-select" data-placeholder="-- Chọn nhà xuất bản --">
+                                <option value="">-- Chọn nhà xuất bản --</option>
+                                @foreach (var x in publishers)
+                                {
+                                    <option value="@x.PublisherId">@x.PublisherName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="PublisherId" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="LanguageId" class="form-label">Ngôn ngữ</label>
+                            <select asp-for="LanguageId" class="w-100 js-searchable-select" data-placeholder="-- Chọn ngôn ngữ --">
+                                <option value="">-- Chọn ngôn ngữ --</option>
+                                @foreach (var x in languages)
+                                {
+                                    <option value="@x.LanguageId">@x.LanguageName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="LanguageId" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-footer d-flex flex-wrap justify-content-end align-items-center gap-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" name="submitAction" value="save_and_edit" class="btn btn-outline-primary">
+                            <i class="bi bi-pencil-square me-1"></i>Lưu & Tiếp tục cập nhật
+                        </button>
+                        <button type="submit" name="submitAction" value="save_and_new" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i>Lưu & Nhập tiếp sách mới
+                        </button>
+                    </div>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

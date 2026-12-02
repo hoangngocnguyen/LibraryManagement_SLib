@@ -74,3 +74,129 @@
         } catch (error) { showMessage(error.message, false); button.disabled = false; }
     });
 })();
+
+// ===== Helper dùng chung cho Tom Select (tìm kiếm tiếng Việt không dấu + tạo nhanh) =====
+window.SLibSelect = (() => {
+    const normalizeVietnamese = (str) => (str || '')
+        .toString()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .trim();
+
+    function initElement(el) {
+        if (!el || el.tomselect || typeof TomSelect === 'undefined') return null;
+
+        const isMultiple = el.multiple;
+        const quickCreateUrl = el.dataset.quickCreateUrl || '';
+        const quickCreateLabel = el.dataset.quickCreateLabel || 'Thêm mới';
+        const placeholder = el.dataset.placeholder || el.getAttribute('placeholder') || '-- Chọn --';
+
+        const plugins = isMultiple
+            ? { remove_button: { title: 'Bỏ chọn' } }
+            : { clear_button: { title: 'Xóa lựa chọn' } };
+
+        const options = {
+            plugins,
+            placeholder,
+            allowEmptyOption: !isMultiple,
+            maxOptions: null,
+            closeAfterSelect: !isMultiple,
+            hidePlaceholder: true,
+            score: (search) => {
+                const normalizedQuery = normalizeVietnamese(search);
+                return (item) => {
+                    if (!normalizedQuery) return 1;
+                    const text = normalizeVietnamese(item.text);
+                    if (text === normalizedQuery) return 1;
+                    if (text.startsWith(normalizedQuery)) return 0.9;
+                    return text.includes(normalizedQuery) ? 0.6 : 0;
+                };
+            },
+            render: {
+                no_results: (data, escape) => {
+                    const inputVal = (data.input || '').trim();
+                    if (quickCreateUrl && inputVal.length > 0) {
+                        return `<div class="no-results">
+                            <div class="mb-2">Không tìm thấy "<strong>${escape(inputVal)}</strong>"</div>
+                            <button type="button" class="btn btn-sm btn-outline-primary w-100" data-ts-quick-create="${escape(inputVal)}">
+                                <i class="bi bi-plus-circle me-1"></i>${escape(quickCreateLabel)}: "${escape(inputVal)}"
+                            </button>
+                            <div class="text-danger small mt-1 d-none" data-ts-quick-error></div>
+                        </div>`;
+                    }
+                    return '<div class="no-results">Không tìm thấy kết quả phù hợp</div>';
+                }
+            }
+        };
+
+        const instance = new TomSelect(el, options);
+        // Loại bỏ class Bootstrap form-select/form-control trên wrapper để tránh lồng 2 khung viền & 2 mũi tên
+        instance.wrapper.classList.remove('form-select', 'form-control');
+
+        // Xử lý bấm nút tạo nhanh trong dropdown (chặn sự kiện mousedown để không làm mất focus / đóng dropdown trước khi gọi API)
+        if (quickCreateUrl) {
+            instance.dropdown.addEventListener('mousedown', async (e) => {
+                const btn = e.target.closest('[data-ts-quick-create]');
+                if (!btn) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const name = btn.dataset.tsQuickCreate?.trim();
+                if (!name || btn.disabled) return;
+
+                const errorBox = btn.parentElement.querySelector('[data-ts-quick-error]');
+                const form = el.closest('form');
+                const token = form?.querySelector('input[name="__RequestVerificationToken"]')?.value
+                    || document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                    || '';
+
+                btn.disabled = true;
+                const originalHtml = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang thêm...';
+                if (errorBox) errorBox.classList.add('d-none');
+
+                try {
+                    const response = await fetch(quickCreateUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({ authorName: name })
+                    });
+                    const result = await response.json();
+                    if (!response.ok) {
+                        throw new Error(result.message || 'Không thể tạo mới.');
+                    }
+
+                    const newVal = String(result.id);
+                    instance.addOption({ value: newVal, text: result.name });
+                    instance.addItem(newVal);
+                    instance.setTextboxValue('');
+                    instance.refreshOptions(false);
+                } catch (err) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    if (errorBox) {
+                        errorBox.textContent = err.message || 'Có lỗi xảy ra khi thêm mới.';
+                        errorBox.classList.remove('d-none');
+                    }
+                }
+            });
+        }
+
+        return instance;
+    }
+
+    function initAll(root = document) {
+        root.querySelectorAll('select.js-searchable-select').forEach(initElement);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => initAll());
+
+    return { initAll, initElement, normalizeVietnamese };
+})();

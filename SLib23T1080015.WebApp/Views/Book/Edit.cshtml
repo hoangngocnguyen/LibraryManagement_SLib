@@ -50,7 +50,7 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label asp-for="PublisherId" class="form-label">Nhà xuất bản</label>
-                            <select asp-for="PublisherId" class="form-select">
+                            <select asp-for="PublisherId" class="form-select js-searchable-select" data-placeholder="-- Chọn nhà xuất bản --">
                                 <option value="">-- Chọn nhà xuất bản --</option>
                                 @foreach (Publisher x in ViewBag.Publishers)
                                 {
@@ -61,7 +61,7 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="LanguageId" class="form-label">Ngôn ngữ</label>
-                            <select asp-for="LanguageId" class="form-select">
+                            <select asp-for="LanguageId" class="form-select js-searchable-select" data-placeholder="-- Chọn ngôn ngữ --">
                                 <option value="">-- Chọn ngôn ngữ --</option>
                                 @foreach (Language x in ViewBag.Languages)
                                 {
@@ -118,50 +118,34 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Tác giả <span class="text-danger">*</span></label>
-                        <div class="searchable-multi-select" data-searchable-multi-select data-placeholder="-- Chọn tác giả --">
-                            <button type="button" class="form-select text-start text-truncate" data-multi-select-toggle aria-expanded="false">
-                                -- Chọn tác giả --
-                            </button>
-                            <div class="searchable-multi-select-menu d-none" data-multi-select-menu>
-                                <input type="search" class="form-control form-control-sm mb-2" data-multi-select-search placeholder="Tìm tác giả..." autocomplete="off" />
-                                <div class="searchable-multi-select-options" data-multi-select-options role="group" aria-label="Danh sách tác giả">
+                        <label asp-for="SelectedAuthorIds" class="form-label fw-bold">Tác giả <span class="text-danger">*</span></label>
+                        <select asp-for="SelectedAuthorIds"
+                                multiple
+                                class="form-select js-searchable-select"
+                                data-placeholder="Tìm và chọn tác giả..."
+                                data-quick-create-url="@Url.Action("QuickCreate", "Author")"
+                                data-quick-create-label="Thêm tác giả mới">
                             @foreach (Author x in ViewBag.Authors)
                             {
-                                    <label class="searchable-multi-select-option">
-                                        <input class="form-check-input mt-0" type="checkbox" name="SelectedAuthorIds" value="@x.AuthorId" data-multi-select-option checked="@(Model.SelectedAuthorIds?.Contains(x.AuthorId) == true)" />
-                                        <span>@x.AuthorName</span>
-                                    </label>
+                                <option value="@x.AuthorId" selected="@(Model.SelectedAuthorIds?.Contains(x.AuthorId) == true)">@x.AuthorName</option>
                             }
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-1 mt-2" data-multi-select-selected aria-live="polite"></div>
-                        </div>
-                        <div class="form-text">Có thể chọn nhiều tác giả.</div>
+                        </select>
+                        <div class="form-text">Có thể chọn nhiều tác giả. Nếu chưa có trong danh sách, gõ tên để thêm nhanh.</div>
                         <span asp-validation-for="SelectedAuthorIds" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Thể loại <span class="text-danger">*</span></label>
-                        <div class="searchable-multi-select" data-searchable-multi-select data-placeholder="-- Chọn thể loại --">
-                            <button type="button" class="form-select text-start text-truncate" data-multi-select-toggle aria-expanded="false">
-                                -- Chọn thể loại --
-                            </button>
-                            <div class="searchable-multi-select-menu d-none" data-multi-select-menu>
-                                <input type="search" class="form-control form-control-sm mb-2" data-multi-select-search placeholder="Tìm thể loại..." autocomplete="off" />
-                                <div class="searchable-multi-select-options" data-multi-select-options role="group" aria-label="Danh sách thể loại">
+                        <label asp-for="SelectedCategoryIds" class="form-label fw-bold">Thể loại <span class="text-danger">*</span></label>
+                        <select asp-for="SelectedCategoryIds"
+                                multiple
+                                class="form-select js-searchable-select"
+                                data-placeholder="Tìm và chọn thể loại...">
                             @foreach (Category x in ViewBag.Categories)
                             {
-                                    <label class="searchable-multi-select-option">
-                                        <input class="form-check-input mt-0" type="checkbox" name="SelectedCategoryIds" value="@x.CategoryId" data-multi-select-option checked="@(Model.SelectedCategoryIds?.Contains(x.CategoryId) == true)" />
-                                        <span>@x.CategoryName</span>
-                                    </label>
+                                <option value="@x.CategoryId" selected="@(Model.SelectedCategoryIds?.Contains(x.CategoryId) == true)">@x.CategoryName</option>
                             }
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-1 mt-2" data-multi-select-selected aria-live="polite"></div>
-                        </div>
-                        <div class="form-text">Có thể chọn nhiều thể loại.</div>
+                        </select>
+                        <div class="form-text">Có thể chọn nhiều thể loại theo danh mục quy định.</div>
                         <span asp-validation-for="SelectedCategoryIds" class="text-danger"></span>
                     </div>
                 </div>
@@ -240,66 +224,6 @@
             });
 
             window.addEventListener("beforeunload", cleanupObjectUrl);
-        })();
-
-        (function () {
-            const widgets = Array.from(document.querySelectorAll("[data-searchable-multi-select]"));
-
-            function updateWidget(widget) {
-                const selected = Array.from(widget.querySelectorAll("[data-multi-select-option]:checked"));
-                const toggle = widget.querySelector("[data-multi-select-toggle]");
-                const selectedDisplay = widget.querySelector("[data-multi-select-selected]");
-                toggle.textContent = selected.length
-                    ? selected.map(option => option.parentElement.querySelector("span").textContent.trim()).join(", ")
-                    : widget.dataset.placeholder;
-                selectedDisplay.replaceChildren();
-                selected.forEach(option => {
-                    const badge = document.createElement("span");
-                    badge.className = "badge text-bg-light border text-wrap text-start";
-                    badge.textContent = option.parentElement.querySelector("span").textContent.trim();
-                    selectedDisplay.appendChild(badge);
-                });
-            }
-
-            widgets.forEach(widget => {
-                const toggle = widget.querySelector("[data-multi-select-toggle]");
-                const menu = widget.querySelector("[data-multi-select-menu]");
-                const search = widget.querySelector("[data-multi-select-search]");
-
-                toggle.addEventListener("click", () => {
-                    const opening = menu.classList.contains("d-none");
-                    widgets.forEach(other => {
-                        other.querySelector("[data-multi-select-menu]").classList.add("d-none");
-                        other.querySelector("[data-multi-select-toggle]").setAttribute("aria-expanded", "false");
-                    });
-                    if (opening) {
-                        menu.classList.remove("d-none");
-                        toggle.setAttribute("aria-expanded", "true");
-                        search.focus();
-                    }
-                });
-
-                search.addEventListener("input", () => {
-                    const keyword = search.value.trim().toLocaleLowerCase("vi");
-                    widget.querySelectorAll("[data-multi-select-option]").forEach(option => {
-                        const label = option.parentElement.querySelector("span").textContent.toLocaleLowerCase("vi");
-                        option.parentElement.hidden = !label.includes(keyword);
-                    });
-                });
-                widget.querySelectorAll("[data-multi-select-option]").forEach(option => {
-                    option.addEventListener("change", () => updateWidget(widget));
-                });
-                updateWidget(widget);
-            });
-
-            document.addEventListener("click", event => {
-                widgets.forEach(widget => {
-                    if (!widget.contains(event.target)) {
-                        widget.querySelector("[data-multi-select-menu]").classList.add("d-none");
-                        widget.querySelector("[data-multi-select-toggle]").setAttribute("aria-expanded", "false");
-                    }
-                });
-            });
         })();
     </script>
 }

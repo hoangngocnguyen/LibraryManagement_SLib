@@ -27,16 +27,40 @@ public class BookController(BookService bookService, BookCopyService copyService
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        await LoadOptions(); ViewBag.Title="Bổ sung đầu sách"; return View("Edit",new BookEditDto());
+        await LoadBasicOptions();
+        ViewBag.Title = "Bổ sung đầu sách";
+        return View("Create", new BookEditDto());
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(BookEditDto data)
+    public async Task<IActionResult> Create(BookEditDto data, string? submitAction)
     {
-        ViewBag.Title="Bổ sung đầu sách";
-        if(!ModelState.IsValid) { await LoadOptions(data); return View("Edit",data); }
-        try { var id=await bookService.AddAsync(data); TempData["SuccessMessage"]="Bổ sung đầu sách thành công!"; return RedirectToAction(nameof(Details),new{id}); }
-        catch(BusinessException ex) { ModelState.AddBusinessError(ex); await LoadOptions(data); return View("Edit",data); }
+        ViewBag.Title = "Bổ sung đầu sách";
+        if (!ModelState.IsValid)
+        {
+            await LoadBasicOptions();
+            return View("Create", data);
+        }
+        try
+        {
+            var id = await bookService.AddAsync(data);
+            if (string.Equals(submitAction, "save_and_edit", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["SuccessMessage"] = "Đã tạo đầu sách mới! Hãy bổ sung tác giả, thể loại và thông tin chi tiết.";
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            TempData["SuccessMessage"] = $"Đã thêm đầu sách \"{data.Title}\" thành công.";
+            TempData["LastCreatedBookId"] = id;
+            TempData["LastCreatedBookTitle"] = data.Title;
+            return RedirectToAction(nameof(Create));
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddBusinessError(ex);
+            await LoadBasicOptions();
+            return View("Create", data);
+        }
     }
 
     [HttpGet]
@@ -76,10 +100,12 @@ public class BookController(BookService bookService, BookCopyService copyService
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Restore(int id)
+    public async Task<IActionResult> Restore(int id, string? returnUrl = null)
     {
         try { await bookService.RestoreAsync(id); TempData["SuccessMessage"]="Đã bỏ ẩn đầu sách."; }
         catch(BusinessException ex) { TempData["ErrorMessage"]=ex.Message; }
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -105,6 +131,12 @@ public class BookController(BookService bookService, BookCopyService copyService
     {
         try { await copyService.UpdateAsync(data); return Ok(new{message="Cập nhật bản sao thành công."}); }
         catch(BusinessException ex) { return BadRequest(new{message=ex.Message,field=ex.Field}); }
+    }
+
+    private async Task LoadBasicOptions()
+    {
+        ViewBag.Publishers = (await publishers.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.PublisherName).ToList();
+        ViewBag.Languages = (await languages.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.LanguageName).ToList();
     }
 
     private async Task LoadOptions(BookEditDto? data=null)

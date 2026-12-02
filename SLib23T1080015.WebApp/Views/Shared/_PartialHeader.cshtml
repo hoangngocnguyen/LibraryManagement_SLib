@@ -4,6 +4,7 @@
         .Select(c => c.Value)
         .ToList();
     var userRolesDisplay = userRoles.Select(r => WebUserRoles.GetDisplayName(r)).ToList();
+    var rolesText = string.Join(", ", userRolesDisplay);
 }
 <!--begin::Header-->
 <nav class="app-header navbar navbar-expand bg-body-secondary">
@@ -21,15 +22,15 @@
         <ul class="navbar-nav ms-auto">
             <!--begin::User Menu Dropdown-->
             <li class="nav-item dropdown user-menu">
-                <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
+                <a href="#" class="nav-link dropdown-toggle d-inline-flex align-items-center" data-bs-toggle="dropdown">
                     <img src="~/avatar.jpg" class="user-image rounded-circle shadow"
                          alt="Ảnh nhân viên" />
-                    <span class="d-none d-md-inline">
-                        @User.Identity?.Name
+                    <span class="d-none d-md-inline-flex flex-column align-items-start lh-1 ms-1" style="max-width: 180px;">
+                        <span class="text-truncate w-100">@User.Identity?.Name</span>
                         @if (userRolesDisplay.Count > 0)
                         {
-                            <small class="text-muted ms-1 fw-normal" style="font-size:0.72em; opacity:0.85;">
-                                (@string.Join(", ", userRolesDisplay))
+                            <small class="text-muted fw-normal text-truncate w-100 mt-1" style="font-size: 0.72em;">
+                                @rolesText
                             </small>
                         }
                     </span>
@@ -44,7 +45,7 @@
                             <small>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</small>
                             @if (userRolesDisplay.Count > 0)
                             {
-                                <small style="opacity:0.85;">@string.Join(", ", userRolesDisplay)</small>
+                                <small style="opacity: 0.85;">@rolesText</small>
                             }
                         </p>
                     </li>

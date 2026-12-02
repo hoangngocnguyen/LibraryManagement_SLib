@@ -50,6 +50,34 @@ public class AuthorController(AuthorService _authorService) : Controller
     }
 
     /// <summary>
+    /// Tạo nhanh tác giả từ màn hình cập nhật đầu sách (AJAX JSON).
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QuickCreate([FromBody] QuickCreateAuthorRequest request)
+    {
+        var name = request?.AuthorName?.Trim() ?? string.Empty;
+        try
+        {
+            var newId = await _authorService.AddAsync(new Author
+            {
+                AuthorName = name,
+                IsActive = true
+            });
+            return Ok(new { id = newId, name });
+        }
+        catch (BusinessException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    public sealed class QuickCreateAuthorRequest
+    {
+        public string? AuthorName { get; set; }
+    }
+
+    /// <summary>
     /// Hiển thị form chỉnh sửa thông tin tác giả.
     /// </summary>
     [HttpGet]

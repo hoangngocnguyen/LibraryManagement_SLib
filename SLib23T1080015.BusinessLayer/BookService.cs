@@ -74,10 +74,19 @@ public class BookService
         dto.ISBN=dto.ISBN?.Trim(); if(string.IsNullOrWhiteSpace(dto.ISBN)) dto.ISBN=null;
         if(dto.ISBN?.Length>20) throw new BusinessException("ISBN tối đa 20 ký tự.",nameof(dto.ISBN));
         if(dto.ISBN is not null && await _books.IsIsbnDuplicatedAsync(dto.ISBN,excludeId)) throw new BusinessException("ISBN đã tồn tại trong hệ thống.",nameof(dto.ISBN));
-        if(dto.SelectedAuthorIds is null || dto.SelectedAuthorIds.Count==0) throw new BusinessException("Vui lòng chọn ít nhất một tác giả.",nameof(dto.SelectedAuthorIds));
-        if(dto.SelectedCategoryIds is null || dto.SelectedCategoryIds.Count==0) throw new BusinessException("Vui lòng chọn ít nhất một thể loại.",nameof(dto.SelectedCategoryIds));
-        await ValidateIds(dto.SelectedAuthorIds, (await _authors.ListAsync()).Where(x=>x.IsActive).Select(x=>x.AuthorId).ToHashSet(), nameof(dto.SelectedAuthorIds), "tác giả");
-        await ValidateIds(dto.SelectedCategoryIds, (await _categories.ListAsync()).Where(x=>x.IsActive).Select(x=>x.CategoryId).ToHashSet(), nameof(dto.SelectedCategoryIds), "thể loại");
+        var isCreate = excludeId == 0;
+        var authorsList = dto.SelectedAuthorIds ?? [];
+        var categoriesList = dto.SelectedCategoryIds ?? [];
+
+        if (!isCreate && authorsList.Count == 0)
+            throw new BusinessException("Vui lòng chọn ít nhất một tác giả.", nameof(dto.SelectedAuthorIds));
+        if (!isCreate && categoriesList.Count == 0)
+            throw new BusinessException("Vui lòng chọn ít nhất một thể loại.", nameof(dto.SelectedCategoryIds));
+
+        if (authorsList.Count > 0)
+            await ValidateIds(authorsList, (await _authors.ListAsync()).Where(x => x.IsActive).Select(x => x.AuthorId).ToHashSet(), nameof(dto.SelectedAuthorIds), "tác giả");
+        if (categoriesList.Count > 0)
+            await ValidateIds(categoriesList, (await _categories.ListAsync()).Where(x => x.IsActive).Select(x => x.CategoryId).ToHashSet(), nameof(dto.SelectedCategoryIds), "thể loại");
         if(dto.PublisherId.HasValue && (await _publishers.GetAsync(dto.PublisherId.Value))?.IsActive!=true) throw new BusinessException("Nhà xuất bản không hợp lệ.",nameof(dto.PublisherId));
         if(dto.LanguageId.HasValue && (await _languages.GetAsync(dto.LanguageId.Value))?.IsActive!=true) throw new BusinessException("Ngôn ngữ không hợp lệ.",nameof(dto.LanguageId));
         if(dto.PublicationYear.HasValue && (dto.PublicationYear<1000 || dto.PublicationYear>9999)) throw new BusinessException("Năm xuất bản phải từ 1000 đến 9999.",nameof(dto.PublicationYear));

@@ -71,10 +71,10 @@ public class BookCopyItemDto
 public class BookSearchFilter
 {
     public string? SearchKeyword { get; set; }
-    public int? CategoryId { get; set; }
-    public int? AuthorId { get; set; }
-    public int? PublisherId { get; set; }
-    public int? LanguageId { get; set; }
+    public List<int> CategoryIds { get; set; } = new();
+    public List<int> AuthorIds { get; set; } = new();
+    public List<int> PublisherIds { get; set; } = new();
+    public List<int> LanguageIds { get; set; } = new();
     public bool? OnlyAvailable { get; set; }
     public int PageIndex { get; set; } = 1;
     public int PageSize { get; set; } = 10;
@@ -86,7 +86,7 @@ public class AddBookCopiesDto
     public int Quantity { get; set; } = 1;
     public int? LocationId { get; set; }
     public DateTime? AcquisitionDate { get; set; }
-    [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "Giá nhập không được âm.")]
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ErrorMessage = "Giá nhập không được âm.")]
     public decimal? AcquisitionPrice { get; set; }
     public string CopyCondition { get; set; } = "Good";
     public List<string> Barcodes { get; set; } = new();

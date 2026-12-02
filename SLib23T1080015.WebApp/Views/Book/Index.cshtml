@@ -10,15 +10,15 @@
     var publishers = (IEnumerable<Publisher>)ViewBag.Publishers;
     var languages = (IEnumerable<Language>)ViewBag.Languages;
 
-    var selectedCategory = filter.CategoryId.HasValue ? categories.FirstOrDefault(c => c.CategoryId == filter.CategoryId.Value) : null;
-    var selectedAuthor = filter.AuthorId.HasValue ? authors.FirstOrDefault(a => a.AuthorId == filter.AuthorId.Value) : null;
-    var selectedPublisher = filter.PublisherId.HasValue ? publishers.FirstOrDefault(p => p.PublisherId == filter.PublisherId.Value) : null;
-    var selectedLanguage = filter.LanguageId.HasValue ? languages.FirstOrDefault(l => l.LanguageId == filter.LanguageId.Value) : null;
+    var selectedCategories = categories.Where(c => filter.CategoryIds.Contains(c.CategoryId)).ToList();
+    var selectedAuthors = authors.Where(a => filter.AuthorIds.Contains(a.AuthorId)).ToList();
+    var selectedPublishers = publishers.Where(p => filter.PublisherIds.Contains(p.PublisherId)).ToList();
+    var selectedLanguages = languages.Where(l => filter.LanguageIds.Contains(l.LanguageId)).ToList();
 
-    var activeFilterCount = (filter.CategoryId.HasValue ? 1 : 0)
-        + (filter.AuthorId.HasValue ? 1 : 0)
-        + (filter.PublisherId.HasValue ? 1 : 0)
-        + (filter.LanguageId.HasValue ? 1 : 0)
+    var activeFilterCount = selectedCategories.Count
+        + selectedAuthors.Count
+        + selectedPublishers.Count
+        + selectedLanguages.Count
         + (filter.OnlyAvailable == true ? 1 : 0);
 
     var hasAnyFilter = !string.IsNullOrWhiteSpace(filter.SearchKeyword) || activeFilterCount > 0;
@@ -91,39 +91,39 @@
                 </span>
             }
 
-            @if (selectedCategory != null)
+            @foreach (var c in selectedCategories)
             {
                 <span class="badge rounded-pill bg-white text-dark border shadow-sm d-inline-flex align-items-center gap-1 py-1 px-2 fw-normal">
-                    <span>Thể loại: <strong>@selectedCategory.CategoryName</strong></span>
+                    <span>Thể loại: <strong>@c.CategoryName</strong></span>
                     <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;"
-                            title="Bỏ lọc thể loại" onclick="removeFilter('selCategoryId')"></button>
+                            title="Bỏ lọc thể loại" onclick="removeFilter('selCategoryIds', '@c.CategoryId')"></button>
                 </span>
             }
 
-            @if (selectedAuthor != null)
+            @foreach (var a in selectedAuthors)
             {
                 <span class="badge rounded-pill bg-white text-dark border shadow-sm d-inline-flex align-items-center gap-1 py-1 px-2 fw-normal">
-                    <span>Tác giả: <strong>@selectedAuthor.AuthorName</strong></span>
+                    <span>Tác giả: <strong>@a.AuthorName</strong></span>
                     <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;"
-                            title="Bỏ lọc tác giả" onclick="removeFilter('selAuthorId')"></button>
+                            title="Bỏ lọc tác giả" onclick="removeFilter('selAuthorIds', '@a.AuthorId')"></button>
                 </span>
             }
 
-            @if (selectedPublisher != null)
+            @foreach (var p in selectedPublishers)
             {
                 <span class="badge rounded-pill bg-white text-dark border shadow-sm d-inline-flex align-items-center gap-1 py-1 px-2 fw-normal">
-                    <span>NXB: <strong>@selectedPublisher.PublisherName</strong></span>
+                    <span>NXB: <strong>@p.PublisherName</strong></span>
                     <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;"
-                            title="Bỏ lọc nhà xuất bản" onclick="removeFilter('selPublisherId')"></button>
+                            title="Bỏ lọc nhà xuất bản" onclick="removeFilter('selPublisherIds', '@p.PublisherId')"></button>
                 </span>
             }
 
-            @if (selectedLanguage != null)
+            @foreach (var l in selectedLanguages)
             {
                 <span class="badge rounded-pill bg-white text-dark border shadow-sm d-inline-flex align-items-center gap-1 py-1 px-2 fw-normal">
-                    <span>Ngôn ngữ: <strong>@selectedLanguage.LanguageName</strong></span>
+                    <span>Ngôn ngữ: <strong>@l.LanguageName</strong></span>
                     <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;"
-                            title="Bỏ lọc ngôn ngữ" onclick="removeFilter('selLanguageId')"></button>
+                            title="Bỏ lọc ngôn ngữ" onclick="removeFilter('selLanguageIds', '@l.LanguageId')"></button>
                 </span>
             }
 
@@ -156,45 +156,41 @@
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-12">
-                            <label for="selCategoryId" class="form-label fw-semibold small">Thể loại</label>
-                            <select id="selCategoryId" name="CategoryId" class="form-select">
-                                <option value="">-- Tất cả thể loại --</option>
+                            <label for="selCategoryIds" class="form-label fw-semibold small">Thể loại</label>
+                            <select id="selCategoryIds" name="CategoryIds" multiple class="form-select js-searchable-select" data-placeholder="-- Tất cả thể loại --">
                                 @foreach (Category c in categories)
                                 {
-                                    <option value="@c.CategoryId" selected="@(filter.CategoryId == c.CategoryId)">@c.CategoryName</option>
+                                    <option value="@c.CategoryId" selected="@filter.CategoryIds.Contains(c.CategoryId)">@c.CategoryName</option>
                                 }
                             </select>
                         </div>
 
                         <div class="col-12">
-                            <label for="selAuthorId" class="form-label fw-semibold small">Tác giả</label>
-                            <select id="selAuthorId" name="AuthorId" class="form-select">
-                                <option value="">-- Tất cả tác giả --</option>
+                            <label for="selAuthorIds" class="form-label fw-semibold small">Tác giả</label>
+                            <select id="selAuthorIds" name="AuthorIds" multiple class="form-select js-searchable-select" data-placeholder="-- Tất cả tác giả --">
                                 @foreach (Author a in authors)
                                 {
-                                    <option value="@a.AuthorId" selected="@(filter.AuthorId == a.AuthorId)">@a.AuthorName</option>
+                                    <option value="@a.AuthorId" selected="@filter.AuthorIds.Contains(a.AuthorId)">@a.AuthorName</option>
                                 }
                             </select>
                         </div>
 
                         <div class="col-12">
-                            <label for="selPublisherId" class="form-label fw-semibold small">Nhà xuất bản</label>
-                            <select id="selPublisherId" name="PublisherId" class="form-select">
-                                <option value="">-- Tất cả nhà xuất bản --</option>
+                            <label for="selPublisherIds" class="form-label fw-semibold small">Nhà xuất bản</label>
+                            <select id="selPublisherIds" name="PublisherIds" multiple class="form-select js-searchable-select" data-placeholder="-- Tất cả nhà xuất bản --">
                                 @foreach (Publisher p in publishers)
                                 {
-                                    <option value="@p.PublisherId" selected="@(filter.PublisherId == p.PublisherId)">@p.PublisherName</option>
+                                    <option value="@p.PublisherId" selected="@filter.PublisherIds.Contains(p.PublisherId)">@p.PublisherName</option>
                                 }
                             </select>
                         </div>
 
                         <div class="col-12">
-                            <label for="selLanguageId" class="form-label fw-semibold small">Ngôn ngữ</label>
-                            <select id="selLanguageId" name="LanguageId" class="form-select">
-                                <option value="">-- Tất cả ngôn ngữ --</option>
+                            <label for="selLanguageIds" class="form-label fw-semibold small">Ngôn ngữ</label>
+                            <select id="selLanguageIds" name="LanguageIds" multiple class="form-select js-searchable-select" data-placeholder="-- Tất cả ngôn ngữ --">
                                 @foreach (Language l in languages)
                                 {
-                                    <option value="@l.LanguageId" selected="@(filter.LanguageId == l.LanguageId)">@l.LanguageName</option>
+                                    <option value="@l.LanguageId" selected="@filter.LanguageIds.Contains(l.LanguageId)">@l.LanguageName</option>
                                 }
                             </select>
                         </div>
@@ -353,6 +349,39 @@ else
                                    aria-label="Chi tiết @item.Title">
                                     <i class="bi bi-eye"></i>
                                 </a>
+                                @if (item.IsActive)
+                                {
+                                    <form asp-action="Delete"
+                                          asp-route-id="@item.BookId"
+                                          method="post"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Ẩn đầu sách này?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Ẩn đầu sách"
+                                                aria-label="Ẩn @item.Title">
+                                            <i class="bi bi-eye-slash"></i>
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Restore"
+                                          asp-route-id="@item.BookId"
+                                          method="post"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Bỏ ẩn đầu sách này?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-success"
+                                                title="Bỏ ẩn đầu sách"
+                                                aria-label="Bỏ ẩn @item.Title">
+                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                        </button>
+                                    </form>
+                                }
                                 <a asp-action="Edit"
                                    asp-route-id="@item.BookId"
                                    class="btn btn-sm btn-outline-primary"
@@ -373,66 +402,35 @@ else
                 (Trang @pagination.PageIndex / @pagination.TotalPages)
             </div>
 
-            <div class="d-flex align-items-center gap-3 flex-wrap justify-content-center">
-                <form method="get" class="d-flex align-items-center gap-2 mb-0">
-                    <input type="hidden" name="SearchKeyword" value="@filter.SearchKeyword" />
-                    <input type="hidden" name="CategoryId" value="@filter.CategoryId" />
-                    <input type="hidden" name="AuthorId" value="@filter.AuthorId" />
-                    <input type="hidden" name="PublisherId" value="@filter.PublisherId" />
-                    <input type="hidden" name="LanguageId" value="@filter.LanguageId" />
-                    <input type="hidden" name="OnlyAvailable" value="@filter.OnlyAvailable" />
-                    <input type="hidden" name="PageIndex" value="1" />
+            <div class="d-flex align-items-center gap-3 flex-wrap justify-content-end ms-auto">
+                <div class="d-flex align-items-center gap-2 mb-0">
                     <label for="bookPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
-                    <select id="bookPageSize" name="PageSize" class="form-select form-select-sm" onchange="this.form.submit()" style="width:auto">
+                    <select id="bookPageSize" class="form-select form-select-sm" onchange="changePageSize(this.value)" style="width:auto">
                         <option value="10" selected="@(pagination.PageSize == 10)">10 dòng</option>
                         <option value="20" selected="@(pagination.PageSize == 20)">20 dòng</option>
                         <option value="50" selected="@(pagination.PageSize == 50)">50 dòng</option>
                     </select>
-                </form>
+                </div>
 
                 @if (pagination.TotalPages > 1)
                 {
                     <nav aria-label="Phân trang danh sách đầu sách">
                         <ul class="pagination pagination-sm flex-wrap justify-content-center mb-0">
                             <li class="page-item @(!pagination.HasPrevious ? "disabled" : "")">
-                                <a class="page-link" asp-action="Index"
-                                   asp-route-SearchKeyword="@filter.SearchKeyword"
-                                   asp-route-CategoryId="@filter.CategoryId"
-                                   asp-route-AuthorId="@filter.AuthorId"
-                                   asp-route-PublisherId="@filter.PublisherId"
-                                   asp-route-LanguageId="@filter.LanguageId"
-                                   asp-route-OnlyAvailable="@filter.OnlyAvailable"
-                                   asp-route-PageSize="@pagination.PageSize"
-                                   asp-route-PageIndex="@(pagination.PageIndex - 1)">
+                                <button type="button" class="page-link" onclick="goToPage(@(pagination.PageIndex - 1))" disabled="@(!pagination.HasPrevious)">
                                     <i class="bi bi-chevron-left"></i>
-                                </a>
+                                </button>
                             </li>
                             @for (var p = 1; p <= pagination.TotalPages; p++)
                             {
                                 <li class="page-item @(p == pagination.PageIndex ? "active" : "")">
-                                    <a class="page-link" asp-action="Index"
-                                       asp-route-SearchKeyword="@filter.SearchKeyword"
-                                       asp-route-CategoryId="@filter.CategoryId"
-                                       asp-route-AuthorId="@filter.AuthorId"
-                                       asp-route-PublisherId="@filter.PublisherId"
-                                       asp-route-LanguageId="@filter.LanguageId"
-                                       asp-route-OnlyAvailable="@filter.OnlyAvailable"
-                                       asp-route-PageSize="@pagination.PageSize"
-                                       asp-route-PageIndex="@p">@p</a>
+                                    <button type="button" class="page-link" onclick="goToPage(@p)">@p</button>
                                 </li>
                             }
                             <li class="page-item @(!pagination.HasNext ? "disabled" : "")">
-                                <a class="page-link" asp-action="Index"
-                                   asp-route-SearchKeyword="@filter.SearchKeyword"
-                                   asp-route-CategoryId="@filter.CategoryId"
-                                   asp-route-AuthorId="@filter.AuthorId"
-                                   asp-route-PublisherId="@filter.PublisherId"
-                                   asp-route-LanguageId="@filter.LanguageId"
-                                   asp-route-OnlyAvailable="@filter.OnlyAvailable"
-                                   asp-route-PageSize="@pagination.PageSize"
-                                   asp-route-PageIndex="@(pagination.PageIndex + 1)">
+                                <button type="button" class="page-link" onclick="goToPage(@(pagination.PageIndex + 1))" disabled="@(!pagination.HasNext)">
                                     <i class="bi bi-chevron-right"></i>
-                                </a>
+                                </button>
                             </li>
                         </ul>
                     </nav>
@@ -444,11 +442,17 @@ else
 
 @section Scripts {
     <script>
-        function removeFilter(elementId) {
+        function removeFilter(elementId, valueToRemove) {
             const el = document.getElementById(elementId);
             if (el) {
                 if (el.type === 'checkbox') {
                     el.checked = false;
+                } else if (el.tomselect && valueToRemove !== undefined) {
+                    el.tomselect.removeItem(String(valueToRemove), true);
+                } else if (el.multiple && valueToRemove !== undefined) {
+                    Array.from(el.options).forEach(opt => {
+                        if (opt.value === String(valueToRemove)) opt.selected = false;
+                    });
                 } else {
                     el.value = '';
                 }
@@ -457,17 +461,34 @@ else
         }
 
         function resetModalFilters() {
-            const selCategory = document.getElementById('selCategoryId');
-            const selAuthor = document.getElementById('selAuthorId');
-            const selPublisher = document.getElementById('selPublisherId');
-            const selLanguage = document.getElementById('selLanguageId');
-            const chkAvailable = document.getElementById('chkOnlyAvailable');
+            const selectIds = ['selCategoryIds', 'selAuthorIds', 'selPublisherIds', 'selLanguageIds'];
+            selectIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (el.tomselect) el.tomselect.clear(true);
+                else Array.from(el.options).forEach(opt => { opt.selected = false; });
+            });
 
-            if (selCategory) selCategory.value = '';
-            if (selAuthor) selAuthor.value = '';
-            if (selPublisher) selPublisher.value = '';
-            if (selLanguage) selLanguage.value = '';
+            const chkAvailable = document.getElementById('chkOnlyAvailable');
             if (chkAvailable) chkAvailable.checked = false;
+        }
+
+        function goToPage(page) {
+            const form = document.getElementById('bookFilterForm');
+            const pageInput = form?.querySelector('input[name="PageIndex"]');
+            if (!form || !pageInput) return;
+            pageInput.value = page;
+            form.submit();
+        }
+
+        function changePageSize(size) {
+            const form = document.getElementById('bookFilterForm');
+            const sizeInput = form?.querySelector('input[name="PageSize"]');
+            const pageInput = form?.querySelector('input[name="PageIndex"]');
+            if (!form || !sizeInput || !pageInput) return;
+            sizeInput.value = size;
+            pageInput.value = '1';
+            form.submit();
         }
     </script>
 }
