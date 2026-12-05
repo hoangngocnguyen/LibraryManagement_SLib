@@ -1,0 +1,265 @@
+@model SLib23T1080015.Models.DTOs.BookDetailDto
+@using SLib23T1080015.Models.Entities
+@{
+    var locations = ViewBag.Locations as IEnumerable<Location> ?? Enumerable.Empty<Location>();
+}
+
+<!-- Modal: Nhập lô bản sao (Barcode tự sinh) -->
+<div class="modal fade" id="addCopiesModal" tabindex="-1" aria-labelledby="addCopiesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="AddCopies" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="bookId" value="@Model.BookId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addCopiesModalLabel">
+                        <i class="bi bi-plus-circle text-primary me-1"></i>Nhập bản sao mới
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold">Số lượng <span class="text-danger">*</span></label>
+                            <input class="form-control" type="number" name="Quantity" min="1" max="500" value="1" required />
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold">Tình trạng</label>
+                            <select class="form-select" name="CopyCondition">
+                                <option value="New">Mới</option>
+                                <option value="Good" selected>Tốt</option>
+                                <option value="Fair">Trung bình</option>
+                                <option value="Damaged">Hỏng</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Vị trí lưu trữ</label>
+                            <select class="form-select" name="LocationId">
+                                <option value="">Chưa xác định</option>
+                                @foreach (var location in locations)
+                                {
+                                    <option value="@location.LocationId">@location.LocationCode - @location.LocationName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold">Ngày nhập</label>
+                            <input type="date" class="form-control" name="AcquisitionDate"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                   max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold" for="acquisitionPriceDisplay">Giá nhập</label>
+                            <div class="input-group">
+                                <input type="text"
+                                       inputmode="numeric"
+                                       id="acquisitionPriceDisplay"
+                                       class="form-control text-end"
+                                       placeholder="0"
+                                       autocomplete="off" />
+                                <span class="input-group-text">đ</span>
+                            </div>
+                            <input type="hidden" id="acquisitionPriceValue" name="AcquisitionPrice" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Ghi chú</label>
+                            <input type="text" class="form-control" name="Notes" maxlength="500" placeholder="Ví dụ: Nhập đợt tháng 12..." />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Nhà cung cấp / Nguồn nhập</label>
+                            <input type="text" class="form-control" name="SupplierName" maxlength="200" placeholder="Tên nhà cung cấp hoặc nguồn nhập" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-check2 me-1"></i>Xác nhận nhập lô
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Chuyển vị trí hàng loạt -->
+<div class="modal fade" id="bulkMoveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6">Chuyển vị trí hàng loạt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label small fw-semibold">Chọn vị trí mới</label>
+                <select id="bulkLocationSelect" class="form-select form-select-sm">
+                    <option value="">Chưa xác định</option>
+                    @foreach (var loc in locations)
+                    {
+                        <option value="@loc.LocationId">@loc.LocationCode - @loc.LocationName</option>
+                    }
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnConfirmBulkMove">Áp dụng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Đổi tình trạng / Thanh lý hàng loạt -->
+<div class="modal fade" id="bulkStateModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6">Cập nhật tình trạng / Thanh lý hàng loạt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tình trạng vật lý</label>
+                    <select id="bulkConditionSelect" class="form-select form-select-sm">
+                        <option value="">-- Giữ nguyên --</option>
+                        <option value="New">Mới</option>
+                        <option value="Good">Tốt</option>
+                        <option value="Fair">Trung bình</option>
+                        <option value="Damaged">Hỏng</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small fw-semibold">Trạng thái lưu thông</label>
+                    <select id="bulkStatusSelect" class="form-select form-select-sm">
+                        <option value="">-- Giữ nguyên --</option>
+                        <option value="Available">Có thể mượn (Available)</option>
+                        <option value="Withdrawn">Thanh lý (Withdrawn)</option>
+                    </select>
+                    <div class="form-text">Không thể đổi trạng thái các bản sao Đang mượn / Đã đặt / Báo mất.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnConfirmBulkState">Áp dụng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Sửa bản sao từng dòng -->
+<div class="modal fade" id="editCopyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6">Sửa bản sao vật lý</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="editCopyError" class="alert alert-danger d-none" role="alert"></div>
+                <input type="hidden" id="editCopyId" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Barcode</label>
+                    <input type="text" id="editCopyBarcode" class="form-control font-monospace" readonly />
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Vị trí lưu trữ</label>
+                        <select id="editCopyLocation" class="form-select">
+                            <option value="">Chưa xác định</option>
+                            @foreach (var location in locations)
+                            {
+                                <option value="@location.LocationId">@location.LocationCode - @location.LocationName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Tình trạng vật lý</label>
+                        <select id="editCopyCondition" class="form-select">
+                            <option value="New">Mới</option>
+                            <option value="Good">Tốt</option>
+                            <option value="Fair">Trung bình</option>
+                            <option value="Damaged">Hỏng</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Trạng thái lưu thông</label>
+                        <select id="editCopyStatus" class="form-select">
+                            <option value="Available">Có thể mượn (Available)</option>
+                            <option value="Withdrawn">Thanh lý (Withdrawn)</option>
+                            <option value="OnLoan">Đang mượn (OnLoan)</option>
+                            <option value="Reserved">Đã đặt trước (Reserved)</option>
+                            <option value="Lost">Báo mất (Lost)</option>
+                        </select>
+                        <div id="editCopyStatusHelp" class="form-text d-none">Trạng thái đang mượn/đặt/mất không thể thay đổi tại màn hình này.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Ghi chú bản sao</label>
+                        <input type="text" id="editCopyNotes" class="form-control" maxlength="500" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" id="btnSaveCopy" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check2 me-1"></i>Lưu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Sửa đợt nhập -->
+<div class="modal fade" id="editBatchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6">Sửa đợt nhập</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="editBatchError" class="alert alert-danger d-none" role="alert"></div>
+                <input type="hidden" id="editBatchId" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Mã đợt nhập</label>
+                    <input type="text" id="editBatchCode" class="form-control font-monospace" readonly />
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Ngày nhập</label>
+                        <input type="date" id="editBatchDate" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold">Đơn giá</label>
+                        <div class="input-group">
+                            <input type="text" id="editBatchPriceDisplay" class="form-control text-end" inputmode="numeric" />
+                            <span class="input-group-text">đ</span>
+                        </div>
+                        <input type="hidden" id="editBatchPriceValue" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Nhà cung cấp</label>
+                        <input type="text" id="editBatchSupplier" class="form-control" maxlength="200" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Ghi chú đợt nhập</label>
+                        <textarea id="editBatchNotes" class="form-control" rows="3" maxlength="500"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" id="btnSaveBatch" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check2 me-1"></i>Lưu và đồng bộ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

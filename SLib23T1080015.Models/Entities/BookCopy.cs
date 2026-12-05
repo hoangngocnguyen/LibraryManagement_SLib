@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace SLib23T1080015.Models.Entities
 {
@@ -16,6 +16,11 @@ namespace SLib23T1080015.Models.Entities
         /// Mã đầu sách (khóa ngoại tới <see cref="Book"/>).
         /// </summary>
         public int BookId { get; set; }
+
+        /// <summary>
+        /// Mã đợt nhập kho, nếu bản sao thuộc một đợt nhập.
+        /// </summary>
+        public int? BatchId { get; set; }
 
         /// <summary>
         /// Mã vạch dán trên sách, duy nhất.
@@ -51,5 +56,10 @@ namespace SLib23T1080015.Models.Entities
         /// Ghi chú.
         /// </summary>
         public string? Notes { get; set; }
+
+        /// <summary>
+        /// Trạng thái hoạt động (false = đã xóa mềm).
+        /// </summary>
+        public bool IsActive { get; set; } = true;
     }
 }

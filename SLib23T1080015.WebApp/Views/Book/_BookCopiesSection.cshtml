@@ -1,0 +1,278 @@
+@model SLib23T1080015.Models.DTOs.BookDetailDto
+@using SLib23T1080015.Models.Entities
+@{
+    var locations = ViewBag.Locations as IEnumerable<Location> ?? Enumerable.Empty<Location>();
+    var totalCopies = Model.Copies.Count;
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="card-title h6 mb-0 fw-bold">Danh sách bản sao vật lý</h3>
+            <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill" id="copyCountInfo">
+                @totalCopies / @totalCopies bản sao
+            </span>
+        </div>
+        @if (Model.IsActive)
+        {
+            <div class="ms-auto">
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCopiesModal">
+                    <i class="bi bi-plus-lg me-1"></i>Nhập bản sao
+                </button>
+            </div>
+        }
+    </div>
+
+    <!-- Thanh bộ lọc 1 hàng ngang chuẩn 12 cột -->
+    <div class="card-body bg-light-subtle border-bottom py-2.5">
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="filterCopyBarcode" class="form-control" placeholder="Tìm nhanh Barcode..." autocomplete="off" />
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <select id="filterCopyStatus" class="form-select form-select-sm">
+                    <option value="">-- Trạng thái --</option>
+                    <option value="Available">Có thể mượn</option>
+                    <option value="OnLoan">Đang mượn</option>
+                    <option value="Reserved">Đã đặt trước</option>
+                    <option value="Lost">Báo mất</option>
+                    <option value="Withdrawn">Thanh lý</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <select id="filterCopyLocation" class="form-select form-select-sm">
+                    <option value="">-- Tất cả vị trí --</option>
+                    <option value="0">Chưa xác định</option>
+                    @foreach (var loc in locations)
+                    {
+                        <option value="@loc.LocationId">@loc.LocationCode - @loc.LocationName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <select id="filterCopyBatch" class="form-select">
+                        <option value="">-- Tất cả đợt nhập --</option>
+                        @foreach (var batch in Model.Batches)
+                        {
+                            <option value="@batch.BatchId"
+                                    data-code="@batch.BatchCode"
+                                    data-date="@batch.AcquisitionDate.ToString("yyyy-MM-dd")"
+                                    data-price="@(batch.UnitPrice?.ToString("0", System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                                    data-supplier="@batch.SupplierName"
+                                    data-notes="@batch.Notes">
+                                @batch.BatchCode (@batch.AcquisitionDate.ToString("dd/MM/yyyy") - @((batch.UnitPrice ?? 0).ToString("N0"))đ)
+                            </option>
+                        }
+                    </select>
+                    <button type="button" id="btnEditSelectedBatch" class="btn btn-outline-primary d-none" title="Chỉnh sửa thông tin đợt nhập đang chọn">
+                        <i class="bi bi-pencil-square me-1"></i>Sửa lô
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh công cụ nổi (Bulk Action Bar) -->
+    <div id="bulkActionBar" class="d-none bg-info-subtle border-bottom px-3 py-2 flex-wrap align-items-center justify-content-between gap-2">
+        <div class="small fw-semibold">
+            <i class="bi bi-check2-square text-primary me-1"></i>
+            Đã chọn <span id="selectedCopyCount">0</span> bản sao
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-dark bg-white" data-bs-toggle="modal" data-bs-target="#bulkMoveModal">
+                <i class="bi bi-geo-alt me-1"></i>Chuyển vị trí
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-dark bg-white" data-bs-toggle="modal" data-bs-target="#bulkStateModal">
+                <i class="bi bi-sliders me-1"></i>Đổi tình trạng / Thanh lý
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary bg-white" id="btnBulkPrint">
+                <i class="bi bi-printer me-1"></i>In tem
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger bg-white" id="btnBulkDelete">
+                <i class="bi bi-trash me-1"></i>Xóa
+            </button>
+        </div>
+    </div>
+
+    <div id="bulkCopyMessage" class="alert d-none m-3 mb-0" role="alert"></div>
+
+    <div class="card-body p-0">
+        @if (totalCopies == 0)
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                <p class="mb-2">Đầu sách này chưa có bản sao vật lý nào.</p>
+                @if (Model.IsActive)
+                {
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addCopiesModal">
+                        <i class="bi bi-plus-lg me-1"></i>Nhập bản sao đầu tiên
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-secondary small text-uppercase">
+                        <tr>
+                            <th class="text-center" style="width: 40px;">
+                                <input type="checkbox" class="form-check-input" id="chkSelectAllCopies" title="Chọn tất cả" />
+                            </th>
+                            <th>Barcode</th>
+                            <th>Đợt nhập</th>
+                            <th>Vị trí lưu trữ</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-center">Tình trạng</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center" style="width: 150px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="copyTableBody">
+                        @foreach (var copy in Model.Copies)
+                        {
+                            var condBadge = copy.CopyCondition switch
+                            {
+                                "New" => ("Mới", "bg-info-subtle text-info-emphasis border-info-subtle"),
+                                "Good" => ("Tốt", "bg-success-subtle text-success border-success-subtle"),
+                                "Fair" => ("Trung bình", "bg-warning-subtle text-warning-emphasis border-warning-subtle"),
+                                "Damaged" => ("Hỏng", "bg-danger-subtle text-danger border-danger-subtle"),
+                                _ => (copy.CopyCondition, "bg-light text-dark")
+                            };
+
+                            var stBadge = copy.CopyStatus switch
+                            {
+                                "Available" => ("Có thể mượn", "bg-success-subtle text-success border-success-subtle"),
+                                "OnLoan" => ("Đang mượn", "bg-warning-subtle text-warning-emphasis border-warning-subtle"),
+                                "Reserved" => ("Đã đặt trước", "bg-info-subtle text-info-emphasis border-info-subtle"),
+                                "Lost" => ("Báo mất", "bg-danger-subtle text-danger border-danger-subtle"),
+                                "Withdrawn" => ("Thanh lý", "bg-secondary-subtle text-secondary border-secondary-subtle"),
+                                _ => (copy.CopyStatus, "bg-light text-dark")
+                            };
+
+                            <tr data-copy-row
+                                data-id="@copy.BookCopyId"
+                                data-barcode="@copy.Barcode.ToLowerInvariant()"
+                                data-barcode-raw="@copy.Barcode"
+                                data-status="@copy.CopyStatus"
+                                data-location="@(copy.LocationId?.ToString() ?? "0")"
+                                data-batch="@(copy.BatchId?.ToString() ?? "0")">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input chk-copy-item" value="@copy.BookCopyId" />
+                                </td>
+                                <td>
+                                    <a asp-action="CopyHistory" asp-route-bookId="@Model.BookId" asp-route-id="@copy.BookCopyId"
+                                       class="fw-semibold text-decoration-none font-monospace" data-barcode-link title="Xem lịch sử bản sao">
+                                        @copy.Barcode
+                                    </a>
+                                    @if (!string.IsNullOrWhiteSpace(copy.Notes))
+                                    {
+                                        <div class="text-muted text-truncate" style="max-width: 190px; font-size: 0.72rem; line-height: 1.3;" title="@copy.Notes">
+                                            @copy.Notes
+                                        </div>
+                                    }
+                                </td>
+                                <td class="small">
+                                    <div class="fw-medium text-dark">@(copy.AcquisitionDate?.ToString("dd/MM/yyyy") ?? "—")</div>
+                                    @if (!string.IsNullOrWhiteSpace(copy.BatchCode))
+                                    {
+                                        <div class="text-muted font-monospace" style="font-size: 0.75rem;">
+                                            #@copy.BatchCode
+                                        </div>
+                                    }
+                                </td>
+                                <td class="small">
+                                    @if (!string.IsNullOrWhiteSpace(copy.LocationName))
+                                    {
+                                        <span>@copy.LocationName</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fst-italic">Chưa xác định</span>
+                                    }
+                                </td>
+                                <td class="text-end small">
+                                    @(copy.AcquisitionPrice.HasValue ? $"{copy.AcquisitionPrice.Value:N0} đ" : "—")
+                                </td>
+                                @{
+                                    var condText = copy.CopyCondition switch
+                                    {
+                                        "New" => ("Mới", "text-primary fw-semibold"),
+                                        "Good" => ("Tốt", "text-success fw-medium"),
+                                        "Fair" => ("Trung bình", "text-warning-emphasis fw-medium"),
+                                        "Damaged" => ("Hỏng", "text-danger fw-semibold"),
+                                        _ => (copy.CopyCondition, "text-body")
+                                    };
+
+                                    var stText = copy.CopyStatus switch
+                                    {
+                                        "Available" => ("Có thể mượn", "text-success fw-medium"),
+                                        "OnLoan" => ("Đang mượn", "text-warning-emphasis fw-medium"),
+                                        "Reserved" => ("Đã đặt trước", "text-info-emphasis fw-medium"),
+                                        "Lost" => ("Báo mất", "text-danger fw-semibold"),
+                                        "Withdrawn" => ("Thanh lý", "text-secondary"),
+                                        _ => (copy.CopyStatus, "text-body")
+                                    };
+                                }
+
+                                <td class="text-center small">
+                                    <span class="@condText.Item2">@condText.Item1</span>
+                                </td>
+                                <td class="text-center small">
+                                    <span class="@stText.Item2">@stText.Item1</span>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button"
+                                                class="btn btn-outline-primary btn-edit-copy"
+                                                title="Sửa bản sao"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editCopyModal"
+                                                data-id="@copy.BookCopyId"
+                                                data-barcode="@copy.Barcode"
+                                                data-location="@(copy.LocationId?.ToString() ?? "")"
+                                                data-condition="@copy.CopyCondition"
+                                                data-status="@copy.CopyStatus"
+                                                data-notes="@copy.Notes">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <a asp-action="PrintLabels" asp-route-bookId="@Model.BookId" asp-route-ids="@copy.BookCopyId"
+                                           target="_blank" class="btn btn-outline-secondary" title="In tem">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                        <a asp-action="CopyHistory" asp-route-bookId="@Model.BookId" asp-route-id="@copy.BookCopyId"
+                                           class="btn btn-outline-dark" title="Lịch sử lưu thông">
+                                            <i class="bi bi-clock-history"></i>
+                                        </a>
+                                    </div>
+                                    <form asp-action="DeleteCopy" method="post" class="d-inline ms-1" onsubmit="return confirm('Xóa mềm bản sao @copy.Barcode?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bookId" value="@Model.BookId" />
+                                        <input type="hidden" name="id" value="@copy.BookCopyId" />
+                                        <button class="btn btn-sm btn-outline-danger" title="Xóa bản sao">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Box hiển thị tại chỗ khi lọc/tìm kiếm không ra kết quả -->
+            <div id="noFilteredCopiesBox" class="d-none text-center py-5 px-3 text-muted">
+                <i class="bi bi-search fs-2 d-block mb-2 text-secondary"></i>
+                <p class="fw-semibold text-dark mb-1">Không tìm thấy bản sao nào phù hợp</p>
+                <p class="small mb-3">Không có bản sao nào khớp với từ khóa hoặc bộ lọc trạng thái / vị trí hiện tại.</p>
+                <button type="button" id="btnResetCopyFilters" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Xóa bộ lọc
+                </button>
+            </div>
+        }
+    </div>
+</div>

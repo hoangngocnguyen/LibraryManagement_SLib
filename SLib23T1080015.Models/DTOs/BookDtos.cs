@@ -52,12 +52,15 @@ public class BookDetailDto : BookListDto
     public List<int> AuthorIds { get; set; } = new();
     public List<int> CategoryIds { get; set; } = new();
     public List<BookCopyItemDto> Copies { get; set; } = new();
+    public List<AcquisitionBatchDto> Batches { get; set; } = new();
 }
 
 public class BookCopyItemDto
 {
     public int BookCopyId { get; set; }
     public int BookId { get; set; }
+    public int? BatchId { get; set; }
+    public string? BatchCode { get; set; }
     public string Barcode { get; set; } = string.Empty;
     public int? LocationId { get; set; }
     public string? LocationName { get; set; }
@@ -76,6 +79,8 @@ public class BookSearchFilter
     public List<int> PublisherIds { get; set; } = new();
     public List<int> LanguageIds { get; set; } = new();
     public bool? OnlyAvailable { get; set; }
+    /// <summary>Lọc tình trạng kho: null/rỗng = tất cả, "available" = còn bản sao khả dụng, "out_of_stock" = hết bản sao khả dụng</summary>
+    public string? StockStatus { get; set; }
     public int PageIndex { get; set; } = 1;
     public int PageSize { get; set; } = 10;
 }
@@ -85,18 +90,78 @@ public class AddBookCopiesDto
     [Range(1, 500, ErrorMessage = "Số lượng bản sao phải từ 1 đến 500.")]
     public int Quantity { get; set; } = 1;
     public int? LocationId { get; set; }
-    public DateTime? AcquisitionDate { get; set; }
+    public DateTime? AcquisitionDate { get; set; } = DateTime.Today;
     [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ErrorMessage = "Giá nhập không được âm.")]
     public decimal? AcquisitionPrice { get; set; }
+    [StringLength(200)]
+    public string? SupplierName { get; set; }
     public string CopyCondition { get; set; } = "Good";
-    public List<string> Barcodes { get; set; } = new();
-    public string? BarcodeInput { get; set; }
+    [StringLength(500)]
+    public string? Notes { get; set; }
 }
 
 public class UpdateBookCopyDto
 {
+    public int BookId { get; set; }
     public int BookCopyId { get; set; }
     public int? LocationId { get; set; }
     public string CopyCondition { get; set; } = "Good";
     public string CopyStatus { get; set; } = "Available";
+    [StringLength(500)]
+    public string? Notes { get; set; }
+}
+
+public class BulkMoveLocationDto
+{
+    public int BookId { get; set; }
+    public List<int> CopyIds { get; set; } = new();
+    public int? LocationId { get; set; }
+}
+
+public class BulkUpdateCopyStateDto
+{
+    public int BookId { get; set; }
+    public List<int> CopyIds { get; set; } = new();
+    public string? CopyCondition { get; set; }
+    public string? CopyStatus { get; set; }
+}
+
+public class BulkDeleteCopiesDto
+{
+    public int BookId { get; set; }
+    public List<int> CopyIds { get; set; } = new();
+}
+
+public class PrintLabelsViewModel
+{
+    public int BookId { get; set; }
+    public string BookTitle { get; set; } = string.Empty;
+    public string? ISBN { get; set; }
+    public IList<BookCopyItemDto> Copies { get; set; } = new List<BookCopyItemDto>();
+}
+
+public class AcquisitionBatchDto
+{
+    public int BatchId { get; set; }
+    public int BookId { get; set; }
+    public string BatchCode { get; set; } = string.Empty;
+    public DateTime AcquisitionDate { get; set; }
+    public decimal? UnitPrice { get; set; }
+    public int Quantity { get; set; }
+    public string? SupplierName { get; set; }
+    public string? Notes { get; set; }
+    public int ActiveCopyCount { get; set; }
+}
+
+public class UpdateAcquisitionBatchDto
+{
+    public int BatchId { get; set; }
+    public int BookId { get; set; }
+    public DateTime AcquisitionDate { get; set; }
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ErrorMessage = "Đơn giá nhập không được âm.")]
+    public decimal? UnitPrice { get; set; }
+    [StringLength(200)]
+    public string? SupplierName { get; set; }
+    [StringLength(500)]
+    public string? Notes { get; set; }
 }

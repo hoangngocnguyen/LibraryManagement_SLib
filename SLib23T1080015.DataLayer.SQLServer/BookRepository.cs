@@ -35,12 +35,12 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
             (
                 SELECT COUNT(*) 
                 FROM dbo.BookCopies cp 
-                WHERE cp.BookId = b.BookId
+                WHERE cp.BookId = b.BookId AND cp.IsActive = 1
             ) AS TotalCopies,
             (
                 SELECT COUNT(*) 
                 FROM dbo.BookCopies cp 
-                WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available'
+                WHERE cp.BookId = b.BookId AND cp.IsActive = 1 AND cp.CopyStatus = 'Available'
             ) AS AvailableCopies
         FROM dbo.Books b 
         LEFT JOIN dbo.Publishers p ON p.PublisherId = b.PublisherId 
@@ -103,12 +103,24 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
             parameters.Add("LanguageIds", languageIds);
         }
 
-        if (filter.OnlyAvailable == true)
+        var stockStatus = !string.IsNullOrWhiteSpace(filter.StockStatus)
+            ? filter.StockStatus.Trim().ToLowerInvariant()
+            : (filter.OnlyAvailable == true ? "available" : null);
+
+        if (stockStatus == "available")
         {
             conditions.Add(@"EXISTS (
                 SELECT 1
                 FROM dbo.BookCopies cp
-                WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available'
+                WHERE cp.BookId = b.BookId AND cp.IsActive = 1 AND cp.CopyStatus = 'Available'
+            )");
+        }
+        else if (stockStatus == "out_of_stock")
+        {
+            conditions.Add(@"NOT EXISTS (
+                SELECT 1
+                FROM dbo.BookCopies cp
+                WHERE cp.BookId = b.BookId AND cp.IsActive = 1 AND cp.CopyStatus = 'Available'
             )");
         }
 
@@ -169,12 +181,12 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
                 (
                     SELECT COUNT(*) 
                     FROM dbo.BookCopies cp 
-                    WHERE cp.BookId = b.BookId
+                    WHERE cp.BookId = b.BookId AND cp.IsActive = 1
                 ) AS TotalCopies,
                 (
                     SELECT COUNT(*) 
                     FROM dbo.BookCopies cp 
-                    WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available'
+                    WHERE cp.BookId = b.BookId AND cp.IsActive = 1 AND cp.CopyStatus = 'Available'
                 ) AS AvailableCopies
             FROM dbo.Books b 
             LEFT JOIN dbo.Publishers p ON p.PublisherId = b.PublisherId 
@@ -201,6 +213,8 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
             SELECT 
                 cp.BookCopyId, 
                 cp.BookId, 
+                cp.BatchId,
+                ab.BatchCode,
                 cp.Barcode, 
                 cp.LocationId, 
                 loc.LocationName, 
@@ -210,8 +224,9 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
                 cp.CopyStatus, 
                 cp.Notes 
             FROM dbo.BookCopies cp 
-            LEFT JOIN dbo.Locations loc ON loc.LocationId = cp.LocationId 
-            WHERE cp.BookId = @bookId 
+            LEFT JOIN dbo.Locations loc ON loc.LocationId = cp.LocationId
+            LEFT JOIN dbo.AcquisitionBatches ab ON ab.BatchId = cp.BatchId 
+            WHERE cp.BookId = @bookId AND cp.IsActive = 1
             ORDER BY cp.BookCopyId DESC";
 
         detail.Copies = (await connection.QueryAsync<BookCopyItemDto>(copiesSql, new { bookId })).ToList();
@@ -357,7 +372,7 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
     {
         using var c = _dbHelper.GetConnection();
         return await c.ExecuteScalarAsync<bool>(
-            "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.BookCopies WHERE BookId = @bookId AND CopyStatus = 'OnLoan') THEN 1 ELSE 0 END",
+            "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.BookCopies WHERE BookId = @bookId AND IsActive = 1 AND CopyStatus = 'OnLoan') THEN 1 ELSE 0 END",
             new { bookId }
         );
     }

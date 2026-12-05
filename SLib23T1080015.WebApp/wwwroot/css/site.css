@@ -307,3 +307,9 @@ body {
   height: 36px;
   right: 8px;
 }
+
+
+/* Book Detail */
+.bulk-btn {
+    --bs-btn-bg: #ffffff;
+}

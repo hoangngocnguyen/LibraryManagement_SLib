@@ -1,0 +1,213 @@
+@model SLib23T1080015.Models.DTOs.PrintLabelsViewModel
+@{
+    ViewData["Title"] = ViewBag.Title ?? "In tem mã vạch";
+}
+
+<style>
+    .label-sheet {
+        background: #fff;
+    }
+
+    .label-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0;
+        border-top: 1px dashed #9ca3af;
+        border-left: 1px dashed #9ca3af;
+    }
+
+    .label-grid.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .label-grid.cols-5 {
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    .label-grid.no-cut-lines,
+    .label-grid.no-cut-lines .barcode-item {
+        border-color: transparent !important;
+    }
+
+    .barcode-item {
+        border-right: 1px dashed #9ca3af;
+        border-bottom: 1px dashed #9ca3af;
+        padding: 5px 6px;
+        text-align: center;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .barcode-lib {
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        color: #111827;
+        line-height: 1;
+        margin-bottom: 2px;
+        text-transform: uppercase;
+    }
+
+    .barcode-svg {
+        max-width: 100%;
+        height: auto;
+        display: block;
+    }
+
+    .barcode-meta {
+        font-size: 8.5px;
+        font-weight: 600;
+        color: #4b5563;
+        line-height: 1.1;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+
+    @@page {
+        size: A4 portrait;
+        margin: 0;
+    }
+
+    @@media print {
+        html,
+        body,
+        .app-wrapper,
+        .app-main,
+        .app-content,
+        .container-fluid {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            color: #000000 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+            min-height: 0 !important;
+            height: auto !important;
+            overflow: visible !important;
+            display: block !important;
+        }
+
+        .app-header,
+        .app-sidebar,
+        .app-footer,
+        .app-content-header,
+        .os-scrollbar,
+        .sidebar-overlay,
+        .d-print-none {
+            display: none !important;
+        }
+
+        .label-sheet {
+            padding: 12mm 10mm !important;
+            border: none !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+        }
+
+        .barcode-item {
+            background: #ffffff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style>
+
+<div class="card mb-3 d-print-none">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+        <div>
+            <strong>@Model.BookTitle</strong>
+            <span class="text-muted small ms-2">(@Model.Copies.Count tem nhãn)</span>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="chkCutLines" checked />
+                <label class="form-check-label small" for="chkCutLines">Hiện đường chấm cắt</label>
+            </div>
+
+            <div class="d-flex align-items-center gap-1">
+                <label for="labelCols" class="small text-muted mb-0">Mật độ:</label>
+                <select id="labelCols" class="form-select form-select-sm" style="width: auto;">
+                    <option value="3">3 tem / hàng (Lớn)</option>
+                    <option value="4" selected>4 tem / hàng (Chuẩn)</option>
+                    <option value="5">5 tem / hàng (Nhỏ)</option>
+                </select>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i>In tem ngay
+                </button>
+                <a asp-action="Details" asp-route-id="@Model.BookId" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Quay lại
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="label-sheet p-3 rounded border">
+    <div id="labelGrid" class="label-grid">
+        @foreach (var copy in Model.Copies)
+        {
+            <div class="barcode-item">
+                <div class="barcode-lib">THƯ VIỆN SLIB</div>
+                <svg class="barcode-svg" data-barcode="@copy.Barcode"></svg>
+                @if (!string.IsNullOrWhiteSpace(copy.LocationName))
+                {
+                    <div class="barcode-meta" title="@copy.LocationName">@copy.LocationName</div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jsbarcode/JsBarcode.all.min.js"></script>
+    <script>
+        (() => {
+            if (typeof JsBarcode !== 'undefined') {
+                document.querySelectorAll('.barcode-svg').forEach(svg => {
+                    const code = svg.dataset.barcode;
+                    if (!code) return;
+                    JsBarcode(svg, code, {
+                        format: 'CODE128',
+                        width: 1.25,
+                        height: 28,
+                        background: '#ffffff',
+                        lineColor: '#000000',
+                        displayValue: true,
+                        fontSize: 10,
+                        fontOptions: 'bold',
+                        textMargin: 1,
+                        margin: 2
+                    });
+                });
+            }
+
+            const colsSelect = document.getElementById('labelCols');
+            const chkCutLines = document.getElementById('chkCutLines');
+            const grid = document.getElementById('labelGrid');
+
+            colsSelect?.addEventListener('change', () => {
+                if (!grid) return;
+                grid.classList.remove('cols-3', 'cols-5');
+                if (colsSelect.value === '3') grid.classList.add('cols-3');
+                else if (colsSelect.value === '5') grid.classList.add('cols-5');
+            });
+
+            chkCutLines?.addEventListener('change', () => {
+                if (!grid) return;
+                grid.classList.toggle('no-cut-lines', !chkCutLines.checked);
+            });
+        })();
+    </script>
+}

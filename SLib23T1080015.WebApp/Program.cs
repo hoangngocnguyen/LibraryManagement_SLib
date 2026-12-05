@@ -78,6 +78,7 @@ builder.Services.AddScoped<IPublisherRepository, PublisherRepository>();
 builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IBookCopyRepository, BookCopyRepository>();
+builder.Services.AddScoped<IAcquisitionBatchRepository, AcquisitionBatchRepository>();
 
 // BusinessLayer
 builder.Services.AddScoped<AuthorService>();
@@ -90,6 +91,7 @@ builder.Services.AddScoped<PublisherService>();
 builder.Services.AddScoped<EmployeeService>();
 builder.Services.AddScoped<BookService>();
 builder.Services.AddScoped<BookCopyService>();
+builder.Services.AddScoped<AcquisitionBatchService>();
 
 var app = builder.Build();
 

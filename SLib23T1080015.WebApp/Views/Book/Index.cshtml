@@ -15,11 +15,15 @@
     var selectedPublishers = publishers.Where(p => filter.PublisherIds.Contains(p.PublisherId)).ToList();
     var selectedLanguages = languages.Where(l => filter.LanguageIds.Contains(l.LanguageId)).ToList();
 
+    var effectiveStockStatus = !string.IsNullOrWhiteSpace(filter.StockStatus)
+        ? filter.StockStatus
+        : (filter.OnlyAvailable == true ? "available" : "");
+
     var activeFilterCount = selectedCategories.Count
         + selectedAuthors.Count
         + selectedPublishers.Count
         + selectedLanguages.Count
-        + (filter.OnlyAvailable == true ? 1 : 0);
+        + (!string.IsNullOrWhiteSpace(effectiveStockStatus) ? 1 : 0);
 
     var hasAnyFilter = !string.IsNullOrWhiteSpace(filter.SearchKeyword) || activeFilterCount > 0;
 
@@ -127,12 +131,20 @@
                 </span>
             }
 
-            @if (filter.OnlyAvailable == true)
+            @if (effectiveStockStatus == "available")
             {
                 <span class="badge rounded-pill bg-white text-dark border shadow-sm d-inline-flex align-items-center gap-1 py-1 px-2 fw-normal">
-                    <span>Chỉ sách còn bản sao</span>
+                    <span>Kho: <strong>Còn bản sao khả dụng</strong></span>
                     <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;"
-                            title="Bỏ lọc tình trạng bản sao" onclick="removeFilter('chkOnlyAvailable')"></button>
+                            title="Bỏ lọc tình trạng kho" onclick="removeFilter('selStockStatus')"></button>
+                </span>
+            }
+            else if (effectiveStockStatus == "out_of_stock")
+            {
+                <span class="badge rounded-pill bg-white text-dark border shadow-sm d-inline-flex align-items-center gap-1 py-1 px-2 fw-normal">
+                    <span>Kho: <strong>Hết bản sao khả dụng</strong></span>
+                    <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;"
+                            title="Bỏ lọc tình trạng kho" onclick="removeFilter('selStockStatus')"></button>
                 </span>
             }
 
@@ -196,18 +208,12 @@
                         </div>
 
                         <div class="col-12">
-                            <div class="form-check form-switch mt-1">
-                                <input class="form-check-input"
-                                       type="checkbox"
-                                       id="chkOnlyAvailable"
-                                       name="OnlyAvailable"
-                                       value="true"
-                                       role="switch"
-                                       checked="@(filter.OnlyAvailable == true)" />
-                                <label class="form-check-label user-select-none" for="chkOnlyAvailable">
-                                    Chỉ hiện sách còn bản sao trong kho
-                                </label>
-                            </div>
+                            <label for="selStockStatus" class="form-label fw-semibold small">Tình trạng bản sao trong kho</label>
+                            <select id="selStockStatus" name="StockStatus" class="form-select">
+                                <option value="" selected="@(string.IsNullOrWhiteSpace(effectiveStockStatus))">-- Tất cả tình trạng kho --</option>
+                                <option value="available" selected="@(effectiveStockStatus == "available")">Còn bản sao khả dụng</option>
+                                <option value="out_of_stock" selected="@(effectiveStockStatus == "out_of_stock")">Hết bản sao khả dụng (cần nhập thêm)</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -469,8 +475,8 @@ else
                 else Array.from(el.options).forEach(opt => { opt.selected = false; });
             });
 
-            const chkAvailable = document.getElementById('chkOnlyAvailable');
-            if (chkAvailable) chkAvailable.checked = false;
+            const selStockStatus = document.getElementById('selStockStatus');
+            if (selStockStatus) selStockStatus.value = '';
         }
 
         function goToPage(page) {
