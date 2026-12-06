@@ -23,7 +23,10 @@
         + selectedAuthors.Count
         + selectedPublishers.Count
         + selectedLanguages.Count
-        + (!string.IsNullOrWhiteSpace(effectiveStockStatus) ? 1 : 0);
+        + (!string.IsNullOrWhiteSpace(effectiveStockStatus) ? 1 : 0)
+        + (filter.IncludeInactive ? 1 : 0);
+
+    var currentSortBy = string.IsNullOrWhiteSpace(filter.SortBy) ? "newest" : filter.SortBy;
 
     var hasAnyFilter = !string.IsNullOrWhiteSpace(filter.SearchKeyword) || activeFilterCount > 0;
 
@@ -34,10 +37,10 @@
     <input type="hidden" name="PageSize" value="@filter.PageSize" />
     <input type="hidden" name="PageIndex" value="1" />
 
-    <!-- Thanh công cụ: Tìm kiếm + Nút bộ lọc + Nút bổ sung -->
+    <!-- Thanh công cụ: Tìm kiếm + Bộ lọc + Sắp xếp + Nút bổ sung -->
     <div class="row g-2 align-items-center">
-        <div class="col-12 col-md-8 col-lg-6">
-            <div class="d-flex gap-2">
+        <div class="col-12 col-lg-9">
+            <div class="d-flex flex-wrap flex-sm-nowrap gap-2">
                 <!-- Ô tìm kiếm với icon bên phải -->
                 <div class="input-group border rounded-3 bg-white flex-grow-1">
                     <input type="text"
@@ -47,6 +50,7 @@
                            class="form-control border-0 bg-transparent shadow-none"
                            placeholder="Tìm nhan đề, ISBN, tác giả..."
                            autocomplete="off" />
+                    <span id="searchSpinner" class="spinner-border spinner-border-sm text-primary align-self-center me-1 d-none" role="status" aria-hidden="true"></span>
                     <button type="submit"
                             class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3"
                             title="Tìm kiếm">
@@ -67,11 +71,27 @@
                         <span class="badge rounded-pill bg-primary ms-1">@activeFilterCount</span>
                     }
                 </button>
+
+                <!-- Dropdown Sắp xếp theo -->
+                <select id="selSortBy"
+                        name="SortBy"
+                        class="form-select text-nowrap"
+                        style="width: auto; min-width: 195px;"
+                        title="Sắp xếp danh sách"
+                        onchange="document.querySelector('#bookFilterForm input[name=PageIndex]').value='1'; this.form.submit();">
+                    <option value="newest" selected="@(currentSortBy == "newest")">Mới cập nhật / Mới thêm</option>
+                    <option value="title_asc" selected="@(currentSortBy == "title_asc")">Nhan đề (A → Z)</option>
+                    <option value="title_desc" selected="@(currentSortBy == "title_desc")">Nhan đề (Z → A)</option>
+                    <option value="available_desc" selected="@(currentSortBy == "available_desc")">Bản sao khả dụng (Nhiều nhất)</option>
+                    <option value="available_asc" selected="@(currentSortBy == "available_asc")">Bản sao khả dụng (Ít nhất)</option>
+                    <option value="year_desc" selected="@(currentSortBy == "year_desc")">Năm xuất bản (Mới nhất)</option>
+                    <option value="year_asc" selected="@(currentSortBy == "year_asc")">Năm xuất bản (Cũ nhất)</option>
+                </select>
             </div>
         </div>
 
         <!-- Nút bổ sung đầu sách nằm gọn ở góc phải -->
-        <div class="col-12 col-md-4 col-lg-6 text-md-end">
+        <div class="col-12 col-lg-3 text-lg-end">
             <a asp-action="Create" class="btn btn-primary text-nowrap">
                 <i class="bi bi-plus-lg me-1"></i>Bổ sung đầu sách
             </a>
@@ -148,6 +168,15 @@
                 </span>
             }
 
+            @if (filter.IncludeInactive)
+            {
+                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle shadow-sm d-inline-flex align-items-center gap-1 py-1 px-2 fw-normal">
+                    <span>Bao gồm <strong>đầu sách đã ẩn</strong></span>
+                    <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;"
+                            title="Bỏ hiển thị đầu sách đã ẩn" onclick="removeFilter('chkIncludeInactive')"></button>
+                </span>
+            }
+
             <a asp-action="Index" asp-route-PageSize="@filter.PageSize"
                class="btn btn-link btn-sm text-danger text-decoration-none p-0 ms-2 small">
                 <i class="bi bi-x-circle me-1"></i>Xóa tất cả
@@ -215,6 +244,21 @@
                                 <option value="out_of_stock" selected="@(effectiveStockStatus == "out_of_stock")">Hết bản sao khả dụng (cần nhập thêm)</option>
                             </select>
                         </div>
+
+                        <div class="col-12">
+                            <div class="form-check form-switch mt-1">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       id="chkIncludeInactive"
+                                       name="IncludeInactive"
+                                       value="true"
+                                       role="switch"
+                                       checked="@filter.IncludeInactive" />
+                                <label class="form-check-label user-select-none" for="chkIncludeInactive">
+                                    Bao gồm cả đầu sách đã ẩn
+                                </label>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer justify-content-between">
@@ -233,221 +277,150 @@
     </div>
 </form>
 
-@if (Model.Count == 0)
-{
-    <div class="alert alert-info d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-0" role="alert">
-        <div class="d-flex align-items-center">
-            <i class="bi bi-info-circle-fill me-2 fs-5 flex-shrink-0"></i>
-            <span>Không tìm thấy đầu sách phù hợp với điều kiện hiện tại.</span>
-        </div>
-        @if (hasAnyFilter)
-        {
-            <a asp-action="Index" asp-route-PageSize="@filter.PageSize" class="btn btn-sm btn-outline-primary text-nowrap">
-                Xóa bộ lọc
-            </a>
-        }
-    </div>
-}
-else
-{
-    <div class="card shadow-sm border-0">
-        <table class="table table-bordered table-striped table-hover align-middle mb-0 book-responsive-table">
-            <thead class="table-light">
-                <tr>
-                    <th class="text-center col-cover">Bìa</th>
-                    <th>Nhan đề / ISBN</th>
-                    <th class="d-none d-lg-table-cell">Tác giả</th>
-                    <th class="d-none d-md-table-cell">Thể loại</th>
-                    <th class="d-none d-xl-table-cell">Nhà XB</th>
-                    <th class="text-center col-copies">Bản sao</th>
-                    <th class="text-center d-none d-sm-table-cell col-status">Trạng thái</th>
-                    <th class="text-center col-actions">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td class="text-center">
-                            @if (!string.IsNullOrEmpty(item.CoverImagePath))
-                            {
-                                <img src="@item.CoverImagePath"
-                                     alt="Bìa @item.Title"
-                                     class="book-cover-thumb rounded border"
-                                     loading="lazy"
-                                     />
-                            }
-                            else
-                            {
-                                <img src="@blankCover"
-                                     alt="Bìa @item.Title"
-                                     class="book-cover-thumb rounded border"
-                                     loading="lazy" />
-                            }
-                        </td>
-
-                        <td class="text-break">
-                            <a asp-action="Details" asp-route-id="@item.BookId" class="fw-semibold text-decoration-none d-block">
-                                @item.Title
-                            </a>
-                            <div class="small text-muted">
-                                <i class="bi bi-upc me-1"></i>@(item.ISBN ?? "Chưa có ISBN")
-                            </div>
-
-                            <!-- Thông tin bổ sung chỉ hiện khi cột tương ứng bị ẩn trên màn nhỏ -->
-                            <div class="small text-secondary mt-1 d-lg-none">
-                                <strong>Tác giả:</strong> @item.AuthorsSummary
-                            </div>
-                            <div class="small text-secondary d-md-none">
-                                <strong>Thể loại:</strong> @item.CategoriesSummary
-                            </div>
-                            <div class="small text-secondary d-xl-none">
-                                <strong>NXB:</strong> @item.PublisherName
-                            </div>
-                            <div class="mt-1 d-sm-none">
-                                @if (item.IsActive)
-                                {
-                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
-                                        Đang hiển thị
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">
-                                        Đã ẩn
-                                    </span>
-                                }
-                            </div>
-                        </td>
-
-                        <td class="d-none d-lg-table-cell text-break">@item.AuthorsSummary</td>
-                        <td class="d-none d-md-table-cell text-break">@item.CategoriesSummary</td>
-                        <td class="d-none d-xl-table-cell text-break">@item.PublisherName</td>
-
-                        <td class="text-center">
-                            <span class="fw-semibold @(item.AvailableCopies > 0 ? "text-success" : "text-danger")">
-                                @item.AvailableCopies
-                            </span>
-                            <span class="text-muted">/ @item.TotalCopies</span>
-                        </td>
-
-                        <td class="text-center d-none d-sm-table-cell">
-                            @if (item.IsActive)
-                            {
-                                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
-                                    Đang hiển thị
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">
-                                    Đã ẩn
-                                </span>
-                            }
-                        </td>
-
-                        <td class="text-center">
-                            <div class="d-inline-flex flex-column flex-sm-row gap-1">
-                                <a asp-action="Details"
-                                   asp-route-id="@item.BookId"
-                                   class="btn btn-sm btn-outline-secondary"
-                                   title="Chi tiết"
-                                   aria-label="Chi tiết @item.Title">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                @if (item.IsActive)
-                                {
-                                    <form asp-action="Delete"
-                                          asp-route-id="@item.BookId"
-                                          method="post"
-                                          class="d-inline"
-                                          onsubmit="return confirm('Ẩn đầu sách này?');">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit"
-                                                class="btn btn-sm btn-outline-danger"
-                                                title="Ẩn đầu sách"
-                                                aria-label="Ẩn @item.Title">
-                                            <i class="bi bi-eye-slash"></i>
-                                        </button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <form asp-action="Restore"
-                                          asp-route-id="@item.BookId"
-                                          method="post"
-                                          class="d-inline"
-                                          onsubmit="return confirm('Bỏ ẩn đầu sách này?');">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
-                                        <button type="submit"
-                                                class="btn btn-sm btn-outline-success"
-                                                title="Bỏ ẩn đầu sách"
-                                                aria-label="Bỏ ẩn @item.Title">
-                                            <i class="bi bi-arrow-counterclockwise"></i>
-                                        </button>
-                                    </form>
-                                }
-                                <a asp-action="Edit"
-                                   asp-route-id="@item.BookId"
-                                   class="btn btn-sm btn-outline-primary"
-                                   title="Sửa"
-                                   aria-label="Sửa @item.Title">
-                                    <i class="bi bi-pencil-square"></i>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-
-        <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-2">
-            <div class="text-muted small">
-                Hiển thị <strong>@Model.Count</strong> / <strong>@pagination.TotalCount</strong> đầu sách
-                (Trang @pagination.PageIndex / @pagination.TotalPages)
-            </div>
-
-            <div class="d-flex align-items-center gap-3 flex-wrap justify-content-end ms-auto">
-                <div class="d-flex align-items-center gap-2 mb-0">
-                    <label for="bookPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
-                    <select id="bookPageSize" class="form-select form-select-sm" onchange="changePageSize(this.value)" style="width:auto">
-                        <option value="10" selected="@(pagination.PageSize == 10)">10 dòng</option>
-                        <option value="20" selected="@(pagination.PageSize == 20)">20 dòng</option>
-                        <option value="50" selected="@(pagination.PageSize == 50)">50 dòng</option>
-                    </select>
-                </div>
-
-                @if (pagination.TotalPages > 1)
-                {
-                    <nav aria-label="Phân trang danh sách đầu sách">
-                        <ul class="pagination pagination-sm flex-wrap justify-content-center mb-0">
-                            <li class="page-item @(!pagination.HasPrevious ? "disabled" : "")">
-                                <button type="button" class="page-link" onclick="goToPage(@(pagination.PageIndex - 1))" disabled="@(!pagination.HasPrevious)">
-                                    <i class="bi bi-chevron-left"></i>
-                                </button>
-                            </li>
-                            @for (var p = 1; p <= pagination.TotalPages; p++)
-                            {
-                                <li class="page-item @(p == pagination.PageIndex ? "active" : "")">
-                                    <button type="button" class="page-link" onclick="goToPage(@p)">@p</button>
-                                </li>
-                            }
-                            <li class="page-item @(!pagination.HasNext ? "disabled" : "")">
-                                <button type="button" class="page-link" onclick="goToPage(@(pagination.PageIndex + 1))" disabled="@(!pagination.HasNext)">
-                                    <i class="bi bi-chevron-right"></i>
-                                </button>
-                            </li>
-                        </ul>
-                    </nav>
-                }
-            </div>
-        </div>
-    </div>
-}
+<div id="bookListContainer">
+    <partial name="_BookListTable" model="Model" />
+</div>
 
 @section Scripts {
     <script>
+        const filterForm = document.getElementById('bookFilterForm');
+        const listContainer = document.getElementById('bookListContainer');
+        const searchInput = document.getElementById('txtSearchKeyword');
+        const searchSpinner = document.getElementById('searchSpinner');
+        let searchAbortController = null;
+        let debounceTimer = null;
+
+        async function fetchBookList() {
+            if (!filterForm || !listContainer) return;
+
+            if (searchAbortController) {
+                searchAbortController.abort();
+            }
+            searchAbortController = new AbortController();
+
+            const formData = new FormData(filterForm);
+            const params = new URLSearchParams();
+            for (const [k, v] of formData.entries()) {
+                if (v !== '') params.append(k, v);
+            }
+
+            const baseUrl = filterForm.getAttribute('action') || window.location.pathname;
+            const queryStr = params.toString();
+            const targetUrl = queryStr ? `${baseUrl}?${queryStr}` : baseUrl;
+
+            searchSpinner?.classList.remove('d-none');
+            listContainer.classList.add('opacity-50');
+
+            try {
+                const response = await fetch(targetUrl, {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: searchAbortController.signal
+                });
+                if (!response.ok) throw new Error('Lỗi tải dữ liệu');
+
+                const html = await response.text();
+                listContainer.innerHTML = html;
+                highlightSearchResults(searchInput?.value || '');
+                window.history.replaceState({}, '', targetUrl);
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                filterForm.submit();
+            } finally {
+                searchSpinner?.classList.add('d-none');
+                listContainer.classList.remove('opacity-50');
+            }
+        }
+
+        function highlightTextNode(el, rawText, keyword) {
+            el.replaceChildren();
+            if (!keyword) {
+                el.textContent = rawText;
+                return;
+            }
+
+            const rawLower = rawText.toLowerCase();
+            const kwLower = keyword.toLowerCase();
+            let cursor = 0;
+            let idx = rawLower.indexOf(kwLower, cursor);
+
+            // Fallback tìm không dấu tiếng Việt nếu tìm chính xác không khớp
+            if (idx === -1 && window.SLibSelect?.normalizeVietnamese) {
+                const normQuery = window.SLibSelect.normalizeVietnamese(keyword);
+                if (normQuery) {
+                    let normText = '';
+                    const indexMap = [];
+                    for (let i = 0; i < rawText.length; i++) {
+                        const normChar = window.SLibSelect.normalizeVietnamese(rawText[i]);
+                        for (let j = 0; j < normChar.length; j++) {
+                            normText += normChar[j];
+                            indexMap.push(i);
+                        }
+                    }
+                    let nIdx = normText.indexOf(normQuery);
+                    while (nIdx !== -1) {
+                        const origStart = indexMap[nIdx];
+                        const origEnd = indexMap[nIdx + normQuery.length - 1] + 1;
+                        if (origStart > cursor) {
+                            el.appendChild(document.createTextNode(rawText.slice(cursor, origStart)));
+                        }
+                        const mark = document.createElement('mark');
+                        mark.className = 'bg-warning text-dark px-0 rounded-1';
+                        mark.textContent = rawText.slice(origStart, origEnd);
+                        el.appendChild(mark);
+                        cursor = origEnd;
+                        nIdx = normText.indexOf(normQuery, nIdx + normQuery.length);
+                    }
+                    if (cursor < rawText.length) {
+                        el.appendChild(document.createTextNode(rawText.slice(cursor)));
+                    }
+                    return;
+                }
+            }
+
+            while (idx !== -1) {
+                if (idx > cursor) {
+                    el.appendChild(document.createTextNode(rawText.slice(cursor, idx)));
+                }
+                const mark = document.createElement('mark');
+                mark.className = 'bg-warning text-dark px-0 rounded-1';
+                mark.textContent = rawText.slice(idx, idx + kwLower.length);
+                el.appendChild(mark);
+
+                cursor = idx + kwLower.length;
+                idx = rawLower.indexOf(kwLower, cursor);
+            }
+
+            if (cursor < rawText.length) {
+                el.appendChild(document.createTextNode(rawText.slice(cursor)));
+            }
+        }
+
+        function highlightSearchResults(rawKeyword) {
+            const keyword = (rawKeyword || '').trim();
+            if (!keyword) return;
+            listContainer?.querySelectorAll('[data-highlight-target]').forEach(el => {
+                const text = (el.textContent || '').trim();
+                if (text) highlightTextNode(el, text, keyword);
+            });
+        }
+
+        // Highlight ngay khi trang vừa load nếu đã có SearchKeyword trên URL
+        document.addEventListener('DOMContentLoaded', () => {
+            highlightSearchResults(searchInput?.value || '');
+        });
+
+        // Tìm kiếm tức thời khi gõ (debounce 280ms)
+        searchInput?.addEventListener('input', () => {
+            const pageInput = filterForm?.querySelector('input[name="PageIndex"]');
+            if (pageInput) pageInput.value = '1';
+
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                fetchBookList();
+            }, 280);
+        });
+
         function removeFilter(elementId, valueToRemove) {
             const el = document.getElementById(elementId);
             if (el) {
@@ -463,7 +436,9 @@ else
                     el.value = '';
                 }
             }
-            document.getElementById('bookFilterForm').submit();
+            const pageInput = filterForm?.querySelector('input[name="PageIndex"]');
+            if (pageInput) pageInput.value = '1';
+            filterForm.submit();
         }
 
         function resetModalFilters() {
@@ -477,24 +452,25 @@ else
 
             const selStockStatus = document.getElementById('selStockStatus');
             if (selStockStatus) selStockStatus.value = '';
+
+            const chkIncludeInactive = document.getElementById('chkIncludeInactive');
+            if (chkIncludeInactive) chkIncludeInactive.checked = false;
         }
 
         function goToPage(page) {
-            const form = document.getElementById('bookFilterForm');
-            const pageInput = form?.querySelector('input[name="PageIndex"]');
-            if (!form || !pageInput) return;
+            const pageInput = filterForm?.querySelector('input[name="PageIndex"]');
+            if (!filterForm || !pageInput) return;
             pageInput.value = page;
-            form.submit();
+            fetchBookList();
         }
 
         function changePageSize(size) {
-            const form = document.getElementById('bookFilterForm');
-            const sizeInput = form?.querySelector('input[name="PageSize"]');
-            const pageInput = form?.querySelector('input[name="PageIndex"]');
-            if (!form || !sizeInput || !pageInput) return;
+            const sizeInput = filterForm?.querySelector('input[name="PageSize"]');
+            const pageInput = filterForm?.querySelector('input[name="PageIndex"]');
+            if (!filterForm || !sizeInput || !pageInput) return;
             sizeInput.value = size;
             pageInput.value = '1';
-            form.submit();
+            fetchBookList();
         }
     </script>
 }

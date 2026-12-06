@@ -98,6 +98,8 @@ window.SLibSelect = (() => {
             ? { remove_button: { title: 'Bỏ chọn' } }
             : { clear_button: { title: 'Xóa lựa chọn' } };
 
+        let instance = null;
+
         const options = {
             plugins,
             placeholder,
@@ -105,6 +107,11 @@ window.SLibSelect = (() => {
             maxOptions: null,
             closeAfterSelect: !isMultiple,
             hidePlaceholder: true,
+            onItemAdd() {
+                // Reset chuỗi tìm kiếm ngay sau khi chọn tag ở multi-select
+                this.setTextboxValue('');
+                this.refreshOptions(false);
+            },
             score: (search) => {
                 const normalizedQuery = normalizeVietnamese(search);
                 return (item) => {
@@ -118,7 +125,20 @@ window.SLibSelect = (() => {
             render: {
                 no_results: (data, escape) => {
                     const inputVal = (data.input || '').trim();
-                    if (quickCreateUrl && inputVal.length > 0) {
+                    const normInput = normalizeVietnamese(inputVal);
+
+                    // Kiểm tra xem tên vừa gõ có trùng với option đã tồn tại (kể cả option đã được chọn) không
+                    const existingOption = instance && normInput
+                        ? Object.values(instance.options).find(opt => opt.value !== '' && normalizeVietnamese(opt.text) === normInput)
+                        : null;
+
+                    if (existingOption && instance.items.includes(String(existingOption.value))) {
+                        return `<div class="no-results text-muted">
+                            "<strong>${escape(existingOption.text)}</strong>" đã được chọn ở trên.
+                        </div>`;
+                    }
+
+                    if (quickCreateUrl && inputVal.length > 0 && !existingOption) {
                         return `<div class="no-results">
                             <div class="mb-2">Không tìm thấy "<strong>${escape(inputVal)}</strong>"</div>
                             <button type="button" class="btn btn-sm btn-outline-primary w-100" data-ts-quick-create="${escape(inputVal)}">
@@ -132,7 +152,7 @@ window.SLibSelect = (() => {
             }
         };
 
-        const instance = new TomSelect(el, options);
+        instance = new TomSelect(el, options);
         // Loại bỏ class Bootstrap form-select/form-control trên wrapper để tránh lồng 2 khung viền & 2 mũi tên
         instance.wrapper.classList.remove('form-select', 'form-control');
 

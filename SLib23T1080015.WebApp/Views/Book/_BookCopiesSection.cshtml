@@ -7,10 +7,10 @@
 
 <div class="card shadow-sm">
     <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-baseline gap-2">
             <h3 class="card-title h6 mb-0 fw-bold">Danh sách bản sao vật lý</h3>
-            <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill" id="copyCountInfo">
-                @totalCopies / @totalCopies bản sao
+            <span class="text-muted small" id="copyCountInfo">
+                (@totalCopies/@totalCopies bản sao)
             </span>
         </div>
         @if (Model.IsActive)
@@ -26,11 +26,20 @@
     <!-- Thanh bộ lọc 1 hàng ngang chuẩn 12 cột -->
     <div class="card-body bg-light-subtle border-bottom py-2.5">
         <div class="row g-2 align-items-center">
-            <div class="col-12 col-md-3">
+            <div class="col-12 col-md-3 col-lg-2">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" id="filterCopyBarcode" class="form-control" placeholder="Tìm nhanh Barcode..." autocomplete="off" />
+                    <input type="text" id="filterCopyBarcode" class="form-control" placeholder="Tìm Barcode..." autocomplete="off" />
                 </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <select id="filterCopyCondition" class="form-select form-select-sm">
+                    <option value="">-- Tình trạng --</option>
+                    <option value="New">Mới</option>
+                    <option value="Good">Tốt</option>
+                    <option value="Fair">Trung bình</option>
+                    <option value="Damaged">Hỏng</option>
+                </select>
             </div>
             <div class="col-6 col-md-2">
                 <select id="filterCopyStatus" class="form-select form-select-sm">
@@ -42,7 +51,7 @@
                     <option value="Withdrawn">Thanh lý</option>
                 </select>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2 col-lg-3">
                 <select id="filterCopyLocation" class="form-select form-select-sm">
                     <option value="">-- Tất cả vị trí --</option>
                     <option value="0">Chưa xác định</option>
@@ -52,7 +61,7 @@
                     }
                 </select>
             </div>
-            <div class="col-12 col-md-4">
+            <div class="col-6 col-md-3">
                 <div class="input-group input-group-sm">
                     <select id="filterCopyBatch" class="form-select">
                         <option value="">-- Tất cả đợt nhập --</option>
@@ -78,25 +87,24 @@
 
     <!-- Thanh công cụ nổi (Bulk Action Bar) -->
     <div id="bulkActionBar" class="d-none bg-info-subtle border-bottom px-3 py-2 flex-wrap align-items-center justify-content-between gap-2">
-        <div class="small fw-semibold">
-            <i class="bi bi-check2-square text-primary me-1"></i>
-            Đã chọn <span id="selectedCopyCount">0</span> bản sao
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-sm btn-outline-dark bg-white" data-bs-toggle="modal" data-bs-target="#bulkMoveModal">
-                <i class="bi bi-geo-alt me-1"></i>Chuyển vị trí
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-dark bg-white" data-bs-toggle="modal" data-bs-target="#bulkStateModal">
-                <i class="bi bi-sliders me-1"></i>Đổi tình trạng / Thanh lý
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-primary bg-white" id="btnBulkPrint">
-                <i class="bi bi-printer me-1"></i>In tem
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-danger bg-white" id="btnBulkDelete">
-                <i class="bi bi-trash me-1"></i>Xóa
-            </button>
-        </div>
+    <div class="small fw-semibold">
+        Đã chọn <span id="selectedCopyCount">0</span> bản sao
     </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm btn-outline-dark" data-bs-toggle="modal" data-bs-target="#bulkMoveModal">
+            <i class="bi bi-geo-alt me-1"></i>Chuyển vị trí
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-dark" data-bs-toggle="modal" data-bs-target="#bulkStateModal">
+            <i class="bi bi-sliders me-1"></i>Đổi tình trạng / Thanh lý
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="btnBulkPrint">
+            <i class="bi bi-printer me-1"></i>In tem
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="btnBulkDelete">
+            <i class="bi bi-trash me-1"></i>Xóa
+        </button>
+    </div>
+</div>
 
     <div id="bulkCopyMessage" class="alert d-none m-3 mb-0" role="alert"></div>
 
@@ -123,12 +131,24 @@
                             <th class="text-center" style="width: 40px;">
                                 <input type="checkbox" class="form-check-input" id="chkSelectAllCopies" title="Chọn tất cả" />
                             </th>
-                            <th>Barcode</th>
-                            <th>Đợt nhập</th>
-                            <th>Vị trí lưu trữ</th>
-                            <th class="text-end">Đơn giá</th>
-                            <th class="text-center">Tình trạng</th>
-                            <th class="text-center">Trạng thái</th>
+                            <th role="button" class="user-select-none text-nowrap" data-sort-key="barcode" data-sort-dir="desc" title="Sắp xếp theo Barcode">
+                                Barcode <i class="bi bi-sort-down text-primary ms-1" data-sort-icon></i>
+                            </th>
+                            <th role="button" class="user-select-none text-nowrap" data-sort-key="date" data-sort-dir="" title="Sắp xếp theo Đợt nhập / Ngày nhập">
+                                Đợt nhập <i class="bi bi-arrow-down-up text-muted opacity-50 ms-1" data-sort-icon></i>
+                            </th>
+                            <th role="button" class="user-select-none text-nowrap" data-sort-key="location" data-sort-dir="" title="Sắp xếp theo Vị trí">
+                                Vị trí lưu trữ <i class="bi bi-arrow-down-up text-muted opacity-50 ms-1" data-sort-icon></i>
+                            </th>
+                            <th role="button" class="text-end user-select-none text-nowrap" data-sort-key="price" data-sort-dir="" title="Sắp xếp theo Đơn giá">
+                                Đơn giá <i class="bi bi-arrow-down-up text-muted opacity-50 ms-1" data-sort-icon></i>
+                            </th>
+                            <th role="button" class="text-center user-select-none text-nowrap" data-sort-key="condition" data-sort-dir="" title="Sắp xếp theo Tình trạng vật lý">
+                                Tình trạng <i class="bi bi-arrow-down-up text-muted opacity-50 ms-1" data-sort-icon></i>
+                            </th>
+                            <th role="button" class="text-center user-select-none text-nowrap" data-sort-key="status" data-sort-dir="" title="Sắp xếp ưu tiên theo Trạng thái lưu thông">
+                                Trạng thái <i class="bi bi-arrow-down-up text-muted opacity-50 ms-1" data-sort-icon></i>
+                            </th>
                             <th class="text-center" style="width: 150px;">Thao tác</th>
                         </tr>
                     </thead>
@@ -154,12 +174,37 @@
                                 _ => (copy.CopyStatus, "bg-light text-dark")
                             };
 
+                            var statusPriority = copy.CopyStatus switch
+                            {
+                                "OnLoan" => 1,
+                                "Reserved" => 2,
+                                "Lost" => 3,
+                                "Available" => 4,
+                                "Withdrawn" => 5,
+                                _ => 6
+                            };
+
+                            var conditionPriority = copy.CopyCondition switch
+                            {
+                                "Damaged" => 1,
+                                "Fair" => 2,
+                                "Good" => 3,
+                                "New" => 4,
+                                _ => 5
+                            };
+
                             <tr data-copy-row
                                 data-id="@copy.BookCopyId"
                                 data-barcode="@copy.Barcode.ToLowerInvariant()"
                                 data-barcode-raw="@copy.Barcode"
+                                data-condition="@copy.CopyCondition"
+                                data-condition-priority="@conditionPriority"
                                 data-status="@copy.CopyStatus"
+                                data-status-priority="@statusPriority"
                                 data-location="@(copy.LocationId?.ToString() ?? "0")"
+                                data-location-name="@((copy.LocationName ?? "~").ToLowerInvariant())"
+                                data-date="@(copy.AcquisitionDate?.ToString("yyyy-MM-dd") ?? "")"
+                                data-price="@(copy.AcquisitionPrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "")"
                                 data-batch="@(copy.BatchId?.ToString() ?? "0")">
                                 <td class="text-center">
                                     <input type="checkbox" class="form-check-input chk-copy-item" value="@copy.BookCopyId" />
@@ -249,7 +294,7 @@
                                             <i class="bi bi-clock-history"></i>
                                         </a>
                                     </div>
-                                    <form asp-action="DeleteCopy" method="post" class="d-inline ms-1" onsubmit="return confirm('Xóa mềm bản sao @copy.Barcode?');">
+                                    <form asp-action="DeleteCopy" method="post" class="d-inline ms-1" onsubmit="return confirm('Bạn có chắc muốn xóa bản sao @copy.Barcode?');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="bookId" value="@Model.BookId" />
                                         <input type="hidden" name="id" value="@copy.BookCopyId" />

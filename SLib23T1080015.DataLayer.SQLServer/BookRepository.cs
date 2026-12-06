@@ -60,6 +60,11 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
         var conditions = new List<string>();
         var parameters = new DynamicParameters();
 
+        if (!filter.IncludeInactive)
+        {
+            conditions.Add("b.IsActive = 1");
+        }
+
         if (keyword is not null)
         {
             conditions.Add(@"(b.Title LIKE @Like OR b.ISBN LIKE @Like OR EXISTS (
@@ -131,6 +136,17 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
         parameters.Add("Offset", (page - 1) * size);
         parameters.Add("Size", size);
 
+        var orderBy = (filter.SortBy ?? "newest").Trim().ToLowerInvariant() switch
+        {
+            "title_asc"      => "b.Title ASC, b.BookId DESC",
+            "title_desc"     => "b.Title DESC, b.BookId DESC",
+            "available_desc" => "AvailableCopies DESC, b.Title ASC",
+            "available_asc"  => "AvailableCopies ASC, b.Title ASC",
+            "year_desc"      => "COALESCE(b.PublicationYear, 0) DESC, b.BookId DESC",
+            "year_asc"       => "CASE WHEN b.PublicationYear IS NULL THEN 1 ELSE 0 END ASC, b.PublicationYear ASC, b.BookId DESC",
+            _                => "COALESCE(b.UpdatedAt, b.CreatedAt) DESC, b.BookId DESC"
+        };
+
         using var connection = _dbHelper.GetConnection();
 
         var total = await connection.ExecuteScalarAsync<int>(
@@ -139,7 +155,7 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
         );
 
         var items = await connection.QueryAsync<BookListDto>(
-            ListSelect + where + " ORDER BY b.Title OFFSET @Offset ROWS FETCH NEXT @Size ROWS ONLY",
+            ListSelect + where + $" ORDER BY {orderBy} OFFSET @Offset ROWS FETCH NEXT @Size ROWS ONLY",
             parameters
         );
 
@@ -227,7 +243,7 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
             LEFT JOIN dbo.Locations loc ON loc.LocationId = cp.LocationId
             LEFT JOIN dbo.AcquisitionBatches ab ON ab.BatchId = cp.BatchId 
             WHERE cp.BookId = @bookId AND cp.IsActive = 1
-            ORDER BY cp.BookCopyId DESC";
+            ORDER BY cp.Barcode DESC, cp.BookCopyId DESC";
 
         detail.Copies = (await connection.QueryAsync<BookCopyItemDto>(copiesSql, new { bookId })).ToList();
 
