@@ -96,70 +96,16 @@
                         <span asp-validation-for="Description" class="text-danger"></span>
                     </div>
                 </div>
-
-                <div class="col-lg-4">
-                    <div class="mb-3">
-                        <label asp-for="CoverImageFile" class="form-label">Ảnh bìa (JPG, PNG, WebP; tối đa 5 MB)</label>
-                        <input asp-for="CoverImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
-                        <span asp-validation-for="CoverImageFile" class="text-danger"></span>
-                    </div>
-
-                    <!-- Khung xem trước ảnh bìa -->
-                    <div id="coverPreviewWrapper" class="mb-3 text-center @(hasExistingCover ? "" : "d-none")">
-                        <img id="coverPreviewImg"
-                             src="@(hasExistingCover ? Model.CoverImagePath : "#")"
-                             data-original-src="@(hasExistingCover ? Model.CoverImagePath : "")"
-                             class="img-thumbnail rounded border"
-                             style="max-height: 280px; object-fit: contain;"
-                             alt="Xem trước ảnh bìa" />
-                        <div id="coverPreviewCaption" class="form-text mt-1">
-                            @(hasExistingCover ? "Ảnh bìa hiện tại" : "")
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="SelectedAuthorIds" class="form-label fw-bold">Tác giả <span class="text-danger">*</span></label>
-                        <select asp-for="SelectedAuthorIds"
-                                multiple
-                                class="form-select js-searchable-select"
-                                data-placeholder="Tìm và chọn tác giả..."
-                                data-quick-create-url="@Url.Action("QuickCreate", "Author")"
-                                data-quick-create-label="Thêm tác giả mới">
-                            @foreach (Author x in ViewBag.Authors)
-                            {
-                                <option value="@x.AuthorId" selected="@(Model.SelectedAuthorIds?.Contains(x.AuthorId) == true)">@x.AuthorName</option>
-                            }
-                        </select>
-                        <div class="form-text">Có thể chọn nhiều tác giả. Nếu chưa có trong danh sách, gõ tên để thêm nhanh.</div>
-                        <span asp-validation-for="SelectedAuthorIds" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="SelectedCategoryIds" class="form-label fw-bold">Thể loại <span class="text-danger">*</span></label>
-                        <select asp-for="SelectedCategoryIds"
-                                multiple
-                                class="form-select js-searchable-select"
-                                data-placeholder="Tìm và chọn thể loại...">
-                            @foreach (Category x in ViewBag.Categories)
-                            {
-                                <option value="@x.CategoryId" selected="@(Model.SelectedCategoryIds?.Contains(x.CategoryId) == true)">@x.CategoryName</option>
-                            }
-                        </select>
-                        <div class="form-text">Có thể chọn nhiều thể loại theo danh mục quy định.</div>
-                        <span asp-validation-for="SelectedCategoryIds" class="text-danger"></span>
-                    </div>
-                </div>
             </div>
-        </div>
 
-        <div class="card-footer text-end">
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-save me-1"></i>Lưu thay đổi
-            </button>
-            <a asp-action="Index" class="btn btn-secondary ms-1">
-                <i class="bi bi-arrow-left me-1"></i>Quay lại
-            </a>
-        </div>
+            <div class="card-footer text-end">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>Lưu thay đổi
+                </button>
+                <a asp-action="Index" class="btn btn-secondary ms-1">
+                    <i class="bi bi-arrow-left me-1"></i>Quay lại
+                </a>
+            </div>
     </form>
 </div>
 
