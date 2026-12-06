@@ -17,6 +17,22 @@
     <span class="text-muted small">Mã đầu sách: <strong>#@Model.BookId</strong></span>
 </div>
 
+@if (!Model.IsActive)
+{
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" role="alert">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-triangle-fill fs-5 flex-shrink-0"></i>
+            <span>Đầu sách này hiện <strong>đang bị ẩn</strong> khỏi danh sách chính và không thể nhập thêm bản sao mới.</span>
+        </div>
+        <form asp-action="Restore" asp-route-id="@Model.BookId" method="post" class="d-inline" onsubmit="return confirm('Bỏ ẩn đầu sách này?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-warning fw-semibold text-nowrap">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Khôi phục / Bỏ ẩn
+            </button>
+        </form>
+    </div>
+}
+
 @if (!string.IsNullOrWhiteSpace(newCopyIds))
 {
     <div class="alert alert-light border border-success-subtle d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 shadow-sm">
@@ -103,18 +119,6 @@
 
                     <dt class="col-sm-4 text-muted">Năm / Lần XB / Số trang</dt>
                     <dd class="col-sm-8">@(Model.PublicationYear?.ToString() ?? "—") / @(Model.Edition ?? "—") / @(Model.PageCount?.ToString() ?? "—") trang</dd>
-
-                    <dt class="col-sm-4 text-muted">Trạng thái đầu sách</dt>
-                    <dd class="col-sm-8">
-                        @if (Model.IsActive)
-                        {
-                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">Đang hiển thị</span>
-                        }
-                        else
-                        {
-                            <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">Đã ẩn</span>
-                        }
-                    </dd>
                 </dl>
             </div>
 

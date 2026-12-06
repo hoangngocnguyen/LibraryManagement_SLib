@@ -38,7 +38,7 @@ public partial class BookController
         try
         {
             await copyService.DeleteAsync(bookId, id);
-            TempData["SuccessMessage"] = "Đã xóa mềm bản sao.";
+            TempData["SuccessMessage"] = "Đã xóa bản sao.";
         }
         catch (BusinessException ex)
         {
@@ -121,7 +121,7 @@ public partial class BookController
         try
         {
             var deleted = await copyService.BulkSoftDeleteAsync(data);
-            return Ok(new { message = $"Đã xóa mềm {deleted} bản sao." });
+            return Ok(new { message = $"Đã xóa {deleted} bản sao." });
         }
         catch (BusinessException ex)
         {

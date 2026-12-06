@@ -30,6 +30,7 @@
   const rows = Array.from(
     document.querySelectorAll("#copyTableBody [data-copy-row]"),
   );
+  const filterCondition = document.getElementById("filterCopyCondition");
   const filterStatus = document.getElementById("filterCopyStatus");
   const filterLocation = document.getElementById("filterCopyLocation");
   const filterBarcode = document.getElementById("filterCopyBarcode");
@@ -106,6 +107,7 @@
   const btnResetFilters = document.getElementById("btnResetCopyFilters");
 
   function applyFilters() {
+    const cond = filterCondition?.value || "";
     const st = filterStatus?.value || "";
     const loc = filterLocation?.value || "";
     const batch = filterBatch?.value || "";
@@ -113,11 +115,12 @@
     let visible = 0;
 
     rows.forEach((row) => {
+      const matchCond = !cond || row.dataset.condition === cond;
       const matchSt = !st || row.dataset.status === st;
       const matchLoc = !loc || row.dataset.location === loc;
       const matchBatch = !batch || row.dataset.batch === batch;
       const matchKw = !kw || (row.dataset.barcode || "").includes(kw);
-      const show = matchSt && matchLoc && matchBatch && matchKw;
+      const show = matchCond && matchSt && matchLoc && matchBatch && matchKw;
 
       row.classList.toggle("d-none", !show);
       const barcodeLink = row.querySelector("[data-barcode-link]");
@@ -145,6 +148,7 @@
   }
 
   btnResetFilters?.addEventListener("click", () => {
+    if (filterCondition) filterCondition.value = "";
     if (filterStatus) filterStatus.value = "";
     if (filterLocation) filterLocation.value = "";
     if (filterBarcode) filterBarcode.value = "";
@@ -153,12 +157,98 @@
     filterBarcode?.focus();
   });
 
+  filterCondition?.addEventListener("change", applyFilters);
   filterStatus?.addEventListener("change", applyFilters);
   filterLocation?.addEventListener("change", applyFilters);
   filterBarcode?.addEventListener("input", applyFilters);
   filterBatch?.addEventListener("change", () => {
     btnEditSelectedBatch?.classList.toggle("d-none", !filterBatch.value);
     applyFilters();
+  });
+
+  // Sắp xếp bảng bản sao khi bấm vào tiêu đề cột (Barcode, Đợt nhập, Vị trí, Trạng thái)
+  const tableBody = document.getElementById("copyTableBody");
+  const sortHeaders = Array.from(document.querySelectorAll("[data-sort-key]"));
+
+  function sortCopyRows(key, dir) {
+    if (!tableBody) return;
+    const multiplier = dir === "asc" ? 1 : -1;
+
+    rows.sort((a, b) => {
+      if (key === "barcode") {
+        return (a.dataset.barcode || "").localeCompare(b.dataset.barcode || "") * multiplier;
+      }
+      if (key === "date") {
+        const da = a.dataset.date || "";
+        const db = b.dataset.date || "";
+        if (da === db) return (b.dataset.barcode || "").localeCompare(a.dataset.barcode || "");
+        return da.localeCompare(db) * multiplier;
+      }
+      if (key === "location") {
+        const la = a.dataset.locationName || "~";
+        const lb = b.dataset.locationName || "~";
+        if (la === lb) return (b.dataset.barcode || "").localeCompare(a.dataset.barcode || "");
+        return la.localeCompare(lb, "vi") * multiplier;
+      }
+      if (key === "price") {
+        const rawA = a.dataset.price;
+        const rawB = b.dataset.price;
+        const hasA = rawA !== undefined && rawA !== "";
+        const hasB = rawB !== undefined && rawB !== "";
+        if (!hasA && !hasB) return (b.dataset.barcode || "").localeCompare(a.dataset.barcode || "");
+        if (!hasA) return 1;
+        if (!hasB) return -1;
+        const pa = Number(rawA);
+        const pb = Number(rawB);
+        if (pa === pb) return (b.dataset.barcode || "").localeCompare(a.dataset.barcode || "");
+        return (pa - pb) * multiplier;
+      }
+      if (key === "condition") {
+        const pa = Number(a.dataset.conditionPriority || 99);
+        const pb = Number(b.dataset.conditionPriority || 99);
+        if (pa === pb) return (b.dataset.barcode || "").localeCompare(a.dataset.barcode || "");
+        return (pa - pb) * multiplier;
+      }
+      if (key === "status") {
+        const pa = Number(a.dataset.statusPriority || 99);
+        const pb = Number(b.dataset.statusPriority || 99);
+        if (pa === pb) return (b.dataset.barcode || "").localeCompare(a.dataset.barcode || "");
+        return (pa - pb) * multiplier;
+      }
+      return 0;
+    });
+
+    tableBody.append(...rows);
+  }
+
+  sortHeaders.forEach((th) => {
+    th.addEventListener("click", () => {
+      const key = th.dataset.sortKey;
+      const currentDir = th.dataset.sortDir;
+      let nextDir;
+      if (!currentDir) {
+        nextDir = key === "date" || key === "price" ? "desc" : "asc";
+      } else {
+        nextDir = currentDir === "asc" ? "desc" : "asc";
+      }
+
+      sortHeaders.forEach((other) => {
+        other.dataset.sortDir = "";
+        const icon = other.querySelector("[data-sort-icon]");
+        if (icon) icon.className = "bi bi-arrow-down-up text-muted opacity-50 ms-1";
+      });
+
+      th.dataset.sortDir = nextDir;
+      const activeIcon = th.querySelector("[data-sort-icon]");
+      if (activeIcon) {
+        activeIcon.className =
+          nextDir === "asc"
+            ? "bi bi-sort-up text-primary ms-1"
+            : "bi bi-sort-down text-primary ms-1";
+      }
+
+      sortCopyRows(key, nextDir);
+    });
   });
 
   selectAll?.addEventListener("change", () => {
@@ -266,7 +356,7 @@
       if (ids.length === 0) return;
       if (
         !confirm(
-          `Xóa mềm ${ids.length} bản sao đã chọn? (Chỉ xóa được bản sao chưa từng có lịch sử mượn)`,
+          `Bạn có muốn xóa ${ids.length} bản sao đã chọn?`,
         )
       )
         return;

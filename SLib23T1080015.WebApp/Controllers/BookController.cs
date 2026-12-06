@@ -32,6 +32,13 @@ public partial class BookController(
             PageIndex = filter.PageIndex,
             PageSize = filter.PageSize
         };
+        ViewBag.Filter = filter;
+
+        if (string.Equals(Request.Headers.XRequestedWith, "XMLHttpRequest", StringComparison.OrdinalIgnoreCase))
+        {
+            return PartialView("_BookListTable", result.Items);
+        }
+
         ViewBag.Authors = await authors.ListAsync();
         ViewBag.Categories = await categories.ListAsync();
         ViewBag.Publishers = await publishers.ListAsync();

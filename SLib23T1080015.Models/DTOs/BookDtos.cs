@@ -81,6 +81,10 @@ public class BookSearchFilter
     public bool? OnlyAvailable { get; set; }
     /// <summary>Lọc tình trạng kho: null/rỗng = tất cả, "available" = còn bản sao khả dụng, "out_of_stock" = hết bản sao khả dụng</summary>
     public string? StockStatus { get; set; }
+    /// <summary>Bao gồm các đầu sách đã ẩn (IsActive = 0) để khôi phục</summary>
+    public bool IncludeInactive { get; set; }
+    /// <summary>Tiêu chí sắp xếp: newest (mặc định), title_asc, title_desc, available_desc, available_asc, year_desc, year_asc</summary>
+    public string? SortBy { get; set; } = "newest";
     public int PageIndex { get; set; } = 1;
     public int PageSize { get; set; } = 10;
 }
