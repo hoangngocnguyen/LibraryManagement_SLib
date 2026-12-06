@@ -34,36 +34,20 @@ public class BookCopyService(
         if (dto.LocationId.HasValue && (await locations.GetAsync(dto.LocationId.Value))?.IsActive != true)
             throw new BusinessException("Vị trí lưu trữ không hợp lệ.", nameof(dto.LocationId));
 
-        var year = DateTime.Now.Year;
-        var nextSeq = await copies.GetNextBarcodeSequenceAsync(year);
-        var barcodes = new List<string>(dto.Quantity);
-
-        while (barcodes.Count < dto.Quantity)
-        {
-            var candidate = $"{year}{nextSeq:D6}";
-            nextSeq++;
-            if (!await copies.IsBarcodeDuplicatedAsync(candidate, 0))
-                barcodes.Add(candidate);
-        }
-
         var acquisitionDate = dto.AcquisitionDate ?? DateTime.Today;
         var notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
         var supplierName = string.IsNullOrWhiteSpace(dto.SupplierName) ? null : dto.SupplierName.Trim();
 
         var batch = new AcquisitionBatch
         {
-            BookId = bookId,
             AcquisitionDate = acquisitionDate,
-            UnitPrice = dto.AcquisitionPrice,
-            Quantity = dto.Quantity,
             SupplierName = supplierName,
             Notes = notes
         };
 
-        var copyRows = barcodes.Select(barcode => new BookCopy
+        var copyRows = Enumerable.Range(0, dto.Quantity).Select(_ => new BookCopy
         {
             BookId = bookId,
-            Barcode = barcode,
             LocationId = dto.LocationId,
             AcquisitionDate = acquisitionDate,
             AcquisitionPrice = dto.AcquisitionPrice,
@@ -73,7 +57,10 @@ public class BookCopyService(
             IsActive = true
         });
 
-        return await batches.CreateWithCopiesAsync(batch, copyRows);
+        var rows = copyRows.ToList();
+        var item = new AcquisitionBatchItem { BookId = bookId, Quantity = rows.Count, UnitPrice = dto.AcquisitionPrice };
+        var result = await batches.CreateInvoiceAsync(batch, [(item, (IList<BookCopy>)rows)]);
+        return result.CopyIds;
     }
 
     /// <summary>
@@ -187,4 +174,7 @@ public class BookCopyService(
         var list = await copies.GetByIdsAsync(bookId, [id]);
         return list.FirstOrDefault() ?? throw new BusinessException("Không tìm thấy bản sao.");
     }
+
+    public Task<IList<BookCopyItemDto>> GetByBookIdAsync(int bookId)
+        => copies.GetByBookIdAsync(bookId);
 }

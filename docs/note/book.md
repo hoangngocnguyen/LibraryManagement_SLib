@@ -16,3 +16,7 @@ Dùng document.createTextNode + document.createElement('mark') thay vì innerHTM
 Thời điểm kích hoạt:
 
 Chạy tự động ở 2 thời điểm: ngay khi tải trang lần đầu (DOMContentLoaded, nếu URL đã có ?SearchKeyword=...) và ngay sau mỗi lần tìm kiếm tức thời / chuyển trang bằng AJAX (fetchBookList()).
+
+
+### vấn đề nhập sách theo lô khi sách mới chưa có trong danh mục
+Tuy nhiên, trong thực tế làm việc tại thư viện, nếu bắt thủ thư đang gõ dở phiếu nhập lô 20 cuốn sách mà gặp 3 cuốn mới lại phải thoát ra ngoài → mở trang Tạo đầu sách → nhập xong → quay lại trang Nhập lô tìm lại thì cực kỳ mất thời gian và gián đoạn thao tác.

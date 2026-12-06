@@ -1,13 +1,20 @@
 using SLib23T1080015.BusinessLayer.Common;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.DTOs;
+using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.BusinessLayer;
 
-public class AcquisitionBatchService(IAcquisitionBatchRepository batches)
+public class AcquisitionBatchService(
+    IAcquisitionBatchRepository batches,
+    IBookRepository books,
+    ILocationRepository locations)
 {
     public Task<IList<AcquisitionBatchDto>> GetByBookIdAsync(int bookId)
         => batches.GetByBookIdAsync(bookId);
+
+    public Task<IList<AcquisitionBatchDto>> GetByBatchIdAsync(int batchId)
+        => batches.GetByBatchIdAsync(batchId);
 
     public async Task<AcquisitionBatchDto> GetRequiredAsync(int batchId, int bookId)
     {
@@ -34,5 +41,52 @@ public class AcquisitionBatchService(IAcquisitionBatchRepository batches)
             throw new BusinessException("Không tìm thấy đợt nhập hoặc đợt nhập không thuộc đầu sách này.");
 
         return true;
+    }
+
+    public async Task<(int BatchId, string BatchCode, IList<int> CopyIds)> CreateAsync(CreateAcquisitionBatchDto dto)
+    {
+        if (dto is null) throw new BusinessException("Thiếu thông tin phiếu nhập.");
+        if (dto.AcquisitionDate.Date > DateTime.Today)
+            throw new BusinessException("Ngày nhập không được ở tương lai.", nameof(dto.AcquisitionDate));
+        var items = dto.Items ?? [];
+        if (items.Count == 0) throw new BusinessException("Phiếu nhập cần ít nhất một đầu sách.", nameof(dto.Items));
+        if (items.GroupBy(x => x.BookId).Any(g => g.Count() > 1))
+            throw new BusinessException("Mỗi đầu sách chỉ được xuất hiện một lần trên cùng phiếu nhập.", nameof(dto.Items));
+
+        var lines = new List<(AcquisitionBatchItem Item, IList<BookCopy> Copies)>();
+
+        foreach (var item in items)
+        {
+            if (item.BookId <= 0 || await books.GetByIdAsync(item.BookId) is not { IsActive: true })
+                throw new BusinessException("Một đầu sách đã chọn không còn hoạt động.", nameof(item.BookId));
+            if (item.Quantity is < 1 or > 500)
+                throw new BusinessException("Số lượng mỗi đầu sách phải từ 1 đến 500.", nameof(item.Quantity));
+            if (item.UnitPrice < 0)
+                throw new BusinessException("Đơn giá không được âm.", nameof(item.UnitPrice));
+            if (item.LocationId.HasValue && (await locations.GetAsync(item.LocationId.Value))?.IsActive != true)
+                throw new BusinessException("Vị trí lưu trữ không hợp lệ.", nameof(item.LocationId));
+            if (item.CopyCondition is not ("New" or "Good" or "Fair" or "Damaged"))
+                throw new BusinessException("Tình trạng bản sao không hợp lệ.", nameof(item.CopyCondition));
+
+            var rows = new List<BookCopy>(item.Quantity);
+            for (var i = 0; i < item.Quantity; i++)
+            {
+                rows.Add(new BookCopy
+                {
+                    BookId = item.BookId, LocationId = item.LocationId,
+                    AcquisitionDate = dto.AcquisitionDate.Date, AcquisitionPrice = item.UnitPrice,
+                    CopyCondition = item.CopyCondition, CopyStatus = "Available", IsActive = true,
+                    Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim()
+                });
+            }
+            lines.Add((new AcquisitionBatchItem { BookId = item.BookId, Quantity = item.Quantity, UnitPrice = item.UnitPrice }, rows));
+        }
+
+        return await batches.CreateInvoiceAsync(new AcquisitionBatch
+        {
+            AcquisitionDate = dto.AcquisitionDate.Date,
+            SupplierName = string.IsNullOrWhiteSpace(dto.SupplierName) ? null : dto.SupplierName.Trim(),
+            Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim()
+        }, lines);
     }
 }

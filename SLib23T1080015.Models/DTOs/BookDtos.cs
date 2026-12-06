@@ -104,6 +104,43 @@ public class AddBookCopiesDto
     public string? Notes { get; set; }
 }
 
+public class AcquisitionBatchItemInputDto
+{
+    public int BookId { get; set; }
+    [Range(1, 500, ErrorMessage = "Số lượng mỗi đầu sách phải từ 1 đến 500.")]
+    public int Quantity { get; set; } = 1;
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ErrorMessage = "Đơn giá không được âm.")]
+    public decimal? UnitPrice { get; set; }
+    public int? LocationId { get; set; }
+    public string CopyCondition { get; set; } = "Good";
+}
+
+public class CreateAcquisitionBatchDto
+{
+    public DateTime AcquisitionDate { get; set; } = DateTime.Today;
+    [StringLength(200)] public string? SupplierName { get; set; }
+    [StringLength(500)] public string? Notes { get; set; }
+    public List<AcquisitionBatchItemInputDto> Items { get; set; } = new();
+}
+
+public class AcquisitionBatchPageViewModel : CreateAcquisitionBatchDto
+{
+    public string? BatchCode { get; set; }
+    public List<BookListDto> Books { get; set; } = new();
+    public List<SLib23T1080015.Models.Entities.Location> Locations { get; set; } = new();
+    public int? PrefillBookId { get; set; }
+}
+
+public class QuickCreateBookDto
+{
+    [Required(ErrorMessage = "Vui lòng nhập nhan đề sách.")]
+    [StringLength(255)] public string Title { get; set; } = string.Empty;
+    [StringLength(20)] public string? ISBN { get; set; }
+    public int? PublisherId { get; set; }
+    public int? LanguageId { get; set; }
+    [Range(1000, 9999)] public short? PublicationYear { get; set; }
+}
+
 public class UpdateBookCopyDto
 {
     public int BookId { get; set; }
@@ -142,12 +179,21 @@ public class PrintLabelsViewModel
     public string BookTitle { get; set; } = string.Empty;
     public string? ISBN { get; set; }
     public IList<BookCopyItemDto> Copies { get; set; } = new List<BookCopyItemDto>();
+    public IList<PrintLabelGroupViewModel> Groups { get; set; } = new List<PrintLabelGroupViewModel>();
+}
+
+public class PrintLabelGroupViewModel
+{
+    public int BookId { get; set; }
+    public string BookTitle { get; set; } = string.Empty;
+    public IList<BookCopyItemDto> Copies { get; set; } = new List<BookCopyItemDto>();
 }
 
 public class AcquisitionBatchDto
 {
     public int BatchId { get; set; }
     public int BookId { get; set; }
+    public int BatchItemId { get; set; }
     public string BatchCode { get; set; } = string.Empty;
     public DateTime AcquisitionDate { get; set; }
     public decimal? UnitPrice { get; set; }
@@ -168,4 +214,19 @@ public class UpdateAcquisitionBatchDto
     public string? SupplierName { get; set; }
     [StringLength(500)]
     public string? Notes { get; set; }
+}
+
+public class ReceiptPrintItemViewModel
+{
+    public int BookId { get; set; }
+    public string BookTitle { get; set; } = string.Empty;
+    public int CopyCount { get; set; }
+}
+
+public class ReceiptPrintViewModel
+{
+    public int BatchId { get; set; }
+    public string BatchCode { get; set; } = string.Empty;
+    public int TotalCopies { get; set; }
+    public List<ReceiptPrintItemViewModel> Items { get; set; } = new();
 }

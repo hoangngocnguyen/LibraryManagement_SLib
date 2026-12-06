@@ -160,7 +160,11 @@ public partial class BookController
                 BookId = book.BookId,
                 BookTitle = book.Title,
                 ISBN = book.ISBN,
-                Copies = copiesToPrint
+                Copies = copiesToPrint,
+                Groups = new List<PrintLabelGroupViewModel>
+                {
+                    new() { BookId = book.BookId, BookTitle = book.Title, Copies = copiesToPrint }
+                }
             };
             ViewBag.Title = $"In tem mã vạch - {book.Title}";
             return View(vm);

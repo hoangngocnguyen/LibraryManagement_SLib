@@ -43,6 +43,20 @@
         page-break-inside: avoid;
     }
 
+    .barcode-group-title {
+        grid-column: 1 / -1;
+        padding: 5px 8px;
+        border-right: 1px dashed #9ca3af;
+        border-bottom: 1px dashed #9ca3af;
+        background: #f3f4f6;
+        color: #111827;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: left;
+        break-after: avoid-page;
+        page-break-after: avoid;
+    }
+
     .barcode-lib {
         font-size: 8px;
         font-weight: 700;
@@ -51,6 +65,13 @@
         line-height: 1;
         margin-bottom: 2px;
         text-transform: uppercase;
+    }
+
+    .barcode-code {
+        font-size: 9px;
+        font-weight: 700;
+        color: #111827;
+        letter-spacing: 0.5px;
     }
 
     .barcode-svg {
@@ -146,7 +167,7 @@
                 <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
                     <i class="bi bi-printer me-1"></i>In tem ngay
                 </button>
-                <a asp-action="Details" asp-route-id="@Model.BookId" class="btn btn-outline-secondary btn-sm">
+                <a href="@(ViewBag.BackUrl ?? Url.Action("Details", "Book", new { id = Model.BookId }))" class="btn btn-outline-secondary btn-sm">
                     <i class="bi bi-arrow-left me-1"></i>Quay lại
                 </a>
             </div>
@@ -156,16 +177,23 @@
 
 <div class="label-sheet p-3 rounded border">
     <div id="labelGrid" class="label-grid">
-        @foreach (var copy in Model.Copies)
+        @foreach (var group in Model.Groups)
         {
-            <div class="barcode-item">
-                <div class="barcode-lib">THƯ VIỆN SLIB</div>
-                <svg class="barcode-svg" data-barcode="@copy.Barcode"></svg>
-                @if (!string.IsNullOrWhiteSpace(copy.LocationName))
-                {
-                    <div class="barcode-meta" title="@copy.LocationName">@copy.LocationName</div>
-                }
+            <div class="barcode-group-title">
+                @group.BookTitle <span class="text-muted fw-normal">(@group.Copies.Count tem)</span>
             </div>
+            @foreach (var copy in group.Copies)
+            {
+                <div class="barcode-item">
+                    <div class="barcode-lib">THƯ VIỆN SLIB</div>
+                    <svg class="barcode-svg" data-barcode="@copy.Barcode" aria-label="@copy.Barcode"></svg>
+                    <div class="barcode-meta barcode-code">@copy.Barcode</div>
+                    @if (!string.IsNullOrWhiteSpace(copy.LocationName))
+                    {
+                        <div class="barcode-meta" title="@copy.LocationName">@copy.LocationName</div>
+                    }
+                </div>
+            }
         }
     </div>
 </div>
@@ -184,7 +212,7 @@
                         height: 28,
                         background: '#ffffff',
                         lineColor: '#000000',
-                        displayValue: true,
+                        displayValue: false,
                         fontSize: 10,
                         fontOptions: 'bold',
                         textMargin: 1,

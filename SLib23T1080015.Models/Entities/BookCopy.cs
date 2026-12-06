@@ -22,6 +22,9 @@ namespace SLib23T1080015.Models.Entities
         /// </summary>
         public int? BatchId { get; set; }
 
+        /// <summary>Chi tiết đầu sách trong phiếu nhập.</summary>
+        public int? BatchItemId { get; set; }
+
         /// <summary>
         /// Mã vạch dán trên sách, duy nhất.
         /// </summary>

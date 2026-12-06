@@ -1,0 +1,72 @@
+@model SLib23T1080015.Models.DTOs.ReceiptPrintViewModel
+@{
+    ViewData["Title"] = "Phiếu nhập đã lưu";
+}
+
+<div class="alert alert-success d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <span>
+            Đã lưu phiếu <strong>@Model.BatchCode</strong> với <strong>@Model.TotalCopies bản sao</strong>.
+        </span>
+    </div>
+    <a asp-action="PrintReceiptLabels"
+       asp-route-batchId="@Model.BatchId"
+       target="_blank"
+       class="btn btn-success btn-sm ms-sm-auto">
+        <i class="bi bi-printer me-1"></i>In tất cả tem của phiếu
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-light d-flex align-items-center gap-2">
+        <span class="fw-semibold">Chọn đầu sách cần in tem</span>
+        <span class="badge rounded-pill text-bg-primary">@Model.Items.Count đầu sách</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-3">Đầu sách</th>
+                    <th class="text-center" style="width: 140px;">Số bản sao</th>
+                    <th class="text-end pe-3" style="width: 210px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="ps-3">
+                            <div class="fw-semibold text-dark">@item.BookTitle</div>
+                            <div class="small text-muted">Mã đầu sách #@item.BookId</div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge rounded-pill text-bg-secondary fw-normal px-2 py-1">
+                                @item.CopyCount tem
+                            </span>
+                        </td>
+                        <td class="text-end pe-3">
+                            <a asp-action="PrintReceiptLabels"
+                               asp-route-batchId="@Model.BatchId"
+                               asp-route-bookId="@item.BookId"
+                               target="_blank"
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-printer me-1"></i>In tem đầu sách này
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer bg-light d-flex flex-wrap align-items-center gap-2">
+        <a asp-action="Receive" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Lập phiếu mới
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Danh sách đầu sách
+        </a>
+    </div>
+</div>

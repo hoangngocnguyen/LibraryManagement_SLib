@@ -252,12 +252,46 @@ CREATE TABLE dbo.Locations
 GO
 
 /* =========================================================
-   10. BOOK COPIES
+   10. ACQUISITION BATCHES (invoice header and detail)
+   ========================================================= */
+CREATE TABLE dbo.AcquisitionBatches
+(
+    BatchId             INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AcquisitionBatches PRIMARY KEY,
+    BatchCode           VARCHAR(20) NOT NULL,
+    AcquisitionDate     DATE NOT NULL,
+    SupplierName        NVARCHAR(200) NULL,
+    Notes               NVARCHAR(500) NULL,
+    CreatedAt           DATETIME2 NOT NULL CONSTRAINT DF_AcquisitionBatches_CreatedAt DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT UQ_AcquisitionBatches_BatchCode UNIQUE (BatchCode)
+);
+GO
+
+CREATE TABLE dbo.AcquisitionBatchItems
+(
+    BatchItemId         INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AcquisitionBatchItems PRIMARY KEY,
+    BatchId             INT NOT NULL,
+    BookId              INT NOT NULL,
+    UnitPrice           DECIMAL(18,2) NULL,
+    Quantity            INT NOT NULL,
+    CONSTRAINT FK_AcquisitionBatchItems_Batches FOREIGN KEY (BatchId) REFERENCES dbo.AcquisitionBatches(BatchId),
+    CONSTRAINT FK_AcquisitionBatchItems_Books FOREIGN KEY (BookId) REFERENCES dbo.Books(BookId),
+    CONSTRAINT CK_AcquisitionBatchItems_Quantity CHECK (Quantity > 0),
+    CONSTRAINT CK_AcquisitionBatchItems_UnitPrice CHECK (UnitPrice IS NULL OR UnitPrice >= 0)
+);
+GO
+
+CREATE INDEX IX_AcquisitionBatchItems_BookId_BatchId ON dbo.AcquisitionBatchItems(BookId, BatchId);
+GO
+
+/* =========================================================
+   11. BOOK COPIES
    ========================================================= */
 CREATE TABLE dbo.BookCopies
 (
     BookCopyId          INT IDENTITY(1,1) NOT NULL,
     BookId              INT NOT NULL,
+    BatchId             INT NULL,
+    BatchItemId         INT NULL,
     Barcode             VARCHAR(50) NOT NULL,
     LocationId          INT NULL,
     AcquisitionDate     DATE NULL,
@@ -267,6 +301,7 @@ CREATE TABLE dbo.BookCopies
     CopyStatus          VARCHAR(20) NOT NULL
         CONSTRAINT DF_BookCopies_Status DEFAULT ('Available'),
     Notes               NVARCHAR(500) NULL,
+    IsActive            BIT NOT NULL CONSTRAINT DF_BookCopies_IsActive DEFAULT (1),
 
     CONSTRAINT PK_BookCopies
         PRIMARY KEY (BookCopyId),
@@ -277,6 +312,12 @@ CREATE TABLE dbo.BookCopies
     CONSTRAINT FK_BookCopies_Books
         FOREIGN KEY (BookId)
         REFERENCES dbo.Books(BookId),
+
+    CONSTRAINT FK_BookCopies_AcquisitionBatches
+        FOREIGN KEY (BatchId) REFERENCES dbo.AcquisitionBatches(BatchId),
+
+    CONSTRAINT FK_BookCopies_AcquisitionBatchItems
+        FOREIGN KEY (BatchItemId) REFERENCES dbo.AcquisitionBatchItems(BatchItemId),
 
     CONSTRAINT FK_BookCopies_Locations
         FOREIGN KEY (LocationId)

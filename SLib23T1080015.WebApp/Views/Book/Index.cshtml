@@ -37,63 +37,64 @@
     <input type="hidden" name="PageSize" value="@filter.PageSize" />
     <input type="hidden" name="PageIndex" value="1" />
 
-    <!-- Thanh công cụ: Tìm kiếm + Bộ lọc + Sắp xếp + Nút bổ sung -->
-    <div class="row g-2 align-items-center">
-        <div class="col-12 col-lg-9">
-            <div class="d-flex flex-wrap flex-sm-nowrap gap-2">
-                <!-- Ô tìm kiếm với icon bên phải -->
-                <div class="input-group border rounded-3 bg-white flex-grow-1">
-                    <input type="text"
-                           id="txtSearchKeyword"
-                           name="SearchKeyword"
-                           value="@filter.SearchKeyword"
-                           class="form-control border-0 bg-transparent shadow-none"
-                           placeholder="Tìm nhan đề, ISBN, tác giả..."
-                           autocomplete="off" />
-                    <span id="searchSpinner" class="spinner-border spinner-border-sm text-primary align-self-center me-1 d-none" role="status" aria-hidden="true"></span>
-                    <button type="submit"
-                            class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3"
-                            title="Tìm kiếm">
-                        <i class="bi bi-search fs-5"></i>
-                    </button>
-                </div>
-
-                <!-- Nút mở Modal bộ lọc -->
-                <button type="button"
-                        class="btn btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap"
-                        data-bs-toggle="modal"
-                        data-bs-target="#bookFilterModal"
-                        title="Bộ lọc nâng cao">
-                    <i class="bi bi-funnel"></i>
-                    <span>Bộ lọc</span>
-                    @if (activeFilterCount > 0)
-                    {
-                        <span class="badge rounded-pill bg-primary ms-1">@activeFilterCount</span>
-                    }
+    <!-- Thanh công cụ: Tìm kiếm + Bộ lọc + Sắp xếp + Nút hành động -->
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <!-- Cụm tìm kiếm, lọc và sắp xếp -->
+        <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2 flex-grow-1" style="max-width: 680px;">
+            <div class="input-group input-group-sm border rounded-3 bg-white flex-grow-1">
+                <input type="text"
+                       id="txtSearchKeyword"
+                       name="SearchKeyword"
+                       value="@filter.SearchKeyword"
+                       class="form-control border-0 bg-transparent shadow-none"
+                       placeholder="Tìm nhan đề, ISBN, tác giả..."
+                       autocomplete="off" />
+                <span id="searchSpinner" class="spinner-border spinner-border-sm text-primary align-self-center me-1 d-none" role="status" aria-hidden="true"></span>
+                <button type="submit"
+                        class="btn btn-link text-body border-0 shadow-none text-decoration-none px-2"
+                        title="Tìm kiếm">
+                    <i class="bi bi-search"></i>
                 </button>
-
-                <!-- Dropdown Sắp xếp theo -->
-                <select id="selSortBy"
-                        name="SortBy"
-                        class="form-select text-nowrap"
-                        style="width: auto; min-width: 195px;"
-                        title="Sắp xếp danh sách"
-                        onchange="document.querySelector('#bookFilterForm input[name=PageIndex]').value='1'; this.form.submit();">
-                    <option value="newest" selected="@(currentSortBy == "newest")">Mới cập nhật / Mới thêm</option>
-                    <option value="title_asc" selected="@(currentSortBy == "title_asc")">Nhan đề (A → Z)</option>
-                    <option value="title_desc" selected="@(currentSortBy == "title_desc")">Nhan đề (Z → A)</option>
-                    <option value="available_desc" selected="@(currentSortBy == "available_desc")">Bản sao khả dụng (Nhiều nhất)</option>
-                    <option value="available_asc" selected="@(currentSortBy == "available_asc")">Bản sao khả dụng (Ít nhất)</option>
-                    <option value="year_desc" selected="@(currentSortBy == "year_desc")">Năm xuất bản (Mới nhất)</option>
-                    <option value="year_asc" selected="@(currentSortBy == "year_asc")">Năm xuất bản (Cũ nhất)</option>
-                </select>
             </div>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap"
+                    data-bs-toggle="modal"
+                    data-bs-target="#bookFilterModal"
+                    title="Bộ lọc nâng cao">
+                <i class="bi bi-funnel"></i>
+                <span>Bộ lọc</span>
+                @if (activeFilterCount > 0)
+                {
+                    <span class="badge rounded-pill bg-primary">@activeFilterCount</span>
+                }
+            </button>
+
+            <select id="selSortBy"
+                    name="SortBy"
+                    class="form-select form-select-sm text-nowrap"
+                    style="width: auto; min-width: 175px;"
+                    title="Sắp xếp danh sách"
+                    onchange="document.querySelector('#bookFilterForm input[name=PageIndex]').value='1'; this.form.submit();">
+                <option value="newest" selected="@(currentSortBy == "newest")">Mới cập nhật / Mới thêm</option>
+                <option value="title_asc" selected="@(currentSortBy == "title_asc")">Nhan đề (A → Z)</option>
+                <option value="title_desc" selected="@(currentSortBy == "title_desc")">Nhan đề (Z → A)</option>
+                <option value="available_desc" selected="@(currentSortBy == "available_desc")">Bản sao khả dụng (Nhiều nhất)</option>
+                <option value="available_asc" selected="@(currentSortBy == "available_asc")">Bản sao khả dụng (Ít nhất)</option>
+                <option value="year_desc" selected="@(currentSortBy == "year_desc")">Năm xuất bản (Mới nhất)</option>
+                <option value="year_asc" selected="@(currentSortBy == "year_asc")">Năm xuất bản (Cũ nhất)</option>
+            </select>
         </div>
 
-        <!-- Nút bổ sung đầu sách nằm gọn ở góc phải -->
-        <div class="col-12 col-lg-3 text-lg-end">
-            <a asp-action="Create" class="btn btn-primary text-nowrap">
-                <i class="bi bi-plus-lg me-1"></i>Bổ sung đầu sách
+        <!-- Cụm nút hành động ở góc phải -->
+        <div class="d-flex align-items-center gap-2 ms-xl-auto">
+            <a asp-action="Receive" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap">
+                <i class="bi bi-receipt"></i>
+                <span>Lập phiếu nhập</span>
+            </a>
+            <a asp-action="Create" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 text-nowrap">
+                <i class="bi bi-plus-lg"></i>
+                <span>Bổ sung đầu sách</span>
             </a>
         </div>
     </div>
