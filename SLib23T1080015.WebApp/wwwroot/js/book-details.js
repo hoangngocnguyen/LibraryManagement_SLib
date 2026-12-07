@@ -166,6 +166,19 @@
     applyFilters();
   });
 
+  if (config.initialBatchId && filterBatch) {
+    const initialValue = String(config.initialBatchId);
+    if (Array.from(filterBatch.options).some((option) => option.value === initialValue)) {
+      filterBatch.value = initialValue;
+      btnEditSelectedBatch?.classList.remove("d-none");
+      applyFilters();
+
+      requestAnimationFrame(() => {
+        document.getElementById("copySection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }
+
   // Sắp xếp bảng bản sao khi bấm vào tiêu đề cột (Barcode, Đợt nhập, Vị trí, Trạng thái)
   const tableBody = document.getElementById("copyTableBody");
   const sortHeaders = Array.from(document.querySelectorAll("[data-sort-key]"));

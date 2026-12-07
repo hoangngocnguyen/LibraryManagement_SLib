@@ -10,7 +10,8 @@
             Đã lưu phiếu <strong>@Model.BatchCode</strong> với <strong>@Model.TotalCopies bản sao</strong>.
         </span>
     </div>
-    <a asp-action="PrintReceiptLabels"
+    <a asp-controller="Book"
+       asp-action="PrintReceiptLabels"
        asp-route-batchId="@Model.BatchId"
        target="_blank"
        class="btn btn-success btn-sm ms-sm-auto">
@@ -47,7 +48,8 @@
                             </span>
                         </td>
                         <td class="text-end pe-3">
-                            <a asp-action="PrintReceiptLabels"
+                            <a asp-controller="Book"
+                               asp-action="PrintReceiptLabels"
                                asp-route-batchId="@Model.BatchId"
                                asp-route-bookId="@item.BookId"
                                target="_blank"
@@ -62,11 +64,11 @@
     </div>
 
     <div class="card-footer bg-light d-flex flex-wrap align-items-center gap-2">
-        <a asp-action="Receive" class="btn btn-primary btn-sm">
+        <a asp-controller="Acquisition" asp-action="Receive" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg me-1"></i>Lập phiếu mới
         </a>
-        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i>Danh sách đầu sách
+        <a asp-controller="Acquisition" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu nhập
         </a>
     </div>
 </div>

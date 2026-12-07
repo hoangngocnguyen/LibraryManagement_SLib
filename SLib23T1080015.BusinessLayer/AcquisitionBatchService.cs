@@ -16,6 +16,34 @@ public class AcquisitionBatchService(
     public Task<IList<AcquisitionBatchDto>> GetByBatchIdAsync(int batchId)
         => batches.GetByBatchIdAsync(batchId);
 
+    public async Task<PagedResult<AcquisitionListDto>> SearchAsync(AcquisitionSearchFilter filter)
+    {
+        filter ??= new AcquisitionSearchFilter();
+        filter.PageIndex = Math.Max(1, filter.PageIndex);
+        filter.PageSize = filter.PageSize is 10 or 20 or 50 ? filter.PageSize : 10;
+
+        if (filter.FromDate.HasValue && filter.ToDate.HasValue && filter.FromDate.Value.Date > filter.ToDate.Value.Date)
+            throw new BusinessException("Từ ngày không được lớn hơn đến ngày.", nameof(filter.FromDate));
+
+        var (items, totalCount) = await batches.SearchAsync(filter);
+        return new PagedResult<AcquisitionListDto>
+        {
+            Items = items.ToList(),
+            TotalCount = totalCount,
+            PageIndex = filter.PageIndex,
+            PageSize = filter.PageSize
+        };
+    }
+
+    public async Task<AcquisitionDetailDto> GetDetailRequiredAsync(int batchId)
+    {
+        if (batchId <= 0)
+            throw new BusinessException("Mã phiếu nhập không hợp lệ.");
+
+        return await batches.GetDetailByIdAsync(batchId)
+            ?? throw new BusinessException("Không tìm thấy phiếu nhập sách.");
+    }
+
     public async Task<AcquisitionBatchDto> GetRequiredAsync(int batchId, int bookId)
     {
         return await batches.GetByIdAsync(batchId, bookId)
@@ -86,7 +114,8 @@ public class AcquisitionBatchService(
         {
             AcquisitionDate = dto.AcquisitionDate.Date,
             SupplierName = string.IsNullOrWhiteSpace(dto.SupplierName) ? null : dto.SupplierName.Trim(),
-            Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim()
+            Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
+            EmployeeId = dto.EmployeeId > 0 ? dto.EmployeeId : null
         }, lines);
     }
 }

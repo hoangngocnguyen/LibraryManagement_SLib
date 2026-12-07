@@ -122,6 +122,7 @@ public class CreateAcquisitionBatchDto
     public DateTime AcquisitionDate { get; set; } = DateTime.Today;
     [StringLength(200)] public string? SupplierName { get; set; }
     [StringLength(500)] public string? Notes { get; set; }
+    public int? EmployeeId { get; set; }
     public List<AcquisitionBatchItemInputDto> Items { get; set; } = new();
 }
 

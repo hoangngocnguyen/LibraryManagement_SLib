@@ -1,0 +1,121 @@
+@model SLib23T1080015.Models.DTOs.AcquisitionDetailDto
+@using SLib23T1080015.Models.DTOs
+@using System.Globalization
+@{
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+    ViewData["Title"] = ViewBag.Title ?? $"Chi tiết phiếu nhập {Model.BatchCode}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu nhập
+    </a>
+    <a asp-controller="Book"
+       asp-action="PrintReceiptLabels"
+       asp-route-batchId="@Model.BatchId"
+       asp-route-returnUrl="@Context.Request.Path"
+       target="_blank"
+       class="btn btn-primary btn-sm">
+        <i class="bi bi-printer me-1"></i>In tất cả tem phiếu này
+    </a>
+</div>
+
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header bg-white">
+        <h3 class="card-title h6 mb-0 fw-bold">Thông tin phiếu nhập</h3>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Mã phiếu</dt>
+                    <dd class="col-sm-8 fw-bold fs-5 text-primary">@Model.BatchCode</dd>
+                    <dt class="col-sm-4 text-muted">Ngày nhập</dt>
+                    <dd class="col-sm-8">@Model.AcquisitionDate.ToString("dd/MM/yyyy", viCulture)</dd>
+                    <dt class="col-sm-4 text-muted">Nhà cung cấp / Nguồn</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.SupplierName) ? "—" : Model.SupplierName)</dd>
+                </dl>
+            </div>
+            <div class="col-md-6">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Người lập</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.CreatedByName) ? "—" : Model.CreatedByName)</dd>
+                    <dt class="col-sm-4 text-muted">Ngày tạo</dt>
+                    <dd class="col-sm-8">@(Model.CreatedAt == default ? "—" : Model.CreatedAt.ToString("dd/MM/yyyy HH:mm", viCulture))</dd>
+                    <dt class="col-sm-4 text-muted">Ghi chú</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Notes) ? "—" : Model.Notes)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <hr class="my-3" />
+        <div class="row g-3 text-center">
+            <div class="col-4">
+                <div class="border rounded-3 p-2 bg-light"><div class="small text-muted">Số đầu sách</div><div class="fw-bold fs-5">@Model.BookTitleCount</div></div>
+            </div>
+            <div class="col-4">
+                <div class="border rounded-3 p-2 bg-light"><div class="small text-muted">Tổng số cuốn</div><div class="fw-bold fs-5">@Model.TotalCopies</div></div>
+            </div>
+            <div class="col-4">
+                <div class="border rounded-3 p-2 bg-light"><div class="small text-muted">Tổng tiền</div><div class="fw-bold fs-5 text-danger">@Model.TotalAmount.ToString("N0", viCulture) đ</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between gap-2">
+        <h3 class="card-title h6 mb-0 fw-bold">
+            Danh sách đầu sách nhập
+        </h3>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-auto">@Model.Items.Count dòng</span>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body"><div class="alert alert-info mb-0">Phiếu nhập này chưa có dòng sách.</div></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-nowrap">Đầu sách</th>
+                        <th class="text-center text-nowrap">Số lượng</th>
+                        <th class="text-end text-nowrap">Đơn giá</th>
+                        <th class="text-end text-nowrap pe-4">Thành tiền</th>
+                        <th class="text-center text-nowrap">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Book" asp-action="Details" asp-route-id="@item.BookId" asp-route-batchId="@Model.BatchId" asp-fragment="copySection" class="fw-semibold text-decoration-none">@item.BookTitle</a>
+                                @if (!string.IsNullOrWhiteSpace(item.ISBN))
+                                {
+                                    <div class="small text-muted"><i class="bi bi-upc me-1"></i>@item.ISBN</div>
+                                }
+                            </td>
+                            <td class="text-center"><span class="fw-semibold">@item.Quantity</span></td>
+                            <td class="text-end text-nowrap">@(item.UnitPrice.HasValue ? $"{item.UnitPrice.Value:N0} đ" : "—")</td>
+                            <td class="text-end fw-semibold text-danger text-nowrap pe-4">@item.LineTotal.ToString("N0", viCulture) đ</td>
+                            <td class="text-center">
+                                <a asp-controller="Book"
+                                   asp-action="Details"
+                                   asp-route-id="@item.BookId"
+                                   asp-route-batchId="@Model.BatchId"
+                                   asp-fragment="copySection"
+                                   class="btn btn-sm btn-outline-primary text-nowrap">
+                                    Xem bản sao
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

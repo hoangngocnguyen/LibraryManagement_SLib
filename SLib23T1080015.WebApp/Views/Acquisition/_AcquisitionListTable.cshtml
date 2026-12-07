@@ -1,0 +1,110 @@
+@model IList<SLib23T1080015.Models.DTOs.AcquisitionListDto>
+@using SLib23T1080015.BusinessLayer.Common
+@using SLib23T1080015.Models.DTOs
+@{
+    var pagination = (PagedResult<AcquisitionListDto>)ViewBag.Result;
+    var filter = (AcquisitionSearchFilter)ViewBag.Filter;
+}
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info d-flex align-items-center justify-content-between gap-2 mb-0" role="alert">
+        <div><i class="bi bi-info-circle-fill me-2"></i>Không tìm thấy phiếu nhập phù hợp.</div>
+        @if (!string.IsNullOrWhiteSpace(filter.SearchKeyword) || filter.FromDate.HasValue || filter.ToDate.HasValue)
+        {
+            <a asp-action="Index" asp-route-PageSize="@filter.PageSize" class="btn btn-sm btn-outline-primary">Xóa bộ lọc</a>
+        }
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light text-uppercase small text-muted border-bottom">
+                    <tr>
+                        <th class="py-2">Mã phiếu</th>
+                        <th class="py-2 text-nowrap">Ngày nhập</th>
+                        <th class="py-2">Nhà cung cấp / Nguồn</th>
+                        <th class="py-2 text-center text-nowrap">Số đầu sách</th>
+                        <th class="py-2 text-center text-nowrap">Tổng số cuốn</th>
+                        <th class="py-2 text-end text-nowrap">Tổng tiền</th>
+                        <th class="py-2">Người lập</th>
+                        <th class="py-2 text-center text-nowrap">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@item.BatchId" class="fw-bold text-decoration-none" data-highlight-target>
+                                    @item.BatchCode
+                                </a>
+                            </td>
+                            <td class="text-nowrap">@item.AcquisitionDate.ToString("dd/MM/yyyy")</td>
+                            <td class="text-break">
+                                <span data-highlight-target>@(string.IsNullOrWhiteSpace(item.SupplierName) ? "—" : item.SupplierName)</span>
+                            </td>
+                            <td class="text-center"><span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">@item.BookTitleCount</span></td>
+                            <td class="text-center"><span class="fw-semibold">@item.TotalCopies</span></td>
+                            <td class="text-end fw-semibold text-danger">@item.TotalAmount.ToString("N0") đ</td>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(item.CreatedByName))
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    <span data-highlight-target>@item.CreatedByName</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="Details" asp-route-id="@item.BatchId" class="btn btn-sm btn-outline-primary" title="Xem chi tiết">
+                                    <i class="bi bi-eye me-1"></i>Xem chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 py-2">
+            <div class="text-muted small">
+                Hiển thị <strong>@Model.Count</strong> / <strong>@pagination.TotalCount</strong> phiếu
+                (Trang @pagination.PageIndex / @pagination.TotalPages)
+            </div>
+            <div class="d-flex align-items-center gap-3 flex-wrap justify-content-end ms-auto">
+                <div class="d-flex align-items-center gap-2">
+                    <label for="acquisitionPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
+                    <select id="acquisitionPageSize" class="form-select form-select-sm" style="width:auto" onchange="changeAcquisitionPageSize(this.value)">
+                        <option value="10" selected="@(pagination.PageSize == 10)">10 dòng</option>
+                        <option value="20" selected="@(pagination.PageSize == 20)">20 dòng</option>
+                        <option value="50" selected="@(pagination.PageSize == 50)">50 dòng</option>
+                    </select>
+                </div>
+
+                @if (pagination.TotalPages > 1)
+                {
+                    <nav aria-label="Phân trang phiếu nhập">
+                        <ul class="pagination pagination-sm flex-wrap justify-content-center mb-0">
+                            <li class="page-item @(!pagination.HasPrevious ? "disabled" : "")">
+                                <button type="button" class="page-link" onclick="goAcquisitionPage(@(pagination.PageIndex - 1))" disabled="@(!pagination.HasPrevious)"><i class="bi bi-chevron-left"></i></button>
+                            </li>
+                            @for (var p = 1; p <= pagination.TotalPages; p++)
+                            {
+                                <li class="page-item @(p == pagination.PageIndex ? "active" : "")">
+                                    <button type="button" class="page-link" onclick="goAcquisitionPage(@p)">@p</button>
+                                </li>
+                            }
+                            <li class="page-item @(!pagination.HasNext ? "disabled" : "")">
+                                <button type="button" class="page-link" onclick="goAcquisitionPage(@(pagination.PageIndex + 1))" disabled="@(!pagination.HasNext)"><i class="bi bi-chevron-right"></i></button>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    </div>
+}

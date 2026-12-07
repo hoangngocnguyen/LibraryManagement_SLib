@@ -3,9 +3,25 @@
 @{
     var locations = ViewBag.Locations as IEnumerable<Location> ?? Enumerable.Empty<Location>();
     var totalCopies = Model.Copies.Count;
+    var initialBatchId = ViewBag.InitialBatchId as int?;
+    var initialBatchCode = ViewBag.InitialBatchCode as string;
 }
 
-<div class="card shadow-sm">
+@if (initialBatchId.HasValue)
+{
+    <div class="alert alert-primary py-2 px-3 mb-0 border-top-0 border-start-0 border-end-0 rounded-0 d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-funnel-fill"></i>
+        <span>Đang hiển thị bản sao của phiếu nhập <strong>@(initialBatchCode ?? $"#{initialBatchId}")</strong>.</span>
+        <a asp-controller="Acquisition"
+           asp-action="Details"
+           asp-route-id="@initialBatchId"
+           class="btn btn-sm btn-outline-primary ms-auto text-nowrap">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại phiếu nhập
+        </a>
+    </div>
+}
+
+<div id="copySection" class="card shadow-sm">
     <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
         <div class="d-flex align-items-baseline gap-2">
             <h3 class="card-title h6 mb-0 fw-bold">Danh sách bản sao vật lý</h3>
@@ -16,7 +32,7 @@
         @if (Model.IsActive)
         {
             <div class="ms-auto">
-                <a asp-action="Receive" asp-route-bookId="@Model.BookId" class="btn btn-primary btn-sm">
+                <a asp-controller="Acquisition" asp-action="Receive" asp-route-bookId="@Model.BookId" class="btn btn-primary btn-sm">
                     <i class="bi bi-plus-lg me-1"></i>Nhập bản sao
                 </a>
             </div>

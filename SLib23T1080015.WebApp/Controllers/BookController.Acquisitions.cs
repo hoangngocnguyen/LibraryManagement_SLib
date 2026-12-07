@@ -9,14 +9,7 @@ public partial class BookController
     [HttpGet]
     public async Task<IActionResult> Receive(int? bookId)
     {
-        var vm = new AcquisitionBatchPageViewModel { PrefillBookId = bookId };
-        if (bookId.HasValue && bookId.Value > 0)
-            vm.Items.Add(new AcquisitionBatchItemInputDto { BookId = bookId.Value });
-        await LoadReceiptOptions(vm);
-        ViewBag.Publishers = (await publishers.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.PublisherName).ToList();
-        ViewBag.Languages = (await languages.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.LanguageName).ToList();
-        ViewBag.Title = "Lập phiếu nhập sách";
-        return View("Receive", vm);
+        return RedirectToAction("Receive", "Acquisition", new { bookId });
     }
 
     [HttpPost]
@@ -33,6 +26,9 @@ public partial class BookController
         }
         try
         {
+            if (int.TryParse(User.GetUserData()?.UserId, out var employeeId) && employeeId > 0)
+                data.EmployeeId = employeeId;
+
             var result = await batchService.CreateAsync(data);
             return RedirectToAction(nameof(ReceiveSuccess), new { batchId = result.BatchId });
         }
@@ -137,7 +133,7 @@ public partial class BookController
     }
 
     [HttpGet]
-    public async Task<IActionResult> PrintReceiptLabels(int batchId, int? bookId)
+    public async Task<IActionResult> PrintReceiptLabels(int batchId, int? bookId, string? returnUrl = null)
     {
         try
         {
@@ -185,12 +181,16 @@ public partial class BookController
             };
 
             ViewBag.Title = $"In tem mã vạch - Phiếu {lines[0].BatchCode}";
-            ViewBag.BackUrl = Url.Action(nameof(ReceiveSuccess), new { batchId });
+            ViewBag.BackUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+                ? returnUrl
+                : Url.Action(nameof(ReceiveSuccess), new { batchId });
             return View("PrintLabels", vm);
         }
         catch (BusinessException ex)
         {
             TempData["ErrorMessage"] = ex.Message;
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+                return LocalRedirect(returnUrl);
             return RedirectToAction(nameof(ReceiveSuccess), new { batchId });
         }
     }

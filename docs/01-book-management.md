@@ -27,6 +27,9 @@ BookCopy 1 ── * LoanItems
 5. **Xóa vĩnh viễn (`ADMIN`):** dùng `BookController.DeletePermanent` → `BookService.DeletePermanentAsync` → `BookRepository.DeletePermanentBatchAsync` (dùng chung cho xóa đơn lẻ trên `Details`/menu `⋮` và xóa hàng loạt qua checkbox + Bulk Action Bar trên `Index`). Hệ thống kiểm tra lại từ DB và chỉ cho phép xóa các đầu sách có `CanDeletePermanently == true` (chưa từng phát sinh `LoanItems` và không có bản sao đang `OnLoan`/`Reserved`). Transaction xóa theo thứ tự `BookCopies` → `AcquisitionBatchItems` (tự dọn `AcquisitionBatches` rỗng) → `BookAuthors`/`BookCategories` → `Books`, sau đó mới xóa file ảnh bìa vật lý.
 
 ### Phiếu nhập và bản sao
+1. **Quản lý danh sách phiếu nhập (`/Acquisition/Index`):** Giao diện bảng gồm *Mã phiếu, Ngày nhập, Nhà cung cấp, Số đầu sách, Tổng số cuốn, Tổng tiền, Người lập*, nút Xem chi tiết và nút `+ Lập phiếu nhập mới` (trỏ thẳng sang `/Book/Receive`). Hỗ trợ tìm kiếm nhanh, lọc theo khoảng ngày, sắp xếp và phân trang.
+2. **Chi tiết phiếu nhập (`/Acquisition/Details/{id}`):** Hiển thị thông tin chung của phiếu, bên dưới là bảng các đầu sách đã nhập kèm danh sách mã cá biệt (`Barcode`) tự động tạo ra từ phiếu đó (bấm vào mã vạch mở lịch sử bản sao `CopyHistory`), kèm nút in tem toàn bộ phiếu.
+
 
 1. **Nhập kho độc lập:** `GET/POST /Book/Receive` hiển thị phiếu gồm thông tin chung và nhiều dòng đầu sách. Mỗi dòng có số lượng, đơn giá, vị trí và tình trạng riêng.
 2. **Chọn đầu sách:** giao diện gọi `/Book/FindBooks` để tìm sách đang hoạt động. Nếu chưa có sách, `/Book/QuickCreateBook` tạo nhanh đầu sách với nhan đề bắt buộc, ISBN và metadata tùy chọn; sách mới được chọn ngay vào dòng hiện tại.

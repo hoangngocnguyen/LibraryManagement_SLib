@@ -18,7 +18,8 @@ public partial class BookController
 
         try
         {
-            var createdIds = await copyService.AddBatchAsync(bookId, data);
+            int? employeeId = int.TryParse(User.GetUserData()?.UserId, out var empId) && empId > 0 ? empId : null;
+            var createdIds = await copyService.AddBatchAsync(bookId, data, employeeId);
             TempData["SuccessMessage"] = $"Đã nhập thành công {createdIds.Count} bản sao mới.";
             TempData["NewCopyIds"] = string.Join(",", createdIds);
             TempData["NewCopyCount"] = createdIds.Count;

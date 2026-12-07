@@ -11,4 +11,6 @@ public interface IAcquisitionBatchRepository
     Task<(int BatchId, string BatchCode, IList<int> CopyIds)> CreateInvoiceAsync(AcquisitionBatch batch, IEnumerable<(AcquisitionBatchItem Item, IList<BookCopy> Copies)> lines);
     Task<bool> UpdateAndSyncCopiesAsync(UpdateAcquisitionBatchDto dto);
     Task<IList<AcquisitionBatchDto>> GetByBatchIdAsync(int batchId);
+    Task<(IList<AcquisitionListDto> Items, int TotalCount)> SearchAsync(AcquisitionSearchFilter filter);
+    Task<AcquisitionDetailDto?> GetDetailByIdAsync(int batchId);
 }

@@ -17,7 +17,7 @@
     }
 
     var isDataGroupActive = IsGroupActive("Publisher", "Author", "Category", "Language", "MemberType", "Location");
-    var isBusinessGroupActive = IsGroupActive("Book", "Member", "Employee", "Borrowing", "Returns");
+    var isBusinessGroupActive = IsGroupActive("Acquisition", "Book", "Member", "Employee", "Borrowing", "Returns");
 }
 
 <!--begin::Sidebar-->
@@ -103,6 +103,12 @@
                         </p>
                     </a>
                     <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a asp-controller="Acquisition" asp-action="Index" class="nav-link @(IsActive("Acquisition") ? "active" : "")">
+                                <i class="nav-icon bi bi-receipt-cutoff"></i>
+                                <p>Quản lý phiếu nhập</p>
+                            </a>
+                        </li>
                         <li class="nav-item">
                             <a asp-controller="Book" asp-action="Index" class="nav-link @(IsActive("Book") ? "active" : "")">
                                 <i class="nav-icon bi bi-book"></i>

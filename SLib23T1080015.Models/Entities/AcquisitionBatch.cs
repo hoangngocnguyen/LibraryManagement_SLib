@@ -12,5 +12,6 @@ public class AcquisitionBatch
     public DateTime AcquisitionDate { get; set; }
     public string? SupplierName { get; set; }
     public string? Notes { get; set; }
+    public int? EmployeeId { get; set; }
     public DateTime CreatedAt { get; set; }
 }

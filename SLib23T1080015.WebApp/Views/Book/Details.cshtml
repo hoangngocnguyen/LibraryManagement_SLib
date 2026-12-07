@@ -258,6 +258,7 @@
     <script>
         window.bookDetailsConfig = {
             bookId: @Model.BookId,
+            initialBatchId: @(ViewBag.InitialBatchId == null ? "null" : ((int)ViewBag.InitialBatchId).ToString()),
             printLabelsUrl: '@Url.Action("PrintLabels", "Book")',
             bulkMoveUrl: '@Url.Action("BulkMoveLocation", "Book")',
             bulkStateUrl: '@Url.Action("BulkUpdateState", "Book")',

@@ -98,8 +98,8 @@ public class AcquisitionBatchRepository(DbHelper dbHelper) : IAcquisitionBatchRe
                 new { Prefix = $"{barcodeYear}%" }, tx);
 
             var batchId = await c.ExecuteScalarAsync<int>(@"
-                INSERT dbo.AcquisitionBatches(BatchCode, AcquisitionDate, SupplierName, Notes)
-                VALUES(@BatchCode, @AcquisitionDate, @SupplierName, @Notes);
+                INSERT dbo.AcquisitionBatches(BatchCode, AcquisitionDate, SupplierName, Notes, EmployeeId)
+                VALUES(@BatchCode, @AcquisitionDate, @SupplierName, @Notes, @EmployeeId);
                 SELECT CAST(SCOPE_IDENTITY() AS int);", batch, tx);
 
             var ids = new List<int>();
@@ -178,5 +178,163 @@ public class AcquisitionBatchRepository(DbHelper dbHelper) : IAcquisitionBatchRe
                      bi.UnitPrice, bi.Quantity, ab.SupplierName, ab.Notes
             ORDER BY bi.BatchItemId";
         return (await c.QueryAsync<AcquisitionBatchDto>(sql, new { batchId })).ToList();
+    }
+
+    public async Task<(IList<AcquisitionListDto> Items, int TotalCount)> SearchAsync(AcquisitionSearchFilter filter)
+    {
+        var keyword = string.IsNullOrWhiteSpace(filter.SearchKeyword) ? null : filter.SearchKeyword.Trim();
+        var page = Math.Max(1, filter.PageIndex);
+        var size = Math.Clamp(filter.PageSize, 1, 100);
+
+        var conditions = new List<string>();
+        var parameters = new DynamicParameters();
+
+        if (keyword is not null)
+        {
+            conditions.Add(@"(ab.BatchCode LIKE @Like
+                OR ab.SupplierName LIKE @Like
+                OR ab.Notes LIKE @Like
+                OR LTRIM(RTRIM(CONCAT(e.LastName, N' ', e.FirstName))) LIKE @Like)");
+            parameters.Add("Like", $"%{keyword}%");
+        }
+
+        if (filter.FromDate.HasValue)
+        {
+            conditions.Add("ab.AcquisitionDate >= @FromDate");
+            parameters.Add("FromDate", filter.FromDate.Value.Date);
+        }
+
+        if (filter.ToDate.HasValue)
+        {
+            conditions.Add("ab.AcquisitionDate <= @ToDate");
+            parameters.Add("ToDate", filter.ToDate.Value.Date);
+        }
+
+        if (filter.EmployeeId.HasValue && filter.EmployeeId.Value > 0)
+        {
+            conditions.Add("ab.EmployeeId = @EmployeeId");
+            parameters.Add("EmployeeId", filter.EmployeeId.Value);
+        }
+
+        var where = conditions.Count > 0
+            ? " WHERE " + string.Join(" AND ", conditions)
+            : string.Empty;
+
+        var orderBy = (filter.SortBy ?? "newest").Trim().ToLowerInvariant() switch
+        {
+            "oldest" => "AcquisitionDate ASC, BatchId ASC",
+            "amount_desc" => "TotalAmount DESC, AcquisitionDate DESC, BatchId DESC",
+            "amount_asc" => "TotalAmount ASC, AcquisitionDate DESC, BatchId DESC",
+            "copies_desc" => "TotalCopies DESC, AcquisitionDate DESC, BatchId DESC",
+            "code_asc" => "BatchCode ASC",
+            "code_desc" => "BatchCode DESC",
+            _ => "AcquisitionDate DESC, BatchId DESC"
+        };
+
+        parameters.Add("Offset", (page - 1) * size);
+        parameters.Add("Size", size);
+
+        using var c = _dbHelper.GetConnection();
+
+        var total = await c.ExecuteScalarAsync<int>(@"
+            SELECT COUNT(*)
+            FROM dbo.AcquisitionBatches ab
+            LEFT JOIN dbo.Employees e ON e.EmployeeId = ab.EmployeeId" + where,
+            parameters);
+
+        var listSql = $@"
+            ;WITH BatchSummary AS (
+                SELECT
+                    ab.BatchId,
+                    ab.BatchCode,
+                    ab.AcquisitionDate,
+                    ab.SupplierName,
+                    ab.Notes,
+                    ab.EmployeeId,
+                    NULLIF(LTRIM(RTRIM(CONCAT(e.LastName, N' ', e.FirstName))), N'') AS CreatedByName,
+                    ab.CreatedAt,
+                    COUNT(DISTINCT bi.BookId) AS BookTitleCount,
+                    COALESCE(SUM(bi.Quantity), 0) AS TotalCopies,
+                    COALESCE(SUM(CAST(bi.Quantity AS DECIMAL(18,2)) * COALESCE(bi.UnitPrice, 0)), 0) AS TotalAmount
+                FROM dbo.AcquisitionBatches ab
+                LEFT JOIN dbo.Employees e ON e.EmployeeId = ab.EmployeeId
+                LEFT JOIN dbo.AcquisitionBatchItems bi ON bi.BatchId = ab.BatchId
+                {where}
+                GROUP BY ab.BatchId, ab.BatchCode, ab.AcquisitionDate, ab.SupplierName, ab.Notes,
+                         ab.EmployeeId, e.LastName, e.FirstName, ab.CreatedAt
+            )
+            SELECT BatchId, BatchCode, AcquisitionDate, SupplierName, Notes, EmployeeId,
+                   CreatedByName, CreatedAt, BookTitleCount, TotalCopies, TotalAmount
+            FROM BatchSummary
+            ORDER BY {orderBy}
+            OFFSET @Offset ROWS FETCH NEXT @Size ROWS ONLY;";
+
+        var items = (await c.QueryAsync<AcquisitionListDto>(listSql, parameters)).ToList();
+        return (items, total);
+    }
+
+    public async Task<AcquisitionDetailDto?> GetDetailByIdAsync(int batchId)
+    {
+        using var c = _dbHelper.GetConnection();
+
+        const string headerSql = @"
+            SELECT ab.BatchId, ab.BatchCode, ab.AcquisitionDate, ab.SupplierName, ab.Notes,
+                   ab.EmployeeId,
+                   NULLIF(LTRIM(RTRIM(CONCAT(e.LastName, N' ', e.FirstName))), N'') AS CreatedByName,
+                   ab.CreatedAt
+            FROM dbo.AcquisitionBatches ab
+            LEFT JOIN dbo.Employees e ON e.EmployeeId = ab.EmployeeId
+            WHERE ab.BatchId = @batchId";
+
+        var detail = await c.QueryFirstOrDefaultAsync<AcquisitionDetailDto>(headerSql, new { batchId });
+        if (detail is null)
+            return null;
+
+        const string itemsSql = @"
+            SELECT bi.BatchItemId, bi.BookId, b.Title AS BookTitle, b.ISBN, b.CoverImagePath,
+                   bi.Quantity, bi.UnitPrice
+            FROM dbo.AcquisitionBatchItems bi
+            JOIN dbo.Books b ON b.BookId = bi.BookId
+            WHERE bi.BatchId = @batchId
+            ORDER BY bi.BatchItemId";
+
+        var items = (await c.QueryAsync<AcquisitionDetailItemDto>(itemsSql, new { batchId })).ToList();
+
+        const string copiesSql = @"
+            SELECT cp.BookCopyId,
+                   COALESCE(cp.BatchItemId, 0) AS BatchItemId,
+                   cp.BookId,
+                   cp.Barcode,
+                   loc.LocationName,
+                   cp.CopyCondition,
+                   cp.CopyStatus,
+                   cp.IsActive
+            FROM dbo.BookCopies cp
+            LEFT JOIN dbo.Locations loc ON loc.LocationId = cp.LocationId
+            WHERE cp.BatchId = @batchId
+            ORDER BY cp.Barcode ASC, cp.BookCopyId ASC";
+
+        var copies = (await c.QueryAsync<AcquisitionCopyCodeDto>(copiesSql, new { batchId })).ToList();
+
+        var copiesByItem = copies
+            .Where(x => x.BatchItemId > 0)
+            .GroupBy(x => x.BatchItemId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var legacyCopiesByBook = copies
+            .Where(x => x.BatchItemId == 0)
+            .GroupBy(x => x.BookId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        foreach (var item in items)
+        {
+            if (copiesByItem.TryGetValue(item.BatchItemId, out var linked))
+                item.Copies.AddRange(linked);
+            if (legacyCopiesByBook.TryGetValue(item.BookId, out var legacy))
+                item.Copies.AddRange(legacy);
+        }
+
+        detail.Items = items;
+        return detail;
     }
 }

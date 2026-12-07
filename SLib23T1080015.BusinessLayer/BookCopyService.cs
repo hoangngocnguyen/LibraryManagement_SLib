@@ -18,7 +18,7 @@ public class BookCopyService(
     /// Nhập lô bản sao mới với mã vạch tự động sinh theo quy tắc YYYY000001.
     /// Trả về danh sách BookCopyId vừa tạo để hỗ trợ in tem nhãn.
     /// </summary>
-    public async Task<IList<int>> AddBatchAsync(int bookId, AddBookCopiesDto dto)
+    public async Task<IList<int>> AddBatchAsync(int bookId, AddBookCopiesDto dto, int? employeeId = null)
     {
         if (dto is null) throw new BusinessException("Thiếu thông tin nhập bản sao.");
         if (await books.GetByIdAsync(bookId) is not { IsActive: true })
@@ -42,7 +42,8 @@ public class BookCopyService(
         {
             AcquisitionDate = acquisitionDate,
             SupplierName = supplierName,
-            Notes = notes
+            Notes = notes,
+            EmployeeId = employeeId > 0 ? employeeId : null
         };
 
         var copyRows = Enumerable.Range(0, dto.Quantity).Select(_ => new BookCopy

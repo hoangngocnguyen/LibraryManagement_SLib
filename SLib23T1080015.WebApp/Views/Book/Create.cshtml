@@ -8,6 +8,13 @@
     var lastCreatedBookTitle = TempData["LastCreatedBookTitle"] as string;
 }
 
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left"></i>
+        <span>Quay lại danh sách</span>
+    </a>
+</div>
+
 <div class="row">
     <div class="col-12">
         @if (lastCreatedBookId != null)
@@ -24,7 +31,7 @@
         }
 
         <div class="card card-outline card-primary mb-4">
-            <div class="card-header d-flex align-items-center justify-content-between">
+            <div class="card-header">
                 <h3 class="card-title mb-0">@ViewData["Title"]</h3>
             </div>
 
@@ -85,17 +92,12 @@
                 </div>
 
                 <div class="card-footer d-flex flex-wrap justify-content-end align-items-center gap-2">
-                    <div class="d-flex flex-wrap gap-2">
-                        <button type="submit" name="submitAction" value="save_and_edit" class="btn btn-outline-primary">
-                            <i class="bi bi-pencil-square me-1"></i>Lưu & Tiếp tục cập nhật
-                        </button>
-                        <button type="submit" name="submitAction" value="save_and_new" class="btn btn-primary">
-                            <i class="bi bi-plus-circle me-1"></i>Lưu & Nhập tiếp sách mới
-                        </button>
-                    </div>
-                    <a asp-action="Index" class="btn btn-secondary">
-                        <i class="bi bi-arrow-left me-1"></i>Quay lại
-                    </a>
+                    <button type="submit" name="submitAction" value="save_and_edit" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil-square me-1"></i>Lưu & Tiếp tục cập nhật
+                    </button>
+                    <button type="submit" name="submitAction" value="save_and_new" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i>Lưu & Nhập tiếp sách mới
+                    </button>
                 </div>
             </form>
         </div>

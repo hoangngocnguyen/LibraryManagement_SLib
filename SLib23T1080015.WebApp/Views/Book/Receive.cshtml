@@ -9,12 +9,12 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i>Danh sách đầu sách
+    <a asp-controller="Acquisition" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu nhập
     </a>
 </div>
 
-<form asp-action="Receive" method="post" id="receiptForm">
+<form asp-controller="Acquisition" asp-action="Receive" method="post" id="receiptForm">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
@@ -84,7 +84,7 @@
                                 <label class="form-label">Đầu sách <span class="text-danger">*</span></label>
                                 <select class="form-select js-searchable-select receipt-book-select"
                                         name="Items[@index].BookId"
-                                        data-search-url="@Url.Action("FindBooks", "Book")"
+                                        data-search-url="@Url.Action("FindBooks", "Acquisition")"
                                         data-placeholder="Tìm theo nhan đề hoặc ISBN...">
                                     <option value="">Tìm theo nhan đề hoặc ISBN...</option>
                                     @if (selected is not null)
@@ -174,7 +174,7 @@
             </div>
 
             <div class="ms-auto d-flex align-items-center gap-2">
-                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                <a asp-controller="Acquisition" asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-check2-circle me-1"></i>Lưu phiếu và tạo bản sao
                 </button>
@@ -248,8 +248,8 @@
 @section Scripts {
     <script>
         window.receiptConfig = {
-            findBooksUrl: '@Url.Action("FindBooks", "Book")',
-            quickCreateUrl: '@Url.Action("QuickCreateBook", "Book")'
+            findBooksUrl: '@Url.Action("FindBooks", "Acquisition")',
+            quickCreateUrl: '@Url.Action("QuickCreateBook", "Acquisition")'
         };
     </script>
     <script src="~/js/acquisition-receive.js" asp-append-version="true"></script>

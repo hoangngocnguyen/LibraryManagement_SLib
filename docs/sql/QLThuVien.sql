@@ -261,9 +261,17 @@ CREATE TABLE dbo.AcquisitionBatches
     AcquisitionDate     DATE NOT NULL,
     SupplierName        NVARCHAR(200) NULL,
     Notes               NVARCHAR(500) NULL,
+    EmployeeId          INT NULL,
     CreatedAt           DATETIME2 NOT NULL CONSTRAINT DF_AcquisitionBatches_CreatedAt DEFAULT (SYSUTCDATETIME()),
-    CONSTRAINT UQ_AcquisitionBatches_BatchCode UNIQUE (BatchCode)
+    CONSTRAINT UQ_AcquisitionBatches_BatchCode UNIQUE (BatchCode),
+    CONSTRAINT FK_AcquisitionBatches_Employees FOREIGN KEY (EmployeeId) REFERENCES dbo.Employees(EmployeeId)
 );
+GO
+
+CREATE INDEX IX_AcquisitionBatches_EmployeeId ON dbo.AcquisitionBatches(EmployeeId);
+GO
+
+CREATE INDEX IX_AcquisitionBatches_AcquisitionDate ON dbo.AcquisitionBatches(AcquisitionDate DESC, BatchId DESC);
 GO
 
 CREATE TABLE dbo.AcquisitionBatchItems

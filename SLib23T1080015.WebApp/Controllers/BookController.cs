@@ -156,7 +156,7 @@ public partial class BookController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, int? batchId)
     {
         try
         {
@@ -168,6 +168,10 @@ public partial class BookController(
                 .OrderBy(x => x.LocationCode)
                 .ToList();
 
+            ViewBag.InitialBatchId = batchId;
+            ViewBag.InitialBatchCode = batchId.HasValue
+                ? model.Batches.FirstOrDefault(x => x.BatchId == batchId.Value)?.BatchCode
+                : null;
             ViewBag.Title = "Chi tiết đầu sách";
             return View(model);
         }
