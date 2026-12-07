@@ -106,10 +106,30 @@
                     <dd class="col-sm-8">@(Model.ISBN ?? "—")</dd>
 
                     <dt class="col-sm-4 text-muted">Tác giả</dt>
-                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.AuthorsSummary) ? "—" : Model.AuthorsSummary)</dd>
+                    <dd class="col-sm-8">
+                        @if (string.IsNullOrWhiteSpace(Model.AuthorsSummary))
+                        {
+                            <span class="badge bg-light text-secondary border fw-normal">Chưa cập nhật</span>
+                            <a asp-action="Edit" asp-route-id="@Model.BookId" class="small text-decoration-none ms-1">Bổ sung</a>
+                        }
+                        else
+                        {
+                            @Model.AuthorsSummary
+                        }
+                    </dd>
 
                     <dt class="col-sm-4 text-muted">Thể loại</dt>
-                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.CategoriesSummary) ? "—" : Model.CategoriesSummary)</dd>
+                    <dd class="col-sm-8">
+                        @if (string.IsNullOrWhiteSpace(Model.CategoriesSummary))
+                        {
+                            <span class="badge bg-light text-secondary border fw-normal">Chưa cập nhật</span>
+                            <a asp-action="Edit" asp-route-id="@Model.BookId" class="small text-decoration-none ms-1">Bổ sung</a>
+                        }
+                        else
+                        {
+                            @Model.CategoriesSummary
+                        }
+                    </dd>
 
                     <dt class="col-sm-4 text-muted">Nhà xuất bản</dt>
                     <dd class="col-sm-8">@(Model.PublisherName ?? "—")</dd>

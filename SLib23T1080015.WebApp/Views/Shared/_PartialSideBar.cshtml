@@ -23,12 +23,15 @@
 <!--begin::Sidebar-->
 <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
     <!--begin::Sidebar Brand-->
-    <div class="sidebar-brand">
-        <a href="/" class="brand-link">
-            <img src="~/slib-logo.svg" alt="Logo" class="brand-image opacity-75 shadow" />
-            <span class="brand-text fw-light">SLib</span>
-        </a>
-    </div>
+    <a asp-controller="Home" asp-action="Index" class="brand-link text-decoration-none d-flex align-items-center justify-content-center gap-2 py-3">
+    <img src="~/slib-icon.svg"
+         asp-append-version="true"
+         alt="SLib"
+         style="width: 34px; height: 34px;" />
+    <span class="brand-text fw-bold fs-4 text-white tracking-tight">
+        S<span style="color: #60a5fa;">Lib</span>
+    </span>
+</a>
     <!--end::Sidebar Brand-->
     <!--begin::Sidebar Wrapper-->
     <div class="sidebar-wrapper">

@@ -46,124 +46,120 @@
 
     <!-- Khối 2: Chi tiết các đầu sách trong lô -->
     <div class="card shadow-sm mb-3">
-        <div class="card-header bg-light fw-semibold">
-            Danh sách đầu sách nhập
+        <div class="card-header bg-light d-flex flex-wrap align-items-center">
+            <span class="fw-semibold">Danh sách đầu sách nhập</span>
+            <button type="button"
+                    class="btn btn-outline-primary btn-sm ms-auto"
+                    data-bs-toggle="modal"
+                    data-bs-target="#quickBookModal">
+                <i class="bi bi-plus-circle me-1"></i>Tạo nhanh đầu sách mới
+            </button>
         </div>
 
-        <div class="card-body" id="receiptLines">
-            @foreach (var line in (Model.Items.Count == 0 ? new List<SLib23T1080015.Models.DTOs.AcquisitionBatchItemInputDto> { new() } : Model.Items))
-            {
-                var selected = Model.Books.FirstOrDefault(x => x.BookId == line.BookId);
-                var rawPrice = line.UnitPrice.HasValue ? ((long)line.UnitPrice.Value).ToString() : "";
-                var formattedPrice = line.UnitPrice.HasValue ? line.UnitPrice.Value.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) : "";
+        <div class="card-body">
+            <div id="receiptLines">
+                @foreach (var line in (Model.Items.Count == 0 ? new List<SLib23T1080015.Models.DTOs.AcquisitionBatchItemInputDto> { new() } : Model.Items))
+                {
+                    var selected = Model.Books.FirstOrDefault(x => x.BookId == line.BookId);
+                    var rawPrice = line.UnitPrice.HasValue ? ((long)line.UnitPrice.Value).ToString() : "";
+                    var formattedPrice = line.UnitPrice.HasValue ? line.UnitPrice.Value.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) : "";
 
-                <div class="receipt-line border rounded p-3 mb-3 bg-body-tertiary bg-opacity-25" data-index="@index">
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span class="fw-semibold text-secondary small text-uppercase">
-                            Dòng #<span class="line-number">@(index + 1)</span>
-                        </span>
-                        <div class="d-flex align-items-center gap-3">
-                            <span class="small text-muted">
-                                Thành tiền: <strong class="text-dark line-subtotal">0 ₫</strong>
+                    <div class="receipt-line border rounded p-3 mb-3 bg-body-tertiary bg-opacity-25" data-index="@index">
+                        <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                            <span class="fw-semibold text-secondary small text-uppercase">
+                                Dòng #<span class="line-number">@(index + 1)</span>
                             </span>
-                            <button type="button" class="btn btn-sm btn-outline-danger remove-line" title="Xóa dòng này">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="row g-3 align-items-start">
-                        <div class="col-12 col-xl-4">
-                            <label class="form-label">Đầu sách <span class="text-danger">*</span></label>
-                            <select class="form-select js-searchable-select receipt-book-select"
-                                    name="Items[@index].BookId"
-                                    data-search-url="@Url.Action("FindBooks", "Book")"
-                                    data-placeholder="Tìm theo nhan đề hoặc ISBN...">
-                                <option value="">Tìm theo nhan đề hoặc ISBN...</option>
-                                @if (selected is not null)
-                                {
-                                    <option value="@selected.BookId" selected>
-                                        @selected.Title@(string.IsNullOrWhiteSpace(selected.ISBN) ? "" : $" — {selected.ISBN}")
-                                    </option>
-                                }
-                            </select>
-                        </div>
-
-                        <div class="col-6 col-sm-3 col-xl-2">
-                            <label class="form-label">Số lượng <span class="text-danger">*</span></label>
-                            <input class="form-control text-end line-qty"
-                                   type="number"
-                                   min="1"
-                                   max="500"
-                                   name="Items[@index].Quantity"
-                                   data-name="Quantity"
-                                   value="@line.Quantity"
-                                   required />
-                        </div>
-
-                        <div class="col-6 col-sm-4 col-xl-2">
-                            <label class="form-label">Đơn giá / cuốn</label>
-                            <div class="input-group">
-                                <!-- Ô hiển thị có dấu chấm phân cách hàng nghìn -->
-                                <input type="text"
-                                       inputmode="numeric"
-                                       class="form-control text-end fw-normal js-currency-display"
-                                       value="@formattedPrice"
-                                       placeholder="85.000" />
-                                <span class="input-group-text">₫</span>
-                                <!-- Input ẩn gửi giá trị số nguyên sạch về Controller -->
-                                <input type="hidden"
-                                       class="js-currency-value line-price"
-                                       name="Items[@index].UnitPrice"
-                                       data-name="UnitPrice"
-                                       value="@rawPrice" />
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="small text-muted">
+                                    Thành tiền: <strong class="text-dark line-subtotal">0 ₫</strong>
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-line" title="Xóa dòng này">
+                                    <i class="bi bi-trash"></i>
+                                </button>
                             </div>
                         </div>
 
-                        <div class="col-6 col-sm-5 col-xl-2">
-                            <label class="form-label">Tình trạng</label>
-                            <select class="form-select" name="Items[@index].CopyCondition" data-name="CopyCondition">
-                                <option value="New" selected="@(line.CopyCondition == "New")">Mới</option>
-                                <option value="Good" selected="@(line.CopyCondition == "Good")">Tốt</option>
-                                <option value="Fair" selected="@(line.CopyCondition == "Fair")">Trung bình</option>
-                                <option value="Damaged" selected="@(line.CopyCondition == "Damaged")">Hỏng</option>
-                            </select>
-                        </div>
+                        <div class="row g-3 align-items-start">
+                            <div class="col-12 col-xl-4">
+                                <label class="form-label">Đầu sách <span class="text-danger">*</span></label>
+                                <select class="form-select js-searchable-select receipt-book-select"
+                                        name="Items[@index].BookId"
+                                        data-search-url="@Url.Action("FindBooks", "Book")"
+                                        data-placeholder="Tìm theo nhan đề hoặc ISBN...">
+                                    <option value="">Tìm theo nhan đề hoặc ISBN...</option>
+                                    @if (selected is not null)
+                                    {
+                                        <option value="@selected.BookId" selected>
+                                            @selected.Title@(string.IsNullOrWhiteSpace(selected.ISBN) ? "" : $" — {selected.ISBN}")
+                                        </option>
+                                    }
+                                </select>
+                            </div>
 
-                        <div class="col-6 col-xl-2">
-                            <label class="form-label">Vị trí lưu trữ</label>
-                            <select class="form-select" name="Items[@index].LocationId" data-name="LocationId">
-                                <option value="">-- Chọn kệ --</option>
-                                @foreach (var loc in locations)
-                                {
-                                    <option value="@loc.LocationId" selected="@(line.LocationId == loc.LocationId)">
-                                        @loc.LocationCode - @loc.LocationName
-                                    </option>
-                                }
-                            </select>
+                            <div class="col-6 col-sm-3 col-xl-2">
+                                <label class="form-label">Số lượng <span class="text-danger">*</span></label>
+                                <input class="form-control text-end line-qty"
+                                       type="number"
+                                       min="1"
+                                       max="500"
+                                       name="Items[@index].Quantity"
+                                       data-name="Quantity"
+                                       value="@line.Quantity"
+                                       required />
+                            </div>
+
+                            <div class="col-6 col-sm-4 col-xl-2">
+                                <label class="form-label">Đơn giá / cuốn</label>
+                                <div class="input-group">
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           class="form-control text-end fw-normal js-currency-display"
+                                           value="@formattedPrice"
+                                           placeholder="85.000" />
+                                    <span class="input-group-text">₫</span>
+                                    <input type="hidden"
+                                           class="js-currency-value line-price"
+                                           name="Items[@index].UnitPrice"
+                                           data-name="UnitPrice"
+                                           value="@rawPrice" />
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-sm-5 col-xl-2">
+                                <label class="form-label">Tình trạng</label>
+                                <select class="form-select" name="Items[@index].CopyCondition" data-name="CopyCondition">
+                                    <option value="New" selected="@(line.CopyCondition == "New")">Mới</option>
+                                    <option value="Good" selected="@(line.CopyCondition == "Good")">Tốt</option>
+                                    <option value="Fair" selected="@(line.CopyCondition == "Fair")">Trung bình</option>
+                                    <option value="Damaged" selected="@(line.CopyCondition == "Damaged")">Hỏng</option>
+                                </select>
+                            </div>
+
+                            <div class="col-6 col-xl-2">
+                                <label class="form-label">Vị trí lưu trữ</label>
+                                <select class="form-select" name="Items[@index].LocationId" data-name="LocationId">
+                                    <option value="">-- Chọn kệ --</option>
+                                    @foreach (var loc in locations)
+                                    {
+                                        <option value="@loc.LocationId" selected="@(line.LocationId == loc.LocationId)">
+                                            @loc.LocationCode - @loc.LocationName
+                                        </option>
+                                    }
+                                </select>
+                            </div>
                         </div>
                     </div>
-                </div>
-                index++;
-            }
-        </div>
-
-        <div class="card-body border-top">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" id="addReceiptLine">
+                    index++;
+                }
+            </div>
+            <div class="d-flex">
+                <button type="button" class="btn btn-outline-primary btn-sm ms-auto" id="addReceiptLine">
                     <i class="bi bi-plus-lg me-1"></i>Thêm dòng sách
-                </button>
-
-                <button type="button"
-                        class="btn btn-link btn-sm text-decoration-none px-0"
-                        data-bs-toggle="modal"
-                        data-bs-target="#quickBookModal">
-                    Nếu là đầu sách mới, tạo nhanh tại đây
                 </button>
             </div>
         </div>
 
-        <div class="card-footer bg-light d-flex flex-wrap align-items-center gap-3">
+        <div class="card-footer bg-light d-flex flex-wrap align-items-center">
             <div class="d-flex flex-wrap align-items-center gap-3 small">
                 <div>
                     <span class="text-muted">Tổng số lượng:</span>
@@ -189,7 +185,7 @@
 
 <!-- Modal tạo nhanh đầu sách -->
 <div class="modal fade" id="quickBookModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <form class="modal-content" id="quickBookForm">
             @Html.AntiForgeryToken()
             <div class="modal-header">
@@ -198,16 +194,18 @@
             </div>
             <div class="modal-body">
                 <div id="quickBookError" class="alert alert-danger d-none"></div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Nhan đề <span class="text-danger">*</span></label>
-                    <input name="Title" class="form-control" maxlength="255" placeholder="VD: Dế Mèn phiêu lưu ký" required />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">ISBN</label>
-                    <input name="ISBN" class="form-control" maxlength="20" placeholder="VD: 978-604-2-12345-6" />
-                </div>
+
                 <div class="row g-3">
-                    <div class="col-md-6">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Nhan đề <span class="text-danger">*</span></label>
+                        <input name="Title" class="form-control" maxlength="255" placeholder="VD: Dế Mèn phiêu lưu ký" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">ISBN</label>
+                        <input name="ISBN" class="form-control" maxlength="20" placeholder="VD: 978-604-2-12345-6" />
+                    </div>
+
+                    <div class="col-md-5">
                         <label class="form-label">Nhà xuất bản</label>
                         <select name="PublisherId" class="w-100 js-searchable-select" data-placeholder="-- Chọn nhà xuất bản --">
                             <option value="">-- Chọn nhà xuất bản --</option>
@@ -217,7 +215,7 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label class="form-label">Ngôn ngữ</label>
                         <select name="LanguageId" class="w-100 js-searchable-select" data-placeholder="-- Chọn ngôn ngữ --">
                             <option value="">-- Chọn ngôn ngữ --</option>
@@ -227,16 +225,21 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-3">
                         <label class="form-label">Năm xuất bản</label>
                         <input name="PublicationYear" type="number" min="1000" max="9999" class="form-control" placeholder="VD: 2024" />
                     </div>
                 </div>
-                <div class="form-text mt-2">Có thể bổ sung tác giả, thể loại và ảnh bìa sau khi lập phiếu.</div>
+
+                <div class="form-text mt-3">
+                    <i class="bi bi-info-circle me-1"></i>Có thể bổ sung tác giả, thể loại và ảnh bìa sau khi lập phiếu.
+                </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                <button type="submit" class="btn btn-primary">Tạo đầu sách</button>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Tạo đầu sách
+                </button>
             </div>
         </form>
     </div>

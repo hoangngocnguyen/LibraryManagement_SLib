@@ -12,6 +12,9 @@
     <ProjectReference Include="..\SLib23T1080015.DataLayer.Interfaces\SLib23T1080015.DataLayer.Interfaces.csproj" />
     <ProjectReference Include="..\SLib23T1080015.DataLayer.SQLServer\SLib23T1080015.DataLayer.SQLServer.csproj" />
     <ProjectReference Include="..\SLib23T1080015.Models\SLib23T1080015.Models.csproj" />
+
+    <!-- Bỏ qua thư mục lưu ảnh upload để dotnet watch không restart khi up ảnh -->
+    <Watch Remove="wwwroot\uploads\**" />
   </ItemGroup>
 
 </Project>

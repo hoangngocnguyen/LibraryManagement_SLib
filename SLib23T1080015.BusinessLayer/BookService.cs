@@ -166,14 +166,8 @@ public class BookService
         if (dto.ISBN is not null && await _books.IsIsbnDuplicatedAsync(dto.ISBN, excludeId))
             throw new BusinessException("ISBN đã tồn tại trong hệ thống.", nameof(dto.ISBN));
 
-        var isCreate = excludeId == 0;
         var authorsList = dto.SelectedAuthorIds ?? [];
         var categoriesList = dto.SelectedCategoryIds ?? [];
-
-        if (!isCreate && authorsList.Count == 0)
-            throw new BusinessException("Vui lòng chọn ít nhất một tác giả.", nameof(dto.SelectedAuthorIds));
-        if (!isCreate && categoriesList.Count == 0)
-            throw new BusinessException("Vui lòng chọn ít nhất một thể loại.", nameof(dto.SelectedCategoryIds));
 
         if (authorsList.Count > 0)
         {
