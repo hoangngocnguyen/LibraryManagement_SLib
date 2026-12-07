@@ -131,6 +131,23 @@ public class BookService
         return await _books.RestoreAsync(id);
     }
 
+    public async Task<(int DeletedCount, int BlockedCount)> DeletePermanentAsync(IEnumerable<int> bookIds)
+    {
+        var ids = (bookIds ?? []).Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0)
+            throw new BusinessException("Vui lòng chọn ít nhất một đầu sách để xóa.");
+
+        var (deletedCount, blockedCount, coverPaths) = await _books.DeletePermanentBatchAsync(ids);
+
+        // Chỉ xóa file ảnh bìa vật lý sau khi DB transaction đã commit thành công
+        foreach (var path in coverPaths)
+        {
+            DeleteCover(path);
+        }
+
+        return (deletedCount, blockedCount);
+    }
+
     private async Task ValidateAsync(BookEditDto dto, int excludeId)
     {
         ArgumentNullException.ThrowIfNull(dto);

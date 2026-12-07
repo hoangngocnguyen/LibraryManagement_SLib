@@ -4,6 +4,7 @@
     var pagination = (PagedResult<BookListDto>)ViewBag.Result;
     var filter = (BookSearchFilter)ViewBag.Filter;
     var blankCover = Url.Content("~/images/blank-cover.jpg");
+    var isAdmin = User.IsInRole(WebUserRoles.Administrator);
 
     var hasAnyFilter = !string.IsNullOrWhiteSpace(filter.SearchKeyword)
         || filter.CategoryIds.Count > 0
@@ -36,6 +37,12 @@ else
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light text-uppercase small text-muted border-bottom">
                 <tr class="text-nowrap">
+                    @if (isAdmin)
+                    {
+                        <th class="text-center py-2.5" style="width: 40px;">
+                            <input type="checkbox" class="form-check-input" id="chkSelectAllBooks" title="Chọn tất cả đầu sách đủ điều kiện xóa" />
+                        </th>
+                    }
                     <th class="text-center py-2.5 col-cover" style="width: 68px;">Bìa</th>
                     <th class="py-2.5">Nhan đề / ISBN</th>
                     <th class="d-none d-lg-table-cell py-2.5">Tác giả</th>
@@ -50,6 +57,17 @@ else
                 @foreach (var item in Model)
                 {
                     <tr>
+                        @if (isAdmin)
+                        {
+                            <td class="text-center">
+                                <input type="checkbox"
+                                       class="form-check-input chk-book-item"
+                                       value="@item.BookId"
+                                       data-book-title="@item.Title"
+                                       disabled="@(!item.CanDeletePermanently)"
+                                       title="@(item.CanDeletePermanently ? "Chọn để xóa vĩnh viễn" : "Không thể xóa vì đầu sách đã có lịch sử mượn/trả hoặc bản sao đang được mượn/đặt trước")" />
+                            </td>
+                        }
                         <td class="text-center">
                             <img src="@(!string.IsNullOrEmpty(item.CoverImagePath) ? item.CoverImagePath : blankCover)"
                                  alt="Bìa @item.Title"
@@ -164,6 +182,41 @@ else
                                    aria-label="Sửa @item.Title">
                                     <i class="bi bi-pencil-square"></i>
                                 </a>
+                                @if (isAdmin)
+                                {
+                                    <div class="dropdown d-inline-block">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                title="Thao tác khác">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                @if (item.CanDeletePermanently)
+                                                {
+                                                    <button type="button"
+                                                            class="dropdown-item text-danger"
+                                                            data-delete-permanent-single
+                                                            data-book-id="@item.BookId"
+                                                            data-book-title="@item.Title">
+                                                        <i class="bi bi-trash me-2"></i>Xóa vĩnh viễn
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button"
+                                                            class="dropdown-item text-muted"
+                                                            disabled
+                                                            title="Đã phát sinh dữ liệu mượn/trả">
+                                                        <i class="bi bi-lock me-2"></i>Không thể xóa vĩnh viễn
+                                                    </button>
+                                                }
+                                            </li>
+                                        </ul>
+                                    </div>
+                                }
                             </div>
                         </td>
                     </tr>

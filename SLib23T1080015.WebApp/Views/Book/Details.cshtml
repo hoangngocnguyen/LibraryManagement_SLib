@@ -161,6 +161,77 @@
 <!-- Modals thao tác bản sao -->
 <partial name="_BookCopyModals" model="Model" />
 
+@if (User.IsInRole(WebUserRoles.Administrator))
+{
+    <!-- Danger Zone: Xóa vĩnh viễn đầu sách -->
+    <div class="border border-danger-subtle rounded bg-opacity-25 px-3 py-3 mt-4 mb-4 d-flex flex-wrap align-items-center gap-3">
+    <div>
+        <div class="fw-semibold text-dark">Xóa vĩnh viễn đầu sách</div>
+        @if (Model.CanDeletePermanently)
+        {
+            <div class="text-muted small">
+                Xóa hoàn toàn đầu sách và các bản sao đi kèm khỏi hệ thống. Thao tác này không thể hoàn tác.
+            </div>
+        }
+        else
+        {
+            <div class="text-muted small">
+                Không thể xóa vì đầu sách đã có dữ liệu mượn trả. Bạn có thể dùng chức năng <strong>Ẩn đầu sách</strong> để ngừng lưu hành.
+            </div>
+        }
+    </div>
+
+    <div class="ms-auto">
+        @if (Model.CanDeletePermanently)
+        {
+            <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#deletePermanentDetailModal">
+                <i class="bi bi-trash me-1"></i>Xóa vĩnh viễn
+            </button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" disabled>
+                <i class="bi bi-lock me-1"></i>Không thể xóa
+            </button>
+        }
+    </div>
+</div>
+
+    @if (Model.CanDeletePermanently)
+    {
+        <div class="modal fade" id="deletePermanentDetailModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-danger">
+                    <form asp-action="DeletePermanent" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="bookIds" value="@Model.BookId" />
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title">
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa vĩnh viễn
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-2">
+                                Bạn có chắc chắn muốn xóa vĩnh viễn đầu sách <strong>@Model.Title</strong>?
+                            </p>
+                            <div class="alert alert-warning py-2 px-3 small mb-0">
+                                Toàn bộ bản sao vật lý, ảnh bìa và dữ liệu liên quan sẽ bị xóa vĩnh viễn và <strong>không thể khôi phục</strong>.
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="bi bi-trash me-1"></i>Xác nhận xóa vĩnh viễn
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}
+
 <form id="bookCopyToken" class="d-none">@Html.AntiForgeryToken()</form>
 
 @section Scripts {

@@ -14,4 +14,5 @@ public interface IBookRepository
     Task<bool> RestoreAsync(int bookId);
     Task<bool> HasOnLoanCopiesAsync(int bookId);
     Task<bool> IsIsbnDuplicatedAsync(string isbn, int excludeBookId);
+    Task<(int DeletedCount, int BlockedCount, IList<string> CoverPaths)> DeletePermanentBatchAsync(IEnumerable<int> bookIds);
 }

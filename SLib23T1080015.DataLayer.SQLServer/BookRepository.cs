@@ -41,7 +41,14 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
                 SELECT COUNT(*) 
                 FROM dbo.BookCopies cp 
                 WHERE cp.BookId = b.BookId AND cp.IsActive = 1 AND cp.CopyStatus = 'Available'
-            ) AS AvailableCopies
+            ) AS AvailableCopies,
+            CASE WHEN EXISTS (
+                SELECT 1
+                FROM dbo.BookCopies cp
+                LEFT JOIN dbo.LoanItems li ON li.BookCopyId = cp.BookCopyId
+                WHERE cp.BookId = b.BookId
+                  AND (li.BookCopyId IS NOT NULL OR cp.CopyStatus IN ('OnLoan', 'Reserved'))
+            ) THEN 0 ELSE 1 END AS CanDeletePermanently
         FROM dbo.Books b 
         LEFT JOIN dbo.Publishers p ON p.PublisherId = b.PublisherId 
         LEFT JOIN dbo.Languages l ON l.LanguageId = b.LanguageId";
@@ -203,7 +210,14 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
                     SELECT COUNT(*) 
                     FROM dbo.BookCopies cp 
                     WHERE cp.BookId = b.BookId AND cp.IsActive = 1 AND cp.CopyStatus = 'Available'
-                ) AS AvailableCopies
+                ) AS AvailableCopies,
+                CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM dbo.BookCopies cp
+                    LEFT JOIN dbo.LoanItems li ON li.BookCopyId = cp.BookCopyId
+                    WHERE cp.BookId = b.BookId
+                      AND (li.BookCopyId IS NOT NULL OR cp.CopyStatus IN ('OnLoan', 'Reserved'))
+                ) THEN 0 ELSE 1 END AS CanDeletePermanently
             FROM dbo.Books b 
             LEFT JOIN dbo.Publishers p ON p.PublisherId = b.PublisherId 
             LEFT JOIN dbo.Languages l ON l.LanguageId = b.LanguageId 
@@ -400,5 +414,74 @@ public class BookRepository(DbHelper dbHelper) : IBookRepository
             "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Books WHERE ISBN = @isbn AND BookId <> @excludeBookId) THEN 1 ELSE 0 END",
             new { isbn, excludeBookId }
         );
+    }
+
+    public async Task<(int DeletedCount, int BlockedCount, IList<string> CoverPaths)> DeletePermanentBatchAsync(IEnumerable<int> bookIds)
+    {
+        var ids = bookIds.Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0)
+            return (0, 0, Array.Empty<string>());
+
+        using var c = _dbHelper.GetConnection();
+        await c.OpenAsync();
+        using var tx = c.BeginTransaction();
+        try
+        {
+            const string checkSql = @"
+                SELECT b.BookId,
+                       b.CoverImagePath,
+                       CASE WHEN EXISTS (
+                           SELECT 1
+                           FROM dbo.BookCopies cp
+                           LEFT JOIN dbo.LoanItems li ON li.BookCopyId = cp.BookCopyId
+                           WHERE cp.BookId = b.BookId
+                             AND (li.BookCopyId IS NOT NULL OR cp.CopyStatus IN ('OnLoan', 'Reserved'))
+                       ) THEN 0 ELSE 1 END AS CanDelete
+                FROM dbo.Books b
+                WHERE b.BookId IN @ids";
+
+            var rows = (await c.QueryAsync<(int BookId, string? CoverImagePath, bool CanDelete)>(checkSql, new { ids }, tx)).ToList();
+            var validIds = rows.Where(r => r.CanDelete).Select(r => r.BookId).ToList();
+            var blockedCount = rows.Count(r => !r.CanDelete);
+            var coverPaths = rows.Where(r => r.CanDelete && !string.IsNullOrWhiteSpace(r.CoverImagePath))
+                                 .Select(r => r.CoverImagePath!)
+                                 .ToList();
+
+            if (validIds.Count == 0)
+            {
+                tx.Rollback();
+                return (0, blockedCount, Array.Empty<string>());
+            }
+
+            // Lưu các BatchId bị ảnh hưởng để dọn phiếu nhập rỗng nếu không còn dòng nào
+            var affectedBatchIds = (await c.QueryAsync<int>(
+                "SELECT DISTINCT BatchId FROM dbo.AcquisitionBatchItems WHERE BookId IN @validIds",
+                new { validIds }, tx)).ToList();
+
+            // Xóa theo đúng thứ tự khóa ngoại
+            await c.ExecuteAsync("DELETE dbo.BookCopies WHERE BookId IN @validIds", new { validIds }, tx);
+            await c.ExecuteAsync("DELETE dbo.AcquisitionBatchItems WHERE BookId IN @validIds", new { validIds }, tx);
+
+            if (affectedBatchIds.Count > 0)
+            {
+                await c.ExecuteAsync(@"
+                    DELETE dbo.AcquisitionBatches
+                    WHERE BatchId IN @affectedBatchIds
+                      AND NOT EXISTS (SELECT 1 FROM dbo.AcquisitionBatchItems bi WHERE bi.BatchId = dbo.AcquisitionBatches.BatchId)",
+                    new { affectedBatchIds }, tx);
+            }
+
+            await c.ExecuteAsync("DELETE dbo.BookAuthors WHERE BookId IN @validIds", new { validIds }, tx);
+            await c.ExecuteAsync("DELETE dbo.BookCategories WHERE BookId IN @validIds", new { validIds }, tx);
+            var deletedCount = await c.ExecuteAsync("DELETE dbo.Books WHERE BookId IN @validIds", new { validIds }, tx);
+
+            tx.Commit();
+            return (deletedCount, blockedCount, coverPaths);
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
     }
 }

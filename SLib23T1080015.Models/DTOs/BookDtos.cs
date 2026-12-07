@@ -39,6 +39,8 @@ public class BookListDto
     public int TotalCopies { get; set; }
     public int AvailableCopies { get; set; }
     public bool IsActive { get; set; }
+    /// <summary>Đầu sách có đủ điều kiện xóa vĩnh viễn không (chưa từng mượn/trả, không có bản sao đang mượn/đặt trước)</summary>
+    public bool CanDeletePermanently { get; set; }
 }
 
 public class BookDetailDto : BookListDto

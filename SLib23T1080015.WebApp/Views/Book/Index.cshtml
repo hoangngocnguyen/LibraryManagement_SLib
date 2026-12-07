@@ -40,8 +40,8 @@
     <!-- Thanh công cụ: Tìm kiếm + Bộ lọc + Sắp xếp + Nút hành động -->
     <div class="d-flex flex-wrap align-items-center gap-2">
         <!-- Cụm tìm kiếm, lọc và sắp xếp -->
-        <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2 flex-grow-1" style="max-width: 680px;">
-            <div class="input-group input-group-sm border rounded-3 bg-white flex-grow-1">
+        <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2 flex-grow-1" style="max-width: 760px;">
+            <div class="input-group border rounded-3 bg-white flex-grow-1">
                 <input type="text"
                        id="txtSearchKeyword"
                        name="SearchKeyword"
@@ -51,14 +51,14 @@
                        autocomplete="off" />
                 <span id="searchSpinner" class="spinner-border spinner-border-sm text-primary align-self-center me-1 d-none" role="status" aria-hidden="true"></span>
                 <button type="submit"
-                        class="btn btn-link text-body border-0 shadow-none text-decoration-none px-2"
+                        class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3"
                         title="Tìm kiếm">
                     <i class="bi bi-search"></i>
                 </button>
             </div>
 
             <button type="button"
-                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap"
+                    class="btn btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap"
                     data-bs-toggle="modal"
                     data-bs-target="#bookFilterModal"
                     title="Bộ lọc nâng cao">
@@ -72,8 +72,8 @@
 
             <select id="selSortBy"
                     name="SortBy"
-                    class="form-select form-select-sm text-nowrap"
-                    style="width: auto; min-width: 175px;"
+                    class="form-select text-nowrap"
+                    style="width: auto; min-width: 215px;"
                     title="Sắp xếp danh sách"
                     onchange="document.querySelector('#bookFilterForm input[name=PageIndex]').value='1'; this.form.submit();">
                 <option value="newest" selected="@(currentSortBy == "newest")">Mới cập nhật / Mới thêm</option>
@@ -88,11 +88,11 @@
 
         <!-- Cụm nút hành động ở góc phải -->
         <div class="d-flex align-items-center gap-2 ms-xl-auto">
-            <a asp-action="Receive" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap">
+            <a asp-action="Receive" class="btn btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap">
                 <i class="bi bi-receipt"></i>
                 <span>Lập phiếu nhập</span>
             </a>
-            <a asp-action="Create" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 text-nowrap">
+            <a asp-action="Create" class="btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap">
                 <i class="bi bi-plus-lg"></i>
                 <span>Bổ sung đầu sách</span>
             </a>
@@ -278,9 +278,62 @@
     </div>
 </form>
 
+@if (User.IsInRole(WebUserRoles.Administrator))
+{
+    <!-- Thanh hành động ngữ cảnh (Bulk Action Bar) -->
+    <div id="bookBulkActionBar" class="d-none alert alert-danger border-danger-subtle py-2 px-3 mb-2 justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small fw-semibold">
+            Đã chọn <span id="selectedBookCount">0</span> đầu sách
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnClearBookSelection" class="btn btn-sm btn-outline-secondary">
+                Bỏ chọn
+            </button>
+            <button type="button" id="btnBulkDeleteBooks" class="btn btn-sm btn-danger">
+                <i class="bi bi-trash me-1"></i>Xóa vĩnh viễn
+            </button>
+        </div>
+    </div>
+}
+
 <div id="bookListContainer">
     <partial name="_BookListTable" model="Model" />
 </div>
+
+@if (User.IsInRole(WebUserRoles.Administrator))
+{
+    <!-- Modal xác nhận Xóa vĩnh viễn -->
+    <div class="modal fade" id="deletePermanentModal" tabindex="-1" aria-labelledby="deletePermanentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-danger">
+                <form id="deletePermanentForm" asp-action="DeletePermanent" method="post">
+                    @Html.AntiForgeryToken()
+                    <div id="deletePermanentHiddenInputs"></div>
+
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title" id="deletePermanentModalLabel">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa vĩnh viễn
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="deletePermanentMessage" class="mb-2"></p>
+                        <div class="alert alert-warning py-2 px-3 small mb-0">
+                            <i class="bi bi-shield-exclamation me-1"></i>
+                            <strong>Cảnh báo:</strong> Hành động này <strong>không thể khôi phục</strong>. Các đầu sách đã có lịch sử mượn/trả sẽ tự động được hệ thống bảo vệ và bỏ qua.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            <i class="bi bi-trash me-1"></i>Xóa vĩnh viễn
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
 
 @section Scripts {
     <script>
@@ -323,6 +376,7 @@
                 const html = await response.text();
                 listContainer.innerHTML = html;
                 highlightSearchResults(searchInput?.value || '');
+                window.BookIndexDelete?.refresh();
                 window.history.replaceState({}, '', targetUrl);
             } catch (err) {
                 if (err.name === 'AbortError') return;
@@ -474,4 +528,5 @@
             fetchBookList();
         }
     </script>
+    <script src="~/js/book-index.js" asp-append-version="true"></script>
 }

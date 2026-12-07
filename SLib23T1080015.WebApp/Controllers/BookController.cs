@@ -197,6 +197,35 @@ public partial class BookController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = WebUserRoles.Administrator)]
+    public async Task<IActionResult> DeletePermanent(int[] bookIds)
+    {
+        if (bookIds is null || bookIds.Length == 0)
+        {
+            TempData["ErrorMessage"] = "Vui lòng chọn ít nhất một đầu sách để xóa vĩnh viễn.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            var (deleted, blocked) = await bookService.DeletePermanentAsync(bookIds);
+            if (deleted > 0 && blocked > 0)
+                TempData["SuccessMessage"] = $"Đã xóa vĩnh viễn {deleted} đầu sách; bỏ qua {blocked} đầu sách do đã phát sinh dữ liệu mượn trả.";
+            else if (deleted > 0)
+                TempData["SuccessMessage"] = $"Đã xóa vĩnh viễn {deleted} đầu sách.";
+            else
+                TempData["ErrorMessage"] = "Không thể xóa vĩnh viễn vì đầu sách đã phát sinh dữ liệu mượn trả hoặc đang có bản sao được mượn/đặt trước.";
+        }
+        catch (BusinessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id, string? returnUrl = null)
     {
         try

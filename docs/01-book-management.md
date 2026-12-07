@@ -20,10 +20,11 @@ BookCopy 1 ── * LoanItems
 
 ### Đầu sách
 
-1. Danh sách và tìm kiếm đi qua `BookController.Index` → `BookService.SearchAsync` → `BookRepository.SearchAsync`; hỗ trợ từ khóa, bộ lọc, sắp xếp và phân trang.
-2. Tạo/sửa đi qua `BookController.Create/Edit` → `BookService.AddAsync/UpdateAsync` → `BookRepository.AddAsync/UpdateAsync`. Nhan đề bắt buộc, ISBN tùy chọn nhưng duy nhất. Tạo nhanh có thể chỉ cần nhan đề; biên mục đầy đủ khi sửa yêu cầu ít nhất một tác giả và một thể loại.
-3. Ảnh bìa được kiểm tra loại JPG/PNG/WebP và giới hạn 5 MB. Khi sửa, ảnh cũ được giữ nếu không tải ảnh mới; file cũ chỉ bị xóa sau khi cập nhật dữ liệu thành công.
-4. Ẩn đầu sách dùng `BookService.DeleteAsync`; không cho ẩn khi còn bản sao đang mượn. Khôi phục dùng `RestoreAsync` và kiểm tra lại ISBN.
+1. **Danh sách, tìm kiếm tức thời & lọc đa tiêu chí:** đi qua `BookController.Index` → `BookService.SearchAsync` → `BookRepository.SearchAsync`. Mặc định chỉ hiển thị đầu sách `IsActive = 1` (có tùy chọn `IncludeInactive` để khôi phục). Giao diện hỗ trợ tìm kiếm tức thời (AJAX Partial `_BookListTable.cshtml` + highlight từ khóa), lọc đa chọn theo thể loại/tác giả/NXB/ngôn ngữ, lọc tình trạng kho (`StockStatus`), sắp xếp theo nhiều tiêu chí (`SortBy`) và phân trang.
+2. **Tạo/sửa:** đi qua `BookController.Create/Edit` → `BookService.AddAsync/UpdateAsync` → `BookRepository.AddAsync/UpdateAsync`. Nhan đề bắt buộc, ISBN tùy chọn nhưng duy nhất. Tạo nhanh (`Create.cshtml`) có thể chỉ cần nhan đề với 2 chế độ lưu (`Lưu & Nhập tiếp` / `Lưu & Tiếp tục cập nhật`); biên mục đầy đủ khi sửa (`Edit.cshtml`) yêu cầu ít nhất một tác giả và một thể loại (dùng Tom Select, hỗ trợ thêm nhanh tác giả).
+3. **Ảnh bìa:** kiểm tra loại JPG/PNG/WebP và giới hạn 5 MB. Khi sửa, ảnh cũ được giữ nếu không tải ảnh mới; file cũ chỉ bị xóa sau khi cập nhật dữ liệu thành công.
+4. **Ẩn và khôi phục:** Ẩn đầu sách dùng `BookService.DeleteAsync`; không cho ẩn khi còn bản sao đang mượn. Khôi phục dùng `RestoreAsync` và kiểm tra lại ISBN.
+5. **Xóa vĩnh viễn (`ADMIN`):** dùng `BookController.DeletePermanent` → `BookService.DeletePermanentAsync` → `BookRepository.DeletePermanentBatchAsync` (dùng chung cho xóa đơn lẻ trên `Details`/menu `⋮` và xóa hàng loạt qua checkbox + Bulk Action Bar trên `Index`). Hệ thống kiểm tra lại từ DB và chỉ cho phép xóa các đầu sách có `CanDeletePermanently == true` (chưa từng phát sinh `LoanItems` và không có bản sao đang `OnLoan`/`Reserved`). Transaction xóa theo thứ tự `BookCopies` → `AcquisitionBatchItems` (tự dọn `AcquisitionBatches` rỗng) → `BookAuthors`/`BookCategories` → `Books`, sau đó mới xóa file ảnh bìa vật lý.
 
 ### Phiếu nhập và bản sao
 
@@ -45,14 +46,15 @@ BookCopy 1 ── * LoanItems
 
 | Thành phần | Trách nhiệm |
 | --- | --- |
-| `BookController.cs`, `BookController.Copies.cs`, `BookController.Acquisitions.cs` | Routes cho danh mục, chi tiết, thao tác bản sao, lập phiếu và Quick-Create. |
-| `BookService` | Kiểm tra và xử lý vòng đời đầu sách, ISBN, ảnh bìa. |
-| `BookCopyService` | Kiểm tra và xử lý bản sao đơn lẻ/hàng loạt, vị trí, trạng thái, xóa và in tem. |
+| `BookController.cs`, `BookController.Copies.cs`, `BookController.Acquisitions.cs` | Routes cho danh mục, chi tiết, ẩn/khôi phục, xóa vĩnh viễn (`ADMIN`), thao tác bản sao, lập phiếu và Quick-Create. |
+| `BookService` | Kiểm tra và xử lý vòng đời đầu sách, ISBN, ảnh bìa, xóa vĩnh viễn (`DeletePermanentAsync`). |
+| `BookCopyService` | Kiểm tra và xử lý bản sao đơn lẻ/hàng loạt, vị trí, trạng thái, xóa mềm và in tem. |
 | `AcquisitionBatchService` | Kiểm tra phiếu và từng dòng trước khi ghi nhập kho. |
-| `IBookRepository` / `BookRepository` | Tìm kiếm, đọc, tạo, sửa, ẩn/khôi phục đầu sách và kiểm tra ISBN. |
+| `IBookRepository` / `BookRepository` | Tìm kiếm, đọc, tạo, sửa, ẩn/khôi phục, kiểm tra `CanDeletePermanently` và xóa vĩnh viễn trong transaction. |
 | `IBookCopyRepository` / `BookCopyRepository` | Đọc và cập nhật bản sao, kiểm tra mã vạch/lịch sử sử dụng. |
 | `IAcquisitionBatchRepository` / `AcquisitionBatchRepository` | Đọc/sửa phiếu; ghi phiếu, dòng và bản sao trong transaction. |
-| `BookDtos.cs`, `Entities/` | DTO cho đầu sách, bản sao, phiếu nhập và entity tương ứng. |
+| `BookDtos.cs`, `Entities/` | DTO cho đầu sách (`CanDeletePermanently`), bản sao, phiếu nhập và entity tương ứng. |
+| `_BookListTable.cshtml`, `book-index.js`, `_BookCopiesSection.cshtml`, `book-details.js` | Partial views và JS cho tìm kiếm tức thời, highlight, chọn/xóa hàng loạt, lọc và sắp xếp bảng. |
 
 ## 4. Cơ sở dữ liệu và script
 
