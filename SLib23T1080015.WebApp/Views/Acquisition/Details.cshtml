@@ -10,14 +10,26 @@
     <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu nhập
     </a>
-    <a asp-controller="Book"
-       asp-action="PrintReceiptLabels"
-       asp-route-batchId="@Model.BatchId"
-       asp-route-returnUrl="@Context.Request.Path"
-       target="_blank"
-       class="btn btn-primary btn-sm">
-        <i class="bi bi-printer me-1"></i>In tất cả tem phiếu này
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.Items.Count > 0)
+        {
+            var firstItem = Model.Items[0];
+            <button type="button"
+                    class="btn btn-outline-primary btn-sm btn-edit-acquisition"
+                    data-book-id="@firstItem.BookId"
+                    data-unit-price="@((firstItem.UnitPrice ?? 0).ToString("0.##", CultureInfo.InvariantCulture))">
+                <i class="bi bi-pencil-square me-1"></i>Sửa phiếu nhập
+            </button>
+        }
+        <a asp-controller="Book"
+           asp-action="PrintReceiptLabels"
+           asp-route-batchId="@Model.BatchId"
+           asp-route-returnUrl="@Context.Request.Path"
+           target="_blank"
+           class="btn btn-primary btn-sm">
+            <i class="bi bi-printer me-1"></i>In tất cả tem phiếu này
+        </a>
+    </div>
 </div>
 
 <div class="card card-outline card-primary mb-4">
@@ -103,14 +115,25 @@
                             <td class="text-end text-nowrap">@(item.UnitPrice.HasValue ? $"{item.UnitPrice.Value:N0} đ" : "—")</td>
                             <td class="text-end fw-semibold text-danger text-nowrap pe-4">@item.LineTotal.ToString("N0", viCulture) đ</td>
                             <td class="text-center">
-                                <a asp-controller="Book"
-                                   asp-action="Details"
-                                   asp-route-id="@item.BookId"
-                                   asp-route-batchId="@Model.BatchId"
-                                   asp-fragment="copySection"
-                                   class="btn btn-sm btn-outline-primary text-nowrap">
-                                    Xem bản sao
-                                </a>
+                                <div class="d-inline-flex flex-wrap justify-content-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary btn-edit-acquisition"
+                                            data-book-id="@item.BookId"
+                                            data-book-title="@item.BookTitle"
+                                            data-unit-price="@((item.UnitPrice ?? 0).ToString("0.##", CultureInfo.InvariantCulture))"
+                                            title="Sửa ngày nhập, nhà cung cấp, ghi chú và đơn giá dòng này">
+                                        <i class="bi bi-pencil-square me-1"></i>Sửa
+                                    </button>
+                                    <a asp-controller="Book"
+                                       asp-action="Details"
+                                       asp-route-id="@item.BookId"
+                                       asp-route-batchId="@Model.BatchId"
+                                       asp-fragment="copySection"
+                                       class="btn btn-sm btn-outline-secondary text-nowrap"
+                                       title="Xem các bản sao thuộc phiếu nhập">
+                                        Xem bản sao
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -119,3 +142,139 @@
         </div>
     }
 </div>
+
+<div class="modal fade" id="editAcquisitionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6">Sửa thông tin phiếu nhập</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="editAcquisitionError" class="alert alert-danger d-none" role="alert"></div>
+                <input type="hidden" id="editAcquisitionBookId" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Mã phiếu</label>
+                    <input type="text" class="form-control font-monospace" value="@Model.BatchCode" readonly />
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label for="editAcquisitionDate" class="form-label fw-semibold">Ngày nhập</label>
+                        <input type="date" id="editAcquisitionDate" class="form-control" value="@Model.AcquisitionDate.ToString("yyyy-MM-dd", viCulture)" max="@DateTime.Today.ToString("yyyy-MM-dd", viCulture)" />
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="editAcquisitionPriceDisplay" class="form-label fw-semibold">Đơn giá dòng đầu sách</label>
+                        <div class="input-group">
+                            <input type="text" id="editAcquisitionPriceDisplay" class="form-control text-end" inputmode="numeric" />
+                            <span class="input-group-text">đ</span>
+                        </div>
+                        <input type="hidden" id="editAcquisitionPriceValue" />
+                    </div>
+                    <div class="col-12">
+                        <label for="editAcquisitionSupplier" class="form-label fw-semibold">Nhà cung cấp / Nguồn</label>
+                        <input type="text" id="editAcquisitionSupplier" class="form-control" maxlength="200" value="@Model.SupplierName" />
+                    </div>
+                    <div class="col-12">
+                        <label for="editAcquisitionNotes" class="form-label fw-semibold">Ghi chú phiếu nhập</label>
+                        <textarea id="editAcquisitionNotes" class="form-control" rows="3" maxlength="500">@Model.Notes</textarea>
+                    </div>
+                </div>
+                <div id="editAcquisitionLineTitle" class="small text-muted mt-3 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" id="btnSaveAcquisition" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check2 me-1"></i>Lưu và đồng bộ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="acquisitionEditToken" class="d-none">@Html.AntiForgeryToken()</form>
+
+@section Scripts {
+<script>
+(function () {
+    const batchId = @Model.BatchId;
+    const updateUrl = '@Url.Action("UpdateBatch", "Book")';
+    const token = document.querySelector('#acquisitionEditToken input[name="__RequestVerificationToken"]')?.value || '';
+    const modalElement = document.getElementById('editAcquisitionModal');
+    const modal = modalElement ? bootstrap.Modal.getOrCreateInstance(modalElement) : null;
+
+    const dateInput = document.getElementById('editAcquisitionDate');
+    const priceDisplay = document.getElementById('editAcquisitionPriceDisplay');
+    const priceValue = document.getElementById('editAcquisitionPriceValue');
+    const supplierInput = document.getElementById('editAcquisitionSupplier');
+    const notesInput = document.getElementById('editAcquisitionNotes');
+    const bookIdInput = document.getElementById('editAcquisitionBookId');
+    const errorBox = document.getElementById('editAcquisitionError');
+
+    priceDisplay?.addEventListener('input', () => {
+        const digits = priceDisplay.value.replace(/\D/g, '');
+        priceValue.value = digits;
+        priceDisplay.value = digits ? Number(digits).toLocaleString('vi-VN') : '';
+    });
+
+    document.querySelectorAll('.btn-edit-acquisition').forEach(button => {
+        button.addEventListener('click', () => {
+            const rawPrice = button.dataset.unitPrice || '0';
+            const digits = rawPrice.replace(/[^0-9]/g, '');
+            bookIdInput.value = button.dataset.bookId || '';
+            priceValue.value = digits;
+            priceDisplay.value = digits ? Number(digits).toLocaleString('vi-VN') : '';
+
+            const lineTitle = document.getElementById('editAcquisitionLineTitle');
+            if (button.dataset.bookTitle) {
+                lineTitle.textContent = 'Đơn giá được cập nhật cho dòng: ' + button.dataset.bookTitle;
+                lineTitle.classList.remove('d-none');
+            } else {
+                lineTitle.classList.add('d-none');
+            }
+
+            errorBox.className = 'alert alert-danger d-none';
+            modal?.show();
+        });
+    });
+
+    document.getElementById('btnSaveAcquisition')?.addEventListener('click', async () => {
+        const saveButton = document.getElementById('btnSaveAcquisition');
+        errorBox.className = 'alert alert-danger d-none';
+
+        if (!dateInput.value) {
+            errorBox.textContent = 'Vui lòng chọn ngày nhập.';
+            errorBox.className = 'alert alert-danger';
+            return;
+        }
+
+        saveButton.disabled = true;
+        try {
+            const response = await fetch(updateUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({
+                    batchId,
+                    bookId: Number(bookIdInput.value),
+                    acquisitionDate: dateInput.value,
+                    unitPrice: priceValue.value ? Number(priceValue.value) : null,
+                    supplierName: supplierInput.value.trim() || null,
+                    notes: notesInput.value.trim() || null
+                })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message || 'Không thể cập nhật phiếu nhập.');
+
+            modal?.hide();
+            window.location.reload();
+        } catch (error) {
+            errorBox.textContent = error.message;
+            errorBox.className = 'alert alert-danger';
+        } finally {
+            saveButton.disabled = false;
+        }
+    });})();
+</script>
+}
