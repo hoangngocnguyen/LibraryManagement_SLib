@@ -13,19 +13,19 @@
     <input type="hidden" name="PageSize" value="@filter.PageSize" />
 
     <div class="d-flex flex-wrap align-items-center gap-2">
-        <!-- Ô tìm kiếm (kính lúp tĩnh bên trái) -->
-        <div class="input-group bg-white rounded-3 border" style="width: 290px; max-width: 100%;">
-            <span class="input-group-text bg-transparent border-0 text-muted pe-1">
-                <i class="bi bi-search"></i>
-            </span>
+        <!-- Ô tìm kiếm-->
+        <div class="input-group bg-white rounded-3 border overflow-hidden" style="width: 330px; max-width: 100%;">
             <input type="text"
                    id="txtAcquisitionSearch"
                    name="SearchKeyword"
                    value="@filter.SearchKeyword"
-                   class="form-control border-0 bg-transparent shadow-none ps-2"
+                   class="form-control border-0 bg-transparent shadow-none"
                    placeholder="Mã phiếu, nhà cung cấp, người lập..."
                    autocomplete="off" />
             <span id="acquisitionSearchSpinner" class="spinner-border spinner-border-sm text-primary align-self-center me-2 d-none" role="status"></span>
+            <button class="btn btn-light border-0 border-start rounded-0 text-body px-3" type="submit" title="Tìm kiếm">
+                <i class="bi bi-search"></i>
+            </button>
         </div>
 
         <!-- Cụm Từ ngày - Đến ngày + Nút Lọc -->

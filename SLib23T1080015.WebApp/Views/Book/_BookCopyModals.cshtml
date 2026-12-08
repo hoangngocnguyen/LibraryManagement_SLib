@@ -43,18 +43,18 @@
                     <label class="form-label small fw-semibold">Tình trạng vật lý</label>
                     <select id="bulkConditionSelect" class="form-select form-select-sm">
                         <option value="">-- Giữ nguyên --</option>
-                        <option value="New">Mới</option>
-                        <option value="Good">Tốt</option>
-                        <option value="Fair">Trung bình</option>
-                        <option value="Damaged">Hỏng</option>
+                        <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW">@DisplayConstant.BOOKCOPIES_COPYCONDITION_NEW</option>
+                        <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD">@DisplayConstant.BOOKCOPIES_COPYCONDITION_GOOD</option>
+                        <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR">@DisplayConstant.BOOKCOPIES_COPYCONDITION_FAIR</option>
+                        <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED">@DisplayConstant.BOOKCOPIES_COPYCONDITION_DAMAGED</option>
                     </select>
                 </div>
                 <div>
                     <label class="form-label small fw-semibold">Trạng thái lưu thông</label>
                     <select id="bulkStatusSelect" class="form-select form-select-sm">
                         <option value="">-- Giữ nguyên --</option>
-                        <option value="Available">Có thể mượn (Available)</option>
-                        <option value="Withdrawn">Thanh lý (Withdrawn)</option>
+                        <option value="@DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE">@DisplayConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE</option>
+                        <option value="@DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN">@DisplayConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN</option>
                     </select>
                     <div class="form-text">Không thể đổi trạng thái các bản sao Đang mượn / Đã đặt / Báo mất.</div>
                 </div>
@@ -96,20 +96,20 @@
                     <div class="col-sm-6">
                         <label class="form-label fw-semibold">Tình trạng vật lý</label>
                         <select id="editCopyCondition" class="form-select">
-                            <option value="New">Mới</option>
-                            <option value="Good">Tốt</option>
-                            <option value="Fair">Trung bình</option>
-                            <option value="Damaged">Hỏng</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW">@DisplayConstant.BOOKCOPIES_COPYCONDITION_NEW</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD">@DisplayConstant.BOOKCOPIES_COPYCONDITION_GOOD</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR">@DisplayConstant.BOOKCOPIES_COPYCONDITION_FAIR</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED">@DisplayConstant.BOOKCOPIES_COPYCONDITION_DAMAGED</option>
                         </select>
                     </div>
                     <div class="col-12">
                         <label class="form-label fw-semibold">Trạng thái lưu thông</label>
                         <select id="editCopyStatus" class="form-select">
-                            <option value="Available">Có thể mượn (Available)</option>
-                            <option value="Withdrawn">Thanh lý (Withdrawn)</option>
-                            <option value="OnLoan">Đang mượn (OnLoan)</option>
-                            <option value="Reserved">Đã đặt trước (Reserved)</option>
-                            <option value="Lost">Báo mất (Lost)</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE">@DisplayConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN">@DisplayConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN">@DisplayConstant.BOOKCOPIES_COPYSTATUS_ONLOAN</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED">@DisplayConstant.BOOKCOPIES_COPYSTATUS_RESERVED</option>
+                            <option value="@DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST">@DisplayConstant.BOOKCOPIES_COPYSTATUS_LOST</option>
                         </select>
                         <div id="editCopyStatusHelp" class="form-text d-none">Trạng thái đang mượn/đặt/mất không thể thay đổi tại màn hình này.</div>
                     </div>

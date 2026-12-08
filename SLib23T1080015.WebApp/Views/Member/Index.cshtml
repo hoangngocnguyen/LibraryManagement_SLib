@@ -6,18 +6,18 @@
 
     string Badge(MemberListDto m) => m.MemberStatus switch
     {
-        "Closed" => "secondary",
-        "Suspended" => "warning",
+        DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED => "secondary",
+        DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED => "warning",
         _ when m.IsCardExpired => "danger",
         _ => "success"
     };
 
     string StatusText(MemberListDto m) => m.MemberStatus switch
     {
-        "Closed" => "Đã đóng",
-        "Suspended" => "Tạm khóa",
-        _ when m.IsCardExpired => "Hết hạn",
-        _ => "Hoạt động"
+        DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED => DisplayConstant.MEMBERS_MEMBERSTATUS_CLOSED,
+        DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED => DisplayConstant.MEMBERS_MEMBERSTATUS_SUSPENDED,
+        _ when m.IsCardExpired => DisplayConstant.MEMBERS_MEMBERSTATUS_EXPIRED,
+        _ => DisplayConstant.MEMBERS_MEMBERSTATUS_ACTIVE
     };
 }
 
@@ -48,10 +48,10 @@
     <div class="col-sm-6 col-md-2">
         <select name="MemberStatus" class="form-select" onchange="this.form.submit()">
             <option value="">-- Trạng thái --</option>
-            <option value="Active" selected="@(f.MemberStatus == "Active")">Hoạt động</option>
-            <option value="Expired" selected="@(f.MemberStatus == "Expired")">Hết hạn</option>
-            <option value="Suspended" selected="@(f.MemberStatus == "Suspended")">Tạm khóa</option>
-            <option value="Closed" selected="@(f.MemberStatus == "Closed")">Đã đóng</option>
+            <option value="@DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE" selected="@(f.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE)">@DisplayConstant.MEMBERS_MEMBERSTATUS_ACTIVE</option>
+            <option value="@DatabaseConstant.MEMBERS_MEMBERSTATUS_EXPIRED" selected="@(f.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_EXPIRED)">@DisplayConstant.MEMBERS_MEMBERSTATUS_EXPIRED</option>
+            <option value="@DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED" selected="@(f.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED)">@DisplayConstant.MEMBERS_MEMBERSTATUS_SUSPENDED</option>
+            <option value="@DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED" selected="@(f.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED)">@DisplayConstant.MEMBERS_MEMBERSTATUS_CLOSED</option>
         </select>
     </div>
 

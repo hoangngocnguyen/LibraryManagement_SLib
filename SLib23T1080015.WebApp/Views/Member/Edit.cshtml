@@ -41,7 +41,7 @@
                 </div>
                 <div class="col-md-6 mb-3">
                     <label asp-for="Gender" class="form-label">Giới tính</label>
-                    <select asp-for="Gender" class="form-select"><option value="">-- Chưa chọn --</option><option value="Male">Nam</option><option value="Female">Nữ</option><option value="Other">Khác</option></select>
+                    <select asp-for="Gender" class="form-select"><option value="">-- Chưa chọn --</option><option value="@DatabaseConstant.MEMBERS_GENDER_MALE">@DisplayConstant.MEMBERS_GENDER_MALE</option><option value="@DatabaseConstant.MEMBERS_GENDER_FEMALE">@DisplayConstant.MEMBERS_GENDER_FEMALE</option><option value="@DatabaseConstant.MEMBERS_GENDER_OTHER">@DisplayConstant.MEMBERS_GENDER_OTHER</option></select>
                 </div>
             </div>
             <div class="row">

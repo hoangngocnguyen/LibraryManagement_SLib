@@ -37,19 +37,19 @@
             else if (string.Equals(Model.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_ACTIVE, StringComparison.OrdinalIgnoreCase) || borrowedItems.Any())
             {
                 <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
-                    Đang mượn
+                    @DisplayConstant.LOANS_LOANSTATUS_ACTIVE
                 </span>
             }
             else if (string.Equals(Model.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_CANCELLED, StringComparison.OrdinalIgnoreCase))
             {
                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
-                    Đã hủy
+                    @DisplayConstant.LOANS_LOANSTATUS_CANCELLED
                 </span>
             }
             else
             {
                 <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
-                    Hoàn tất
+                    @DisplayConstant.LOANS_LOANSTATUS_COMPLETED
                 </span>
             }
         </div>
@@ -166,17 +166,17 @@
                                 @if (isBorrowed)
                                 {
                                     <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
-                                        Đang mượn
+                                        @DisplayConstant.LOANITEMS_ITEMSTATUS_BORROWED
                                     </span>
                                 }
                                 else if (isLost)
                                 {
-                                    <span class="badge bg-dark px-2 py-1">Đã báo mất</span>
+                                    <span class="badge bg-dark px-2 py-1">@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</span>
                                 }
                                 else
                                 {
                                     <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
-                                        Đã trả (@item.ReturnCondition)
+                                        @DisplayConstant.LOANITEMS_ITEMSTATUS_RETURNED (@DisplayMapper.ToReturnConditionText(item.ReturnCondition))
                                     </span>
                                     @if (item.ReturnedAt.HasValue)
                                     {
@@ -247,12 +247,12 @@
                                 <td>
                                     @if (isLost)
                                     {
-                                        <span class="badge bg-dark">Báo mất</span>
+                                        <span class="badge bg-dark">@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</span>
                                     }
                                     else
                                     {
                                         <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
-                                            Trả (@item.ReturnCondition)
+                                            @DisplayConstant.LOANITEMS_ITEMSTATUS_RETURNED (@DisplayMapper.ToReturnConditionText(item.ReturnCondition))
                                         </span>
                                     }
                                 </td>
@@ -287,10 +287,10 @@
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Tình trạng sách khi nhận lại</label>
                         <select name="ReturnCondition" id="returnCondition" class="form-select">
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD" selected>Tốt (Good) - Nguyên vẹn</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_NEW">Mới (New)</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR">Trung bình (Fair) - Hơi sờn</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED">Hư hỏng nặng (Damaged) - Ngừng lưu thông</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD" selected>@DisplayConstant.LOANITEMS_RETURNCONDITION_GOOD - Nguyên vẹn</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_NEW">@DisplayConstant.LOANITEMS_RETURNCONDITION_NEW</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR">@DisplayConstant.LOANITEMS_RETURNCONDITION_FAIR - Hơi sờn</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED">@DisplayConstant.LOANITEMS_RETURNCONDITION_DAMAGED - Ngừng lưu thông</option>
                         </select>
                     </div>
                     <div>
@@ -322,7 +322,7 @@
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-danger py-2 small mb-3">
-                        Bản sao sách này sẽ chuyển sang trạng thái <strong>Đã mất (Lost)</strong> và ngừng lưu thông.
+                        Bản sao sách này sẽ chuyển sang trạng thái <strong>@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</strong> và ngừng lưu thông.
                     </div>
                     <div class="p-2 px-3 rounded-3 bg-light border mb-3">
                         <div class="fw-semibold" id="lostBookTitle"></div>

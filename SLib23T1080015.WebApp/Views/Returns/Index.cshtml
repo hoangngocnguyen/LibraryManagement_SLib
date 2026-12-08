@@ -81,9 +81,9 @@
                                     <td class="fw-semibold">@item.BookTitle</td>
                                     <td>@item.MemberName <span class="badge bg-light text-dark border">@item.MemberCode</span></td>
                                     <td>
-                                        @if(item.ItemStatus=="Lost")
+                                        @if(item.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST)
                                         {
-                                            <span class="badge bg-dark">Báo mất</span>
+                                            <span class="badge bg-dark">@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</span>
                                         }
                                         else if(item.WasOverdue)
                                         {
@@ -91,7 +91,7 @@
                                         }
                                         else
                                         {
-                                            <span class="badge bg-success">Đúng hạn (@item.ReturnCondition)</span>
+                                            <span class="badge bg-success">Đúng hạn (@DisplayMapper.ToReturnConditionText(item.ReturnCondition))</span>
                                         }
                                     </td>
                                     <td>
@@ -135,7 +135,7 @@
                                         }
                                         else
                                         {
-                                            <span class="badge bg-success">Đang mượn</span>
+                                            <span class="badge bg-success">@DisplayConstant.LOANS_LOANSTATUS_ACTIVE</span>
                                         }
                                     </td>
                                     <td>

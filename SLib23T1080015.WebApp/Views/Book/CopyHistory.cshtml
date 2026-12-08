@@ -7,20 +7,20 @@
 
     var conditionLabel = Model.CopyCondition switch
     {
-        "New" => "Mới",
-        "Good" => "Tốt",
-        "Fair" => "Trung bình",
-        "Damaged" => "Hỏng",
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW => DisplayConstant.BOOKCOPIES_COPYCONDITION_NEW,
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD => DisplayConstant.BOOKCOPIES_COPYCONDITION_GOOD,
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR => DisplayConstant.BOOKCOPIES_COPYCONDITION_FAIR,
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED => DisplayConstant.BOOKCOPIES_COPYCONDITION_DAMAGED,
         _ => Model.CopyCondition
     };
 
     var (statusLabel, statusBadge) = Model.CopyStatus switch
     {
-        "Available" => ("Có thể mượn", "bg-success-subtle text-success border-success-subtle"),
-        "OnLoan" => ("Đang mượn", "bg-warning-subtle text-warning-emphasis border-warning-subtle"),
-        "Reserved" => ("Đã đặt trước", "bg-info-subtle text-info-emphasis border-info-subtle"),
-        "Lost" => ("Báo mất", "bg-danger-subtle text-danger border-danger-subtle"),
-        "Withdrawn" => ("Thanh lý", "bg-secondary-subtle text-secondary border-secondary-subtle"),
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE => (DisplayConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE, "bg-success-subtle text-success border-success-subtle"),
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN => (DisplayConstant.BOOKCOPIES_COPYSTATUS_ONLOAN, "bg-warning-subtle text-warning-emphasis border-warning-subtle"),
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED => (DisplayConstant.BOOKCOPIES_COPYSTATUS_RESERVED, "bg-info-subtle text-info-emphasis border-info-subtle"),
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST => (DisplayConstant.BOOKCOPIES_COPYSTATUS_LOST, "bg-danger-subtle text-danger border-danger-subtle"),
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN => (DisplayConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN, "bg-secondary-subtle text-secondary border-secondary-subtle"),
         _ => (Model.CopyStatus, "bg-light text-dark")
     };
 }
@@ -102,15 +102,18 @@
                     {
                         var (itemStatusLabel, itemStatusClass) = item.ItemStatus switch
                         {
-                            "Borrowed" when item.IsOverdue => ($"Quá hạn {item.OverdueDays} ngày", "bg-danger-subtle text-danger border-danger-subtle"),
-                            "Borrowed" => ("Đang mượn", "bg-warning-subtle text-warning-emphasis border-warning-subtle"),
-                            "Returned" => ("Đã trả", "bg-success-subtle text-success border-success-subtle"),
-                            "Lost" => ("Báo mất", "bg-danger-subtle text-danger border-danger-subtle"),
+                            DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED when item.IsOverdue => ($"Quá hạn {item.OverdueDays} ngày", "bg-danger-subtle text-danger border-danger-subtle"),
+                            DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED => (DisplayConstant.LOANITEMS_ITEMSTATUS_BORROWED, "bg-warning-subtle text-warning-emphasis border-warning-subtle"),
+                            DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED => (DisplayConstant.LOANITEMS_ITEMSTATUS_RETURNED, "bg-success-subtle text-success border-success-subtle"),
+                            DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST => (DisplayConstant.LOANITEMS_ITEMSTATUS_LOST, "bg-danger-subtle text-danger border-danger-subtle"),
                             _ => (item.ItemStatus, "bg-light text-dark")
                         };
                         var returnConditionLabel = item.ReturnCondition switch
                         {
-                            "New" => "Mới", "Good" => "Tốt", "Fair" => "Trung bình", "Damaged" => "Hỏng",
+                            DatabaseConstant.LOANITEMS_RETURNCONDITION_NEW => DisplayConstant.LOANITEMS_RETURNCONDITION_NEW,
+                            DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD => DisplayConstant.LOANITEMS_RETURNCONDITION_GOOD,
+                            DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR => DisplayConstant.LOANITEMS_RETURNCONDITION_FAIR,
+                            DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED => DisplayConstant.LOANITEMS_RETURNCONDITION_DAMAGED,
                             _ => item.ReturnCondition ?? "—"
                         };
                         <tr>

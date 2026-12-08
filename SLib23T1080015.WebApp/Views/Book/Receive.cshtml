@@ -128,10 +128,10 @@
                             <div class="col-6 col-sm-5 col-xl-2">
                                 <label class="form-label">Tình trạng</label>
                                 <select class="form-select" name="Items[@index].CopyCondition" data-name="CopyCondition">
-                                    <option value="New" selected="@(line.CopyCondition == "New")">Mới</option>
-                                    <option value="Good" selected="@(line.CopyCondition == "Good")">Tốt</option>
-                                    <option value="Fair" selected="@(line.CopyCondition == "Fair")">Trung bình</option>
-                                    <option value="Damaged" selected="@(line.CopyCondition == "Damaged")">Hỏng</option>
+                                    <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW" selected="@(line.CopyCondition == DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW)">@DisplayConstant.BOOKCOPIES_COPYCONDITION_NEW</option>
+                                    <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD" selected="@(line.CopyCondition == DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD)">@DisplayConstant.BOOKCOPIES_COPYCONDITION_GOOD</option>
+                                    <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR" selected="@(line.CopyCondition == DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR)">@DisplayConstant.BOOKCOPIES_COPYCONDITION_FAIR</option>
+                                    <option value="@DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED" selected="@(line.CopyCondition == DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED)">@DisplayConstant.BOOKCOPIES_COPYCONDITION_DAMAGED</option>
                                 </select>
                             </div>
 

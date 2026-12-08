@@ -15,7 +15,7 @@
 <div class="card card-outline card-primary shadow-sm mb-3">
     <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 py-3">
         <h3 class="card-title mb-0 fw-semibold">
-            <i class="bi bi-journal-bookmark-fill text-primary me-2"></i>Danh sách phiếu mượn sách
+            Danh sách phiếu mượn sách
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2">@total</span>
         </h3>
         <div class="card-tools ms-auto">
@@ -30,46 +30,46 @@
         <div class="row g-3 align-items-center mb-3">
             <div class="col-xl-6">
                 <ul class="nav nav-underline border-bottom gap-4">
-    <li class="nav-item">
-        <a asp-action="Index"
-           asp-route-SearchKeyword="@f.SearchKeyword"
-           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
-           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
-           class="nav-link d-inline-flex align-items-center pb-2 @(string.IsNullOrEmpty(f.LoanStatus) && f.OnlyOverdue != true ? "active text-primary" : "text-muted")">
-            <i class="bi bi-grid me-1"></i>Tất cả
-        </a>
-    </li>
-    <li class="nav-item">
-        <a asp-action="Index"
-           asp-route-LoanStatus="@DatabaseConstant.LOANS_LOANSTATUS_ACTIVE"
-           asp-route-SearchKeyword="@f.SearchKeyword"
-           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
-           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
-           class="nav-link d-inline-flex align-items-center pb-2 @(string.Equals(f.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_ACTIVE, StringComparison.OrdinalIgnoreCase) && f.OnlyOverdue != true ? "active text-success" : "text-muted")">
-            <i class="bi bi-book-half me-1"></i>Đang mượn
-        </a>
-    </li>
-    <li class="nav-item">
-        <a asp-action="Index"
-           asp-route-OnlyOverdue="true"
-           asp-route-SearchKeyword="@f.SearchKeyword"
-           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
-           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
-           class="nav-link d-inline-flex align-items-center pb-2 @(f.OnlyOverdue == true ? "active text-danger" : "text-danger opacity-75")">
-            <i class="bi bi-exclamation-triangle me-1"></i>Quá hạn
-        </a>
-    </li>
-    <li class="nav-item">
-        <a asp-action="Index"
-           asp-route-LoanStatus="@DatabaseConstant.LOANS_LOANSTATUS_COMPLETED"
-           asp-route-SearchKeyword="@f.SearchKeyword"
-           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
-           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
-           class="nav-link d-inline-flex align-items-center pb-2 @(string.Equals(f.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_COMPLETED, StringComparison.OrdinalIgnoreCase) ? "active text-dark" : "text-muted")">
-            <i class="bi bi-check2-circle me-1"></i>Hoàn tất
-        </a>
-    </li>
-</ul>
+                    <li class="nav-item">
+                        <a asp-action="Index"
+                           asp-route-SearchKeyword="@f.SearchKeyword"
+                           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
+                           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
+                           class="nav-link d-inline-flex align-items-center pb-2 @(string.IsNullOrEmpty(f.LoanStatus) && f.OnlyOverdue != true ? "active text-primary" : "text-muted")">
+                            <i class="bi bi-grid me-1"></i>Tất cả
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Index"
+                           asp-route-LoanStatus="@DatabaseConstant.LOANS_LOANSTATUS_ACTIVE"
+                           asp-route-SearchKeyword="@f.SearchKeyword"
+                           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
+                           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
+                           class="nav-link d-inline-flex align-items-center pb-2 @(string.Equals(f.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_ACTIVE, StringComparison.OrdinalIgnoreCase) && f.OnlyOverdue != true ? "active text-success" : "text-muted")">
+                            @DisplayConstant.LOANS_LOANSTATUS_ACTIVE
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Index"
+                           asp-route-OnlyOverdue="true"
+                           asp-route-SearchKeyword="@f.SearchKeyword"
+                           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
+                           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
+                           class="nav-link d-inline-flex align-items-center pb-2 @(f.OnlyOverdue == true ? "active text-danger" : "text-danger opacity-75")">
+                            Quá hạn
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Index"
+                           asp-route-LoanStatus="@DatabaseConstant.LOANS_LOANSTATUS_COMPLETED"
+                           asp-route-SearchKeyword="@f.SearchKeyword"
+                           asp-route-FromDate="@(f.FromDate?.ToString("yyyy-MM-dd"))"
+                           asp-route-ToDate="@(f.ToDate?.ToString("yyyy-MM-dd"))"
+                           class="nav-link d-inline-flex align-items-center pb-2 @(string.Equals(f.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_COMPLETED, StringComparison.OrdinalIgnoreCase) ? "active text-dark" : "text-muted")">
+                            @DisplayConstant.LOANS_LOANSTATUS_COMPLETED
+                        </a>
+                    </li>
+                </ul>
             </div>
 
             <div class="col-xl-6">
@@ -233,13 +233,13 @@
                                     else if (string.Equals(item.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_ACTIVE, StringComparison.OrdinalIgnoreCase))
                                     {
                                         <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
-                                            Đang mượn
+                                            @DisplayConstant.LOANS_LOANSTATUS_ACTIVE
                                         </span>
                                     }
                                     else if (string.Equals(item.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_COMPLETED, StringComparison.OrdinalIgnoreCase))
                                     {
                                         <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
-                                            Hoàn tất
+                                            @DisplayConstant.LOANS_LOANSTATUS_COMPLETED
                                         </span>
                                     }
                                     else if (string.Equals(item.LoanStatus, DatabaseConstant.LOANS_LOANSTATUS_CANCELLED, StringComparison.OrdinalIgnoreCase))

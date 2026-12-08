@@ -2,20 +2,20 @@
 @{
     ViewData["Title"] = "Hồ sơ độc giả";
     var expired = Model.IsCardExpired;
-    var badge = Model.MemberStatus == "Closed"
+    var badge = Model.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED
         ? "secondary"
-        : Model.MemberStatus == "Suspended"
+        : Model.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED
             ? "warning"
             : expired
                 ? "danger"
                 : "success";
-    var status = Model.MemberStatus == "Closed"
-        ? "Đã đóng"
-        : Model.MemberStatus == "Suspended"
-            ? "Tạm khóa"
+    var status = Model.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED
+        ? DisplayConstant.MEMBERS_MEMBERSTATUS_CLOSED
+        : Model.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED
+            ? DisplayConstant.MEMBERS_MEMBERSTATUS_SUSPENDED
             : expired
-                ? "Hết hạn"
-                : "Hoạt động";
+                ? DisplayConstant.MEMBERS_MEMBERSTATUS_EXPIRED
+                : DisplayConstant.MEMBERS_MEMBERSTATUS_ACTIVE;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -76,7 +76,7 @@
                     <dd class="col-sm-8">@(Model.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</dd>
 
                     <dt class="col-sm-4">Giới tính</dt>
-                    <dd class="col-sm-8">@(Model.Gender switch { "Male" => "Nam", "Female" => "Nữ", "Other" => "Khác", _ => "—" })</dd>
+                    <dd class="col-sm-8">@DisplayMapper.ToGenderText(Model.Gender)</dd>
 
                     <dt class="col-sm-4">Email / điện thoại</dt>
                     <dd class="col-sm-8">@(Model.Email ?? "—")<br />@(Model.Phone ?? "—")</dd>
@@ -123,16 +123,12 @@
                 }
                 @foreach (var loan in Model.RecentLoans)
                 {
-                    var loanBadge = loan.LoanStatus == "Active"
+                    var loanBadge = loan.LoanStatus == DatabaseConstant.LOANS_LOANSTATUS_ACTIVE
                         ? "primary"
-                        : loan.LoanStatus == "Cancelled"
+                        : loan.LoanStatus == DatabaseConstant.LOANS_LOANSTATUS_CANCELLED
                             ? "secondary"
                             : "success";
-                    var loanStatusText = loan.LoanStatus == "Active"
-                        ? "Đang mượn"
-                        : loan.LoanStatus == "Cancelled"
-                            ? "Đã hủy"
-                            : "Hoàn tất";
+                    var loanStatusText = DisplayMapper.ToLoanStatusText(loan.LoanStatus);
                     <tr>
                         <td class="fw-semibold">@loan.LoanCode</td>
                         <td>@loan.BorrowedAt.ToString("dd/MM/yyyy")</td>
@@ -150,7 +146,7 @@
     <div class="card-body d-flex flex-wrap gap-2 align-items-center">
         <span class="fw-semibold me-auto">Thao tác thẻ</span>
 
-        @if (Model.MemberStatus == "Active")
+        @if (Model.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE)
         {
             <button class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#suspendModal">
                 <i class="bi bi-lock me-1"></i>Tạm khóa
@@ -159,15 +155,15 @@
                 <i class="bi bi-calendar-plus me-1"></i>Gia hạn
             </button>
         }
-        @if (Model.MemberStatus == "Suspended")
+        @if (Model.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED)
         {
-            <button class="btn btn-outline-success" data-member-status="Active">
+            <button class="btn btn-outline-success" data-member-status="@DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE">
                 <i class="bi bi-unlock me-1"></i>Mở khóa
             </button>
         }
-        @if (Model.MemberStatus is "Active" or "Suspended")
+        @if (Model.MemberStatus is DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE or DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED)
         {
-            <button class="btn btn-outline-danger" data-member-status="Closed">
+            <button class="btn btn-outline-danger" data-member-status="@DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED">
                 <i class="bi bi-person-x me-1"></i>Đóng thẻ
             </button>
         }
@@ -195,7 +191,7 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button class="btn btn-warning" data-member-status="Suspended">Xác nhận khóa</button>
+                <button class="btn btn-warning" data-member-status="@DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED">Xác nhận khóa</button>
             </div>
         </div>
     </div>
