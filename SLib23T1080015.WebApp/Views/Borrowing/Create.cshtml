@@ -1,5 +1,10 @@
+@model SLib23T1080015.Models.DTOs.CreateLoanDto
+@using SLib23T1080015.Models.DTOs
+@using System.Text.Json
 @{
     ViewBag.Title = "Lập phiếu mượn sách mới";
+    var initialCopies = ViewBag.SelectedCopies as IEnumerable<AvailableBookCopyDto> ?? Enumerable.Empty<AvailableBookCopyDto>();
+    var initialCopiesJson = JsonSerializer.Serialize(initialCopies, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 }
 
 <form asp-action="Create" method="post" id="frmCreateLoan">
@@ -25,12 +30,12 @@
                 </div>
                 <div class="card-body">
                     <div class="input-group mb-3">
-                        <input type="text" id="txtMemberKeyword" class="form-control" placeholder="Mã thẻ, họ tên, SĐT..." />
+                        <input type="text" id="txtMemberKeyword" class="form-control" autofocus placeholder="Mã thẻ, họ tên, SĐT..." />
                         <button type="button" class="btn btn-outline-secondary" id="btnSearchMember" data-bs-toggle="modal" data-bs-target="#memberLookupModal">
                             Tra cứu bạn đọc
                         </button>
                     </div>
-                    <input type="hidden" name="MemberId" id="hdnMemberId" value="0" />
+                    <input asp-for="MemberId" type="hidden" id="hdnMemberId" />
                     <div id="memberInfoCard" class="border rounded-3 p-3 bg-light text-muted">
                         Chưa chọn bạn đọc.
                     </div>
@@ -49,7 +54,7 @@
                 </div>
                 <div class="card-body">
                     <div class="input-group mb-3">
-                        <input type="text" id="txtBarcodeScan" class="form-control" placeholder="Quét/gõ mã vạch rồi Enter..." />
+                        <input type="text" id="txtBarcodeScan" class="form-control" placeholder="Quét/gõ mã vạch rồi Enter..."/>
                         <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bookLookupModal" id="btnOpenBookModal">
                             Tra cứu sách
                         </button>
@@ -80,7 +85,7 @@
                     </div>
 
                     <label class="form-label small fw-semibold">Ghi chú mượn sách</label>
-                    <textarea name="Notes" class="form-control form-control-sm" rows="2" placeholder="Nhập ghi chú..."></textarea>
+                    <textarea asp-for="Notes" class="form-control form-control-sm" rows="2" placeholder="Nhập ghi chú..."></textarea>
                 </div>
             </div>
         </div>
@@ -134,6 +139,7 @@
         let memberSearchTimer;
         let bookLookupMap = new Map();
         let bookSearchTimer;
+        const initialSelectedCopies = @Html.Raw(initialCopiesJson);
 
         function refreshSubmit() {
             const count = selected.size;
@@ -148,11 +154,24 @@
             const r = await fetch(`@Url.Action("CheckMember")/${id}`);
             const m = await r.json();
 
+            if (!m.memberCode) {
+                memberEligible = false;
+                maxAllowed = 0;
+                document.getElementById('hdnMemberId').value = 0;
+                document.getElementById('memberInfoCard').textContent = 'Không tìm thấy bạn đọc được chọn.';
+                const warning = document.getElementById('memberWarning');
+                warning.textContent = m.error || 'Không tìm thấy bạn đọc được chọn.';
+                warning.classList.remove('d-none');
+                refreshSubmit();
+                return;
+            }
+
             memberEligible = !!m.eligible;
             maxAllowed = m.maxAllowed || 0;
             loanPeriod = m.loanPeriodDays || 14;
 
             document.getElementById('hdnMemberId').value = id;
+            document.getElementById('txtMemberKeyword').value = m.memberCode;
             document.getElementById('memberInfoCard').innerHTML = `
                 <h6 class="text-primary fw-bold">[${m.memberCode}] ${m.fullName}</h6>
                 <div class="small">
@@ -360,5 +379,17 @@
             clearTimeout(bookSearchTimer);
             bookSearchTimer = setTimeout(searchBooks, 350);
         });
+
+        async function restoreSubmittedForm() {
+            initialSelectedCopies.forEach(copy => selected.set(copy.bookCopyId, copy));
+            renderBooks();
+
+            const memberId = Number(document.getElementById('hdnMemberId').value);
+            if (memberId > 0) {
+                await loadMember(memberId);
+            }
+        }
+
+        restoreSubmittedForm();
     </script>
 }

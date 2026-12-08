@@ -12,14 +12,16 @@ namespace SLib23T1080015.BusinessLayer
     public class LoanService
     {
         private readonly ILoanRepository _loanRepo;
+        private readonly IBookRepository _bookRepo;
         private readonly IMemberRepository _memberRepo;
         private readonly IBookCopyRepository _bookCopyRepo;
         private readonly IMemberTypeRepository _memberTypeRepo;
 
-        public LoanService(ILoanRepository loanRepo, IMemberRepository memberRepo,
+        public LoanService(ILoanRepository loanRepo, IBookRepository bookRepo, IMemberRepository memberRepo,
             IBookCopyRepository bookCopyRepo, IMemberTypeRepository memberTypeRepo)
         {
             _loanRepo = loanRepo;
+            _bookRepo = bookRepo;
             _memberRepo = memberRepo;
             _bookCopyRepo = bookCopyRepo;
             _memberTypeRepo = memberTypeRepo;
@@ -83,7 +85,11 @@ namespace SLib23T1080015.BusinessLayer
                 if (!selectedBookIds.Add(copy.BookId))
                     throw new ArgumentException("Không được mượn 2 quyển cùng một đầu sách trong cùng phiếu mượn.");
                 if (await _loanRepo.HasActiveLoanForBookAsync(dto.MemberId, copy.BookId))
-                    throw new InvalidOperationException("Bạn đọc đang mượn một bản sao của đầu sách này và chưa trả.");
+                {
+                    var book = await _bookRepo.GetByIdAsync(copy.BookId);
+                    var bookTitle = string.IsNullOrWhiteSpace(book?.Title) ? $"#{copy.BookId}" : book.Title;
+                    throw new InvalidOperationException($"Bạn đọc đang mượn một bản sao của đầu sách '{bookTitle}' và chưa trả.");
+                }
                 if (copy.CopyStatus != DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE)
                     throw new InvalidOperationException($"Bản sao {copy.Barcode} không ở trạng thái sẵn sàng.");
                 if (copy.CopyCondition == DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED)

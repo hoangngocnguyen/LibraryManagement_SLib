@@ -260,6 +260,24 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         return items.ToList();
     }
 
+    public async Task<IList<AvailableBookCopyDto>> GetCopySelectionByIdsAsync(IEnumerable<int> bookCopyIds)
+    {
+        var ids = bookCopyIds.Where(id => id > 0).Distinct().ToArray();
+        if (ids.Length == 0) return new List<AvailableBookCopyDto>();
+
+        using var db = dbHelper.GetConnection();
+        var items = await db.QueryAsync<AvailableBookCopyDto>(@"
+            SELECT bc.BookCopyId,bc.BookId,bc.Barcode,b.Title,b.ISBN,
+                   COALESCE(STUFF((SELECT DISTINCT ', '+a.AuthorName FROM dbo.BookAuthors ba JOIN dbo.Authors a ON a.AuthorId=ba.AuthorId WHERE ba.BookId=b.BookId FOR XML PATH(''),TYPE).value('.','nvarchar(max)'),1,2,''),'') AS AuthorsSummary,
+                   b.CoverImagePath,l.LocationName,bc.CopyCondition
+            FROM dbo.BookCopies bc
+            JOIN dbo.Books b ON b.BookId=bc.BookId
+            LEFT JOIN dbo.Locations l ON l.LocationId=bc.LocationId
+            WHERE bc.IsActive=1 AND bc.BookCopyId IN @ids
+            ORDER BY b.Title,bc.Barcode", new { ids });
+        return items.ToList();
+    }
+
     public async Task<bool> HasActiveLoanForBookAsync(int memberId, int bookId)
     {
         using var db = dbHelper.GetConnection();

@@ -39,7 +39,7 @@ namespace SLib23T1080015.WebApp.Controllers
         }
 
         [HttpGet("Create")]
-        public IActionResult Create() => View();
+        public IActionResult Create() => View(new CreateLoanDto());
 
         [HttpPost("Create")]
         [ValidateAntiForgeryToken]
@@ -54,6 +54,7 @@ namespace SLib23T1080015.WebApp.Controllers
             catch (Exception ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
+                ViewBag.SelectedCopies = await _loanRepo.GetCopySelectionByIdsAsync(dto.BookCopyIds ?? new List<int>());
                 return View(dto);
             }
         }
