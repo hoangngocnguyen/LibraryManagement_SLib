@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using SLib23T1080015.DataLayer.Interfaces;
+using SLib23T1080015.Models.Constants;
+using SLib23T1080015.Models.DTOs;
+using SLib23T1080015.Models.Entities;
+
+namespace SLib23T1080015.BusinessLayer
+{
+    public class LoanService
+    {
+        private readonly ILoanRepository _loanRepo;
+        private readonly IMemberRepository _memberRepo;
+        private readonly IBookCopyRepository _bookCopyRepo;
+        private readonly IMemberTypeRepository _memberTypeRepo;
+
+        public LoanService(ILoanRepository loanRepo, IMemberRepository memberRepo,
+            IBookCopyRepository bookCopyRepo, IMemberTypeRepository memberTypeRepo)
+        {
+            _loanRepo = loanRepo;
+            _memberRepo = memberRepo;
+            _bookCopyRepo = bookCopyRepo;
+            _memberTypeRepo = memberTypeRepo;
+        }
+
+        public async Task<LoanEligibilityResult> CheckBorrowEligibilityAsync(int memberId)
+        {
+            var member = await _memberRepo.GetByIdAsync(memberId);
+            if (member == null)
+                return new LoanEligibilityResult { Eligible = false, ErrorMessage = "Không tìm thấy bạn đọc." };
+
+            var memberType = await _memberRepo.GetMemberTypeAsync(member.MemberTypeId);
+            var current = await _loanRepo.GetActiveLoanItemCountByMemberIdAsync(memberId);
+            var result = new LoanEligibilityResult
+            {
+                MaxActiveLoans = memberType?.MaxActiveLoans ?? 0,
+                CurrentActiveLoans = current,
+                AllowedLoanCount = Math.Max(0, (memberType?.MaxActiveLoans ?? 0) - current),
+                LoanPeriodDays = memberType?.LoanPeriodDays ?? 14
+            };
+
+            if (member.MemberStatus != DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE)
+                result.ErrorMessage = "Thẻ bạn đọc không ở trạng thái hoạt động.";
+            else if (member.ExpiredAt.HasValue && member.ExpiredAt.Value.Date < DateTime.Today)
+                result.ErrorMessage = "Thẻ bạn đọc đã hết hạn sử dụng.";
+            else if (await _loanRepo.HasOverdueItemsAsync(memberId))
+                result.ErrorMessage = "Bạn đọc đang có sách mượn bị quá hạn.";
+            else if (result.AllowedLoanCount <= 0)
+                result.ErrorMessage = "Bạn đọc đã đạt hạn mức mượn tối đa.";
+            else
+                result.Eligible = true;
+
+            return result;
+        }
+
+        public async Task<int> CreateLoanAsync(CreateLoanDto dto)
+        {
+            var eligibility = await CheckBorrowEligibilityAsync(dto.MemberId);
+            if (!eligibility.Eligible)
+                throw new InvalidOperationException(eligibility.ErrorMessage ?? "Bạn đọc không đủ điều kiện mượn sách.");
+
+            var copyIds = dto.BookCopyIds?.Distinct().ToList() ?? new List<int>();
+            if (copyIds.Count == 0)
+                throw new ArgumentException("Vui lòng chọn ít nhất một cuốn sách để mượn.");
+            if (copyIds.Count != dto.BookCopyIds!.Count)
+                throw new ArgumentException("Không được chọn trùng bản sao sách trong cùng một phiếu mượn.");
+            if (copyIds.Count > eligibility.AllowedLoanCount)
+                throw new ArgumentException("Vượt quá số lượng sách được phép mượn.");
+
+            var dueAt = DateTime.Today.AddDays(eligibility.LoanPeriodDays);
+            var items = new List<LoanItem>();
+            var selectedBookIds = new HashSet<int>();
+            foreach (var copyId in copyIds)
+            {
+                var copy = await _bookCopyRepo.GetByIdAsync(copyId);
+                if (copy == null)
+                    throw new InvalidOperationException($"Không tìm thấy bản sao sách #{copyId}.");
+                if (!selectedBookIds.Add(copy.BookId))
+                    throw new ArgumentException("Không được mượn 2 quyển cùng một đầu sách trong cùng phiếu mượn.");
+                if (await _loanRepo.HasActiveLoanForBookAsync(dto.MemberId, copy.BookId))
+                    throw new InvalidOperationException("Bạn đọc đang mượn một bản sao của đầu sách này và chưa trả.");
+                if (copy.CopyStatus != DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE)
+                    throw new InvalidOperationException($"Bản sao {copy.Barcode} không ở trạng thái sẵn sàng.");
+                if (copy.CopyCondition == DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED)
+                    throw new InvalidOperationException($"Bản sao {copy.Barcode} đang hư hỏng nặng, không thể cho mượn.");
+
+                items.Add(new LoanItem
+                {
+                    BookCopyId = copyId,
+                    DueAt = dueAt,
+                    ItemStatus = DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED
+                });
+            }
+
+            var suffix = Random.Shared.Next(1000, 10000).ToString("D4");
+            var loan = new Loan
+            {
+                LoanCode = $"PM-{DateTime.Today:yyyyMMdd}-{suffix}",
+                MemberId = dto.MemberId,
+                EmployeeId = dto.EmployeeId,
+                BorrowedAt = DateTime.Now,
+                LoanStatus = DatabaseConstant.LOANS_LOANSTATUS_ACTIVE,
+                Notes = dto.Notes
+            };
+
+            return await _loanRepo.CreateLoanAsync(loan, items);
+        }
+
+        public async Task ReturnSingleItemAsync(ReturnBookItemDto dto)
+        {
+            var item = await _loanRepo.GetItemByIdAsync(dto.LoanItemId);
+            if (item == null || item.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED)
+                throw new InvalidOperationException("Mục mượn không tồn tại hoặc đã được trả trước đó.");
+
+            var status = dto.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST
+                ? DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST
+                : DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED;
+            var condition = dto.ReturnCondition;
+            if (status == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST)
+                condition = DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD;
+
+            var ok = await _loanRepo.ReturnItemAsync(dto.LoanItemId, DateTime.Now, status, condition, dto.Notes);
+            if (!ok) throw new InvalidOperationException("Không thể ghi nhận trả sách.");
+        }
+
+        public async Task ReturnMultipleItemsAsync(ReturnMultipleItemsDto dto)
+        {
+            foreach (var item in dto.Items)
+                await ReturnSingleItemAsync(item);
+        }
+
+        public async Task<LoanItemDetailDto?> QuickScanBarcodeForReturnAsync(string barcode)
+        {
+            if (string.IsNullOrWhiteSpace(barcode)) return null;
+            return await _loanRepo.FindActiveItemByBarcodeAsync(barcode.Trim());
+        }
+    }
+}

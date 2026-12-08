@@ -1,32 +1,191 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using SLib23T1080015.BusinessLayer;
+using SLib23T1080015.DataLayer.Interfaces;
+using SLib23T1080015.Models.Constants;
+using SLib23T1080015.Models.DTOs;
 
 namespace SLib23T1080015.WebApp.Controllers
 {
     [Route("[controller]")]
     public class BorrowingController : Controller
     {
-        private readonly ILogger<BorrowingController> _logger;
+        private readonly LoanService _loanService;
+        private readonly ILoanRepository _loanRepo;
+        private readonly IMemberRepository _memberRepo;
+        private readonly IBookCopyRepository _bookCopyRepo;
 
-        public BorrowingController(ILogger<BorrowingController> logger)
+        public BorrowingController(LoanService loanService, ILoanRepository loanRepo,
+            IMemberRepository memberRepo, IBookCopyRepository bookCopyRepo)
         {
-            _logger = logger;
+            _loanService = loanService;
+            _loanRepo = loanRepo;
+            _memberRepo = memberRepo;
+            _bookCopyRepo = bookCopyRepo;
         }
 
-        public IActionResult Index()
+        [HttpGet("")]
+        public async Task<IActionResult> Index([FromQuery] LoanSearchFilter filter)
         {
-            return View();
+            filter ??= new LoanSearchFilter();
+            var (items, totalCount) = await _loanRepo.SearchAsync(filter);
+            ViewBag.Filter = filter;
+            ViewBag.TotalCount = totalCount;
+            return View(items);
+        }
+
+        [HttpGet("Create")]
+        public IActionResult Create() => View();
+
+        [HttpPost("Create")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(CreateLoanDto dto)
+        {
+            try
+            {
+                var loanId = await _loanService.CreateLoanAsync(dto);
+                TempData["SuccessMessage"] = "Lập phiếu mượn sách thành công!";
+                return RedirectToAction("Details", new { id = loanId });
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+                return View(dto);
+            }
+        }
+
+        [HttpGet("Details/{id}")]
+        public async Task<IActionResult> Details(int id)
+        {
+            var detail = await _loanRepo.GetDetailAsync(id);
+            return detail == null ? NotFound() : View(detail);
+        }
+
+        [HttpPost("ReturnItem")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReturnItem(ReturnBookItemDto dto)
+        {
+            var item = await _loanRepo.GetItemByIdAsync(dto.LoanItemId);
+            try
+            {
+                await _loanService.ReturnSingleItemAsync(dto);
+                TempData["SuccessMessage"] = "Đã ghi nhận trả/bao mất sách thành công!";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            return item == null ? RedirectToAction("Index") : RedirectToAction("Details", new { id = item.LoanId });
+        }
+
+        [HttpPost("ReturnAll/{id}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReturnAll(int id)
+        {
+            try
+            {
+                var detail = await _loanRepo.GetDetailAsync(id);
+                if (detail == null) return NotFound();
+                var items = detail.Items
+                    .Where(i => i.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED)
+                    .Select(i => new ReturnBookItemDto
+                    {
+                        LoanItemId = i.LoanItemId,
+                        ItemStatus = DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED,
+                        ReturnCondition = DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD,
+                        Notes = "Trả hàng loạt từ chi tiết phiếu."
+                    }).ToList();
+
+                await _loanService.ReturnMultipleItemsAsync(new ReturnMultipleItemsDto { Items = items });
+                TempData["SuccessMessage"] = "Đã trả tất cả các cuốn sách còn lại trong phiếu!";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            return RedirectToAction("Details", new { id });
+        }
+
+        [HttpGet("SearchMembers")]
+        public async Task<IActionResult> SearchMembers(string? keyword)
+        {
+            var result = await _memberRepo.SearchAsync(new MemberSearchFilter
+            {
+                SearchKeyword = keyword,
+                OnlyActive = null,
+                PageIndex = 1,
+                PageSize = 20
+            });
+            return Json(result.Items.Select(m => new
+            {
+                memberId = m.MemberId,
+                memberCode = m.MemberCode,
+                fullName = m.FullName,
+                phone = m.Phone,
+                email = m.Email,
+                memberTypeName = m.MemberTypeName,
+                expiredAt = m.ExpiredAt,
+                memberStatus = m.MemberStatus,
+                currentBorrowingCount = m.CurrentBorrowingCount
+            }));
+        }
+
+        [HttpGet("CheckMember/{id}")]
+        public async Task<IActionResult> CheckMember(int id)
+        {
+            var member = await _memberRepo.GetByIdAsync(id);
+            var eligibility = await _loanService.CheckBorrowEligibilityAsync(id);
+            if (member == null) return Json(new { eligible = false, error = "Không tìm thấy bạn đọc." });
+            var memberType = await _memberRepo.GetMemberTypeAsync(member.MemberTypeId);
+            return Json(new
+            {
+                eligible = eligibility.Eligible,
+                error = eligibility.ErrorMessage,
+                memberId = member.MemberId,
+                memberCode = member.MemberCode,
+                fullName = member.FullName,
+                phone = member.Phone,
+                email = member.Email,
+                expiredAt = member.ExpiredAt,
+                memberStatus = member.MemberStatus,
+                memberTypeName = memberType?.TypeName,
+                maxActiveLoans = eligibility.MaxActiveLoans,
+                activeCount = eligibility.CurrentActiveLoans,
+                maxAllowed = eligibility.AllowedLoanCount,
+                loanPeriodDays = eligibility.LoanPeriodDays
+            });
+        }
+
+        [HttpGet("SearchAvailableBooks")]
+        public async Task<IActionResult> SearchAvailableBooks(string? keyword)
+        {
+            var copies = await _loanRepo.SearchAvailableCopiesAsync(keyword, 20);
+            return Json(copies);
+        }
+
+        [HttpGet("CheckBarcode/{code}")]
+        public async Task<IActionResult> CheckBarcode(string code)
+        {
+            var copy = await _bookCopyRepo.GetByBarcodeAsync(code);
+            if (copy == null)
+                return Json(new { valid = false, copy = (object?)null, error = "Không tìm thấy mã vạch bản sao." });
+            if (copy.CopyStatus != DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE)
+                return Json(new { valid = false, copy = (object?)copy, error = $"Bản sao đang ở trạng thái {copy.CopyStatus}." });
+            if (copy.CopyCondition == DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED)
+                return Json(new { valid = false, copy = (object?)copy, error = "Bản sao đang hư hỏng nặng." });
+
+            var available = await _loanRepo.SearchAvailableCopiesAsync(copy.Barcode, 5);
+            var found = available.FirstOrDefault(x => x.BookCopyId == copy.BookCopyId);
+            return found == null
+                ? Json(new { valid = false, copy = (object?)copy, error = "Bản sao hiện không sẵn sàng để mượn." })
+                : Json(new { valid = true, copy = found, error = (string?)null });
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View("Error!");
-        }
+        public IActionResult Error() => View("Error!");
     }
 }

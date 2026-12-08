@@ -1,0 +1,56 @@
+@{
+    ViewBag.Title = "Lập phiếu mượn sách mới";
+}
+
+<form asp-action="Create" method="post" id="frmCreateLoan">
+    @Html.AntiForgeryToken()
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Quay lại danh sách</a>
+        <button type="submit" class="btn btn-primary" id="btnSubmitLoan" disabled><i class="bi bi-save me-1"></i>Xác nhận tạo phiếu mượn</button>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card card-outline card-primary h-100"><div class="card-header"><h3 class="card-title"><i class="bi bi-person-badge me-2"></i>Thông tin bạn đọc</h3></div><div class="card-body">
+                <div class="input-group mb-3"><input type="text" id="txtMemberKeyword" class="form-control" placeholder="Mã thẻ, họ tên, SĐT..." /><button type="button" class="btn btn-outline-secondary" id="btnSearchMember" data-bs-toggle="modal" data-bs-target="#memberLookupModal">Tra cứu bạn đọc</button></div>
+                <input type="hidden" name="MemberId" id="hdnMemberId" value="0" />
+                <div id="memberInfoCard" class="border rounded-3 p-3 bg-light text-muted">Chưa chọn bạn đọc.</div>
+                <div id="memberWarning" class="alert alert-danger mt-3 d-none mb-0"></div>
+            </div></div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card card-outline card-primary h-100"><div class="card-header"><h3 class="card-title"><i class="bi bi-book me-2"></i>Danh sách sách mượn</h3></div><div class="card-body">
+                <div class="input-group mb-3"><input type="text" id="txtBarcodeScan" class="form-control" placeholder="Quét/gõ mã vạch rồi Enter..." /><button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bookLookupModal" id="btnOpenBookModal">Tra cứu sách</button></div>
+                <div class="table-responsive"><table class="table table-bordered table-sm align-middle" id="tblSelectedBooks"><thead><tr><th class="text-center">Bìa</th><th>Mã vạch</th><th>Nhan đề</th><th>Vị trí</th><th class="text-center">Xóa</th></tr></thead><tbody><tr id="emptyBookRow"><td colspan="5" class="text-center text-muted py-3">Chưa có cuốn sách nào được chọn</td></tr></tbody></table></div>
+                <div class="d-flex justify-content-between small mb-3"><strong id="bookCount">Tổng: 0 cuốn</strong><span id="remainingLimit" class="text-muted">Chọn độc giả để xem hạn mức</span></div>
+                <label class="form-label small fw-semibold">Ghi chú mượn sách</label><textarea name="Notes" class="form-control form-control-sm" rows="2" placeholder="Nhập ghi chú..."></textarea>
+            </div></div>
+        </div>
+    </div>
+</form>
+
+<div class="modal fade" id="memberLookupModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Tra cứu bạn đọc</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="input-group mb-3"><input id="memberModalKeyword" class="form-control" placeholder="Mã thẻ, họ tên, số điện thoại" /><button id="memberModalSearch" class="btn btn-primary">Tìm</button></div><div id="memberResults" class="list-group"></div></div></div></div></div>
+<div class="modal fade" id="bookLookupModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Tra cứu bản sao sách khả dụng</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="input-group mb-3"><input id="bookModalKeyword" class="form-control" placeholder="Tên sách, ISBN, mã vạch" /><button id="bookModalSearch" class="btn btn-primary">Tìm</button></div><div id="bookResults" class="table-responsive"></div></div></div></div></div>
+
+@section Scripts {
+<script>
+let memberEligible=false, maxAllowed=0, loanPeriod=14;
+const selected=new Map();
+let memberSearchTimer;
+function refreshSubmit(){const count=selected.size;document.getElementById('btnSubmitLoan').disabled=!memberEligible||count===0||count>maxAllowed;document.getElementById('bookCount').textContent=`Tổng: ${count} cuốn`;document.getElementById('remainingLimit').textContent=memberEligible?`Hạn mức còn lại sau khi mượn: ${Math.max(0,maxAllowed-count)} cuốn`:'Chọn độc giả để xem hạn mức';}
+async function loadMember(id){const r=await fetch(`@Url.Action("CheckMember")/${id}`);const m=await r.json();memberEligible=!!m.eligible;maxAllowed=m.maxAllowed||0;loanPeriod=m.loanPeriodDays||14;document.getElementById('hdnMemberId').value=id;document.getElementById('memberInfoCard').innerHTML=`<h6 class="text-primary fw-bold">[${m.memberCode}] ${m.fullName}</h6><div class="small"><div>Hạng thẻ: ${m.memberTypeName||'-'} (tối đa ${m.maxActiveLoans||0} cuốn)</div><div>Email: ${m.email||'-'} · Hết hạn: ${m.expiredAt?new Date(m.expiredAt).toLocaleDateString('vi-VN'):'Không giới hạn'}</div><div>Sách đang mượn: ${m.activeCount||0} · Hạn mức còn lại: <strong>${m.maxAllowed||0}</strong></div></div>`;const w=document.getElementById('memberWarning');w.classList.toggle('d-none',!!m.eligible);if(!m.eligible){w.textContent=m.error||'Bạn đọc không đủ điều kiện mượn.';}refreshSubmit();}
+async function searchMembers(){const k=document.getElementById('memberModalKeyword').value.trim();try{const r=await fetch(`@Url.Action("SearchMembers")?keyword=${encodeURIComponent(k)}`);if(!r.ok)throw new Error('Không thể tra cứu bạn đọc');const rows=await r.json();document.getElementById('memberResults').innerHTML=rows.map(m=>`<button type="button" class="list-group-item list-group-item-action" onclick="selectMember(${m.memberId})"><strong>${m.memberCode}</strong> · ${m.fullName}<span class="text-muted small float-end">${m.phone||''}</span></button>`).join('')||'<div class="text-muted p-2">Không tìm thấy bạn đọc</div>';}catch(ex){document.getElementById('memberResults').innerHTML=`<div class="text-danger p-2">${ex.message}</div>`;}}
+window.selectMember=function(id){bootstrap.Modal.getInstance(document.getElementById('memberLookupModal'))?.hide();loadMember(id);}
+document.getElementById('btnSearchMember').addEventListener('click',()=>{document.getElementById('memberModalKeyword').value=document.getElementById('txtMemberKeyword').value;searchMembers();});document.getElementById('memberModalSearch').addEventListener('click',searchMembers);document.getElementById('memberModalKeyword').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchMembers();}});document.getElementById('memberModalKeyword').addEventListener('input',()=>{clearTimeout(memberSearchTimer);memberSearchTimer=setTimeout(searchMembers,350);});
+async function addBarcode(code){if(!memberEligible){alert('Vui lòng chọn bạn đọc đủ điều kiện trước.');return;}if(selected.size>=maxAllowed){alert('Đã đạt hạn mức mượn.');return;}const r=await fetch(`@Url.Action("CheckBarcode")/${encodeURIComponent(code)}`);const d=await r.json();if(!d.valid){alert(d.error||'Mã vạch không khả dụng');return;}if(selected.has(d.copy.bookCopyId)){alert('Cuốn sách này đã được thêm vào phiếu');return;}if(hasSelectedBookTitle(d.copy.bookId)){alert('Không được mượn 2 quyển cùng một đầu sách trong cùng phiếu mượn');return;}selected.set(d.copy.bookCopyId,d.copy);renderBooks();
+}
+function renderBooks(){const tb=document.querySelector('#tblSelectedBooks tbody');tb.innerHTML='';if(!selected.size){tb.innerHTML='<tr id="emptyBookRow"><td colspan="5" class="text-center text-muted py-3">Chưa có cuốn sách nào được chọn</td></tr>';}selected.forEach((c,id)=>{tb.insertAdjacentHTML('beforeend',`<tr data-id="${id}"><td class="text-center"><img src="${c.coverImagePath||'/images/no-cover.png'}" style="width:38px;height:48px;object-fit:cover" onerror="this.style.display='none'" /></td><td><span class="badge bg-secondary">${c.barcode}</span></td><td><strong>${c.title}</strong><div class="small text-muted">${c.authorsSummary||''}</div></td><td>${c.locationName||'-'}</td><td class="text-center"><button type="button" class="btn btn-sm text-danger" onclick="removeBook(${id})"><i class="bi bi-x-lg"></i></button><input type="hidden" name="BookCopyIds" value="${id}" /></td></tr>`)});refreshSubmit();
+}
+window.removeBook=function(id){selected.delete(id);renderBooks();}
+document.getElementById('txtBarcodeScan').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBarcode(e.target.value.trim());e.target.value='';}});
+let bookLookupMap=new Map(), bookSearchTimer;
+async function searchBooks(){const k=document.getElementById('bookModalKeyword').value.trim();try{const r=await fetch(`@Url.Action("SearchAvailableBooks")?keyword=${encodeURIComponent(k)}`);if(!r.ok)throw new Error('Không thể tra cứu sách');const rows=await r.json();bookLookupMap=new Map(rows.map(c=>[c.bookCopyId,c]));document.getElementById('bookResults').innerHTML=`<table class="table table-hover align-middle"><tbody>${rows.map(c=>`<tr><td><strong>${c.title}</strong><div class="small text-muted">${c.barcode} · ${c.authorsSummary||''} · ${c.locationName||'Chưa xếp kệ'}</div></td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary" onclick="pickBook(${c.bookCopyId})">Chọn</button></td></tr>`).join('')||'<tr><td class="text-muted">Không có bản sao khả dụng</td></tr>'}</tbody></table>`;}catch(ex){document.getElementById('bookResults').innerHTML=`<div class="text-danger p-2">${ex.message}</div>`;}}
+window.pickBook=function(id){const c=bookLookupMap.get(id);if(!c)return;if(selected.size>=maxAllowed){alert('Đã đạt hạn mức mượn.');return;}if(selected.has(id)){alert('Cuốn sách này đã được thêm');return;}if(hasSelectedBookTitle(c.bookId)){alert('Không được mượn 2 quyển cùng một đầu sách trong cùng phiếu mượn');return;}selected.set(id,c);renderBooks();bootstrap.Modal.getInstance(document.getElementById('bookLookupModal'))?.hide();}
+document.getElementById('bookModalSearch').addEventListener('click',searchBooks);document.getElementById('btnOpenBookModal').addEventListener('click',searchBooks);document.getElementById('bookModalKeyword').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchBooks();}});document.getElementById('bookModalKeyword').addEventListener('input',()=>{clearTimeout(bookSearchTimer);bookSearchTimer=setTimeout(searchBooks,350);});
+function hasSelectedBookTitle(bookId){return Array.from(selected.values()).some(c=>c.bookId===bookId);}
+</script>
+}

@@ -1,0 +1,157 @@
+@model IEnumerable<SLib23T1080015.Models.DTOs.LoanListDto>
+@using SLib23T1080015.Models.DTOs
+@{
+    ViewBag.Title = "Quản lý mượn sách";
+    var f = ViewBag.Filter as LoanSearchFilter ?? new LoanSearchFilter();
+    var total = (int)(ViewBag.TotalCount ?? 0);
+}
+
+<div class="card card-outline card-primary mb-3">
+    <div class="card-header">
+        <h3 class="card-title"><i class="bi bi-journal-bookmark-fill me-2"></i>Danh sách phiếu mượn sách</h3>
+        <div class="card-tools">
+            <a asp-action="Create" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i> Lập phiếu mượn
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row mb-3 g-2 align-items-center">
+            <div class="col-lg-6">
+                <div class="input-group border rounded-3 bg-white">
+                    <input type="text" name="SearchKeyword" value="@f.SearchKeyword"
+                           class="form-control border-0 shadow-none"
+                           placeholder="Mã phiếu, mã thẻ, họ tên, tên sách, ISBN..." />
+                    <button class="btn btn-link text-body px-3" type="submit">
+                        <i class="bi bi-search fs-5"></i>
+                    </button>
+                </div>
+            </div>
+            <input type="hidden" name="LoanStatus" value="@f.LoanStatus" />
+            <input type="hidden" name="OnlyOverdue" value="@(f.OnlyOverdue?.ToString().ToLowerInvariant())" />
+            <div class="col-lg-6 text-lg-end">
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#loanFilterModal">
+                    <i class="bi bi-funnel me-1"></i> Bộ lọc
+                    @if ((f.OnlyOverdue == true || !string.IsNullOrEmpty(f.LoanStatus) || f.FromDate.HasValue))
+                    {
+                        <span class="badge bg-primary ms-1">•</span>
+                    }
+                </button>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrEmpty(f.SearchKeyword) || !string.IsNullOrEmpty(f.LoanStatus) || f.OnlyOverdue == true)
+        {
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                @if (!string.IsNullOrEmpty(f.SearchKeyword)) { <a asp-action="Index" asp-route-LoanStatus="@f.LoanStatus" asp-route-OnlyOverdue="@f.OnlyOverdue" class="badge rounded-pill text-bg-light border text-decoration-none p-2">Từ khóa: @f.SearchKeyword <i class="bi bi-x-lg ms-1"></i></a> }
+                @if (f.OnlyOverdue == true) { <a asp-action="Index" asp-route-LoanStatus="@f.LoanStatus" asp-route-SearchKeyword="@f.SearchKeyword" class="badge rounded-pill text-bg-light border text-decoration-none p-2">Có quá hạn <i class="bi bi-x-lg ms-1"></i></a> }
+                <a asp-action="Index" class="small text-danger ms-1 align-self-center">Xóa tất cả</a>
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="alert alert-info mb-0">Không tìm thấy phiếu mượn nào phù hợp.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Độc giả</th>
+                            <th>Ngày mượn</th>
+                            <th class="text-center">Số sách</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model) {
+                            <tr>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@item.LoanId" class="fw-bold text-decoration-none">
+                                        @item.LoanCode
+                                    </a>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@item.MemberName <span class="badge bg-secondary">@item.MemberCode</span></div>
+                                    <div class="small text-muted">@(item.MemberPhone ?? "—")</div>
+                                </td>
+                                <td>@item.BorrowedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border">@item.BorrowedItemsCount / @item.TotalItems</span>
+                                </td>
+                                <td class="text-center">
+                                    @if(item.HasOverdue)
+                                    {
+                                        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Quá hạn</span>
+                                    }
+                                    else if(item.LoanStatus=="Active")
+                                    {
+                                        <span class="badge bg-success">Đang mượn</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Hoàn tất</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <a asp-action="Details" asp-route-id="@item.LoanId" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> Chi tiết
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-3 small">
+                <span>Hiển thị @Model.Count() / @total phiếu mượn</span>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="loanFilterModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-3">
+            <form method="get">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-funnel me-2"></i>Bộ lọc phiếu mượn</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="SearchKeyword" value="@f.SearchKeyword" />
+                    <div class="mb-3">
+                        <label class="form-label">Trạng thái phiếu</label>
+                        <select name="LoanStatus" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="Active" selected="@(f.LoanStatus=="Active")">Đang mượn</option>
+                            <option value="Completed" selected="@(f.LoanStatus=="Completed")">Đã hoàn tất</option>
+                        </select>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="OnlyOverdue" value="true" checked="@(f.OnlyOverdue==true)" />
+                        <label class="form-check-label">Chỉ hiện phiếu có sách quá hạn</label>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col">
+                            <label class="form-label">Từ ngày</label>
+                            <input type="date" name="FromDate" value="@(f.FromDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                        </div>
+                        <div class="col">
+                            <label class="form-label">Đến ngày</label>
+                            <input type="date" name="ToDate" value="@(f.ToDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a asp-action="Index" class="btn btn-outline-secondary">Đặt lại</a>
+                    <button type="submit" class="btn btn-primary">Áp dụng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

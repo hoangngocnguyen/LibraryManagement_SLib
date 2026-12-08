@@ -1,0 +1,244 @@
+@model SLib23T1080015.Models.DTOs.LoanDetailDto
+@using SLib23T1080015.Models.Constants
+@{
+    ViewBag.Title = $"Chi tiết phiếu mượn: {Model.LoanCode}";
+    var returnedItems = Model.Items.Where(i => i.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED).ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <a asp-action="Index" class="text-decoration-none me-3">
+            <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+        </a>
+        <h4 class="d-inline-block mb-0 fw-bold">Chi tiết phiếu mượn: @Model.LoanCode</h4>
+    </div>
+    <div>
+        <button type="button" class="btn btn-outline-secondary btn-sm me-1" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> In phiếu 🖨️
+        </button>
+    </div>
+</div>
+
+<div class="card card-outline card-primary mb-3">
+    <div class="card-header">
+        <h3 class="card-title"><i class="bi bi-info-circle me-2"></i>Thông tin phiếu mượn</h3>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <small class="text-muted">Mã phiếu</small>
+                <div class="fw-bold">@Model.LoanCode</div>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">Bạn đọc</small>
+                <div class="fw-bold">[@Model.MemberCode] @Model.MemberName</div>
+                <div class="small">@(Model.MemberPhone ?? "—")</div>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">Ngày mượn</small>
+                <div>@Model.BorrowedAt.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">Trạng thái</small>
+                <div>
+                    @if(Model.LoanStatus==DatabaseConstant.LOANS_LOANSTATUS_ACTIVE)
+                    {
+                        <span class="badge bg-success">Đang mượn</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Hoàn tất</span>
+                    }
+                </div>
+            </div>
+            <div class="col-12">
+                <small class="text-muted">Ghi chú:</small> @(Model.Notes ?? "—")
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-outline card-secondary mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0"><i class="bi bi-journal-text me-2"></i>Các đầu sách mượn (@Model.Items.Count cuốn)</h3>
+        @if(Model.Items.Any(i=>i.ItemStatus==DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED))
+        {
+            <form asp-action="ReturnAll" asp-route-id="@Model.LoanId" method="post" onsubmit="return confirm('Xác nhận trả tất cả cuốn đang mượn?');">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-primary btn-sm">
+                    <i class="bi bi-box-arrow-in-down me-1"></i>Trả tất cả
+                </button>
+            </form>
+        }
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Bìa</th>
+                        <th>Mã vạch</th>
+                        <th>Nhan đề</th>
+                        <th>Hạn trả</th>
+                        <th>Tình trạng</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-center">
+                                @if(!string.IsNullOrEmpty(item.CoverImagePath))
+                                {
+                                    <img src="@item.CoverImagePath" style="width:38px;height:48px;object-fit:cover" />
+                                }
+                                else
+                                {
+                                    <i class="bi bi-book fs-4 text-secondary"></i>
+                                }
+                            </td>
+                            <td><span class="badge bg-secondary">@item.Barcode</span></td>
+                            <td class="fw-semibold">@item.BookTitle</td>
+                            <td>
+                                @item.DueAt.ToString("dd/MM/yyyy")
+                                @if(item.IsOverdue)
+                                {
+                                    <div class="text-danger small fw-bold">Quá hạn @item.OverdueDays ngày</div>
+                                }
+                            </td>
+                            <td>
+                                @if(item.ItemStatus==DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED)
+                                {
+                                    <span class="badge bg-success">Đang mượn</span>
+                                }
+                                else if(item.ItemStatus==DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST)
+                                {
+                                    <span class="badge bg-dark">Đã mất</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Đã trả @item.ReturnedAt?.ToString("dd/MM HH:mm")</span>
+                                    <div class="small text-muted">@item.ReturnCondition</div>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if(item.ItemStatus==DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openReturnModal(@item.LoanItemId,'@item.Barcode','@item.BookTitle')">
+                                        Trả/ Báo mất
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Hoàn tất</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card card-outline card-secondary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="bi bi-clock-history me-2"></i>Lịch sử lượt trả (@returnedItems.Count)</h3>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Mã vạch</th>
+                        <th>Sách</th>
+                        <th>Tình trạng</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if(!returnedItems.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">Chưa có lượt trả nào</td>
+                        </tr>
+                    }
+                    @foreach(var item in returnedItems)
+                    {
+                        <tr>
+                            <td>@item.ReturnedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@item.Barcode</td>
+                            <td>@item.BookTitle</td>
+                            <td>
+                                @if(item.ItemStatus=="Lost")
+                                {
+                                    <span class="badge bg-dark">Báo mất</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">@item.ReturnCondition</span>
+                                }
+                            </td>
+                            <td>@(item.Notes??"—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="returnItemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="ReturnItem" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="LoanItemId" id="returnLoanItemId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Xử lý trả sách</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-light border">
+                        <strong id="returnBookTitle"></strong>
+                        <div class="small" id="returnBarcode"></div>
+                    </div>
+                    <label class="form-label">Hành động</label>
+                    <select name="ItemStatus" id="returnStatus" class="form-select mb-3" onchange="toggleLost()">
+                        <option value="Returned">Trả sách bình thường</option>
+                        <option value="Lost">Báo mất sách</option>
+                    </select>
+                    <label class="form-label">Tình trạng khi trả</label>
+                    <select name="ReturnCondition" id="returnCondition" class="form-select mb-3">
+                        <option value="New">New - Mới</option>
+                        <option value="Good" selected>Good - Tốt</option>
+                        <option value="Fair">Fair - Trung bình</option>
+                        <option value="Damaged">Damaged - Hỏng nặng</option>
+                    </select>
+                    <label class="form-label">Ghi chú</label>
+                    <textarea name="Notes" class="form-control" rows="3" placeholder="Ví dụ: Rách bìa, mất đĩa kèm theo..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Xác nhận trả</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openReturnModal(id,barcode,title){
+            document.getElementById('returnLoanItemId').value=id;
+            document.getElementById('returnBarcode').textContent='Mã vạch: '+barcode;
+            document.getElementById('returnBookTitle').textContent=title;
+            new bootstrap.Modal(document.getElementById('returnItemModal')).show();
+        }
+        function toggleLost(){
+            document.getElementById('returnCondition').disabled=document.getElementById('returnStatus').value==='Lost';
+        }
+    </script>
+}

@@ -1,0 +1,180 @@
+@model IEnumerable<SLib23T1080015.Models.DTOs.RecentReturnDto>
+@using SLib23T1080015.Models.DTOs
+@{
+    ViewBag.Title = "Quầy tiếp nhận trả sách nhanh";
+    var recoveryLoans = ViewBag.RecoveryLoans as IEnumerable<LoanListDto> ?? Enumerable.Empty<LoanListDto>();
+}
+
+<div class="card card-outline card-primary mb-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="bi bi-lightning-charge-fill me-2"></i>Trạm tiếp nhận trả sách nhanh</h3>
+    </div>
+    <div class="card-body bg-light">
+        <form id="quickReturnForm" class="row g-2 align-items-center">
+            @Html.AntiForgeryToken()
+            <div class="col-md-9">
+                <div class="input-group input-group-lg border rounded-3 bg-white shadow-sm">
+                    <span class="input-group-text bg-transparent border-0 ps-3 text-primary"><i class="bi bi-upc-scan fs-4"></i></span>
+                    <input id="quickBarcode" name="barcode" class="form-control border-0 shadow-none fs-5"
+                           placeholder="Quét mã vạch hoặc gõ mã barcode rồi Enter..." autofocus autocomplete="off" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="bi bi-box-arrow-in-down me-1"></i>Xác nhận trả
+                </button>
+            </div>
+        </form>
+        <div id="quickResult" class="mt-3 d-none"></div>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#recentReturns" type="button">
+            <i class="bi bi-clock-history me-1"></i>Lịch sử trả gần nhất
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#recoveryLoans" type="button">
+            <i class="bi bi-exclamation-circle me-1"></i>Phiếu cần thu hồi
+        </button>
+    </li>
+</ul>
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="recentReturns">
+        <div class="card card-outline card-secondary">
+            <div class="card-header">
+                <form method="get" class="d-flex gap-2">
+                    <input name="searchKeyword" value="@ViewBag.SearchKeyword" class="form-control form-control-sm"
+                           placeholder="Tìm mã vạch, tên sách, bạn đọc..." />
+                    <button class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </form>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Thời gian trả</th>
+                                <th>Mã vạch</th>
+                                <th>Nhan đề</th>
+                                <th>Độc giả</th>
+                                <th>Tình trạng</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if(!Model.Any())
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">Chưa có lượt trả nào</td>
+                                </tr>
+                            }
+                            @foreach(var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.ReturnedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td><span class="badge bg-secondary">@item.Barcode</span></td>
+                                    <td class="fw-semibold">@item.BookTitle</td>
+                                    <td>@item.MemberName <span class="badge bg-light text-dark border">@item.MemberCode</span></td>
+                                    <td>
+                                        @if(item.ItemStatus=="Lost")
+                                        {
+                                            <span class="badge bg-dark">Báo mất</span>
+                                        }
+                                        else if(item.WasOverdue)
+                                        {
+                                            <span class="badge bg-warning text-dark">Quá hạn @item.OverdueDays ngày</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Đúng hạn (@item.ReturnCondition)</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId" class="btn btn-sm btn-outline-primary">Xem phiếu</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="recoveryLoans">
+        <div class="card card-outline card-warning">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mã phiếu</th>
+                                <th>Độc giả</th>
+                                <th>Ngày mượn</th>
+                                <th>Số sách</th>
+                                <th>Trạng thái</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(var loan in recoveryLoans)
+                            {
+                                <tr>
+                                    <td><strong>@loan.LoanCode</strong></td>
+                                    <td>@loan.MemberName <span class="badge bg-light text-dark border">@loan.MemberCode</span></td>
+                                    <td>@loan.BorrowedAt.ToString("dd/MM/yyyy")</td>
+                                    <td>@loan.BorrowedItemsCount/@loan.TotalItems</td>
+                                    <td>
+                                        @if(loan.HasOverdue)
+                                        {
+                                            <span class="badge bg-danger">Quá hạn</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Đang mượn</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@loan.LoanId" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('quickReturnForm').addEventListener('submit',async e=>{
+            e.preventDefault();
+            const input=document.getElementById('quickBarcode');
+            if(!input.value.trim())return;
+            const fd=new FormData(e.target);
+            const r=await fetch('@Url.Action("QuickReturn")',{method:'POST',body:fd});
+            const d=await r.json();
+            const box=document.getElementById('quickResult');
+            box.className=`alert mt-3 ${d.success?'alert-success':'alert-danger'}`;
+            box.textContent=d.message;
+            box.classList.remove('d-none');
+            if(d.success){
+                input.value='';
+                setTimeout(()=>location.reload(),900);
+            }
+            input.focus();
+        });
+        document.addEventListener('keydown',e=>{
+            if(e.key==='F2'){
+                e.preventDefault();
+                document.getElementById('quickBarcode').focus();
+            }
+        });
+    </script>
+}
