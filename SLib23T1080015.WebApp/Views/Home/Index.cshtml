@@ -1,8 +1,362 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model SLib23T1080015.Models.DTOs.HomeDashboardDto
+@{
+    ViewData["Title"] = "Trang chủ thư viện";
+    ViewData["HideHeader"] = true;
+    var today = DateTime.Today;
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- HEADER TỐI GIẢN 1 DÒNG -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 pb-3 mb-3 border-bottom">
+    <div>
+        <h1 class="h4 fw-bold mb-0 text-dark">Tổng quan thư viện</h1>
+        <div class="text-muted small mt-1">
+            <i class="bi bi-calendar3 me-1"></i>@today.ToString("dddd, dd/MM/yyyy")
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Book" asp-action="Index" class="btn btn-sm bg-white border text-dark fw-medium shadow-xs">
+            <i class="bi bi-book me-1 text-primary"></i>Danh mục sách
+        </a>
+        <a asp-controller="Member" asp-action="Index" class="btn btn-sm bg-white border text-dark fw-medium shadow-xs">
+            <i class="bi bi-people me-1 text-primary"></i>Quản lý bạn đọc
+        </a>
+    </div>
 </div>
+
+<!-- 2. THAO TÁC NHANH + ĐIỀU HƯỚNG PHỤ GỌN GÀNG -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <a asp-controller="Borrowing" asp-action="Create" class="lib-action-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="lib-icon-box" style="background: #eef2ff; color: #4f46e5;">
+                    <i class="bi bi-journal-plus"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="fw-bold text-dark">Lập phiếu mượn</div>
+                    <div class="small text-muted text-truncate">Ghi nhận sách cho bạn đọc mượn</div>
+                </div>
+                <i class="bi bi-arrow-right ms-auto action-arrow"></i>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <a asp-controller="Returns" asp-action="Index" class="lib-action-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="lib-icon-box" style="background: #ecfdf5; color: #059669;">
+                    <i class="bi bi-box-arrow-in-down"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="fw-bold text-dark">Quầy trả sách</div>
+                    <div class="small text-muted text-truncate">Quét mã vạch để tiếp nhận sách trả</div>
+                </div>
+                <i class="bi bi-arrow-right ms-auto action-arrow"></i>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <a asp-controller="Acquisition" asp-action="Receive" class="lib-action-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="lib-icon-box" style="background: #fffbeb; color: #d97706;">
+                    <i class="bi bi-box-seam"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="fw-bold text-dark">Nhập sách</div>
+                    <div class="small text-muted text-truncate">Lập phiếu nhập và thêm bản sao</div>
+                </div>
+                <i class="bi bi-arrow-right ms-auto action-arrow"></i>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- 3. TÌNH HÌNH HÔM NAY -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="h6 fw-bold text-uppercase mb-0" style="color: #475569; letter-spacing: 0.04em;">Tình hình hôm nay</h2>
+    <a href="javascript:location.reload()" class="small text-muted text-decoration-none" title="Nhấn để cập nhật số liệu mới nhất">
+        <i class="bi bi-arrow-clockwise me-1"></i>Cập nhật lúc @DateTime.Now.ToString("HH:mm")
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="lib-kpi-card h-100">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="lib-kpi-label mb-2">Phiếu mượn đang mở</div>
+                    <div class="lib-kpi-value">@Model.ActiveLoanCount</div>
+                </div>
+                <span class="lib-icon-box" style="background: #eef2ff; color: #4f46e5; width: 2.6rem; height: 2.6rem; font-size: 1.1rem;">
+                    <i class="bi bi-journal-bookmark"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="lib-kpi-card h-100" style="@(Model.OverdueItemCount > 0 ? "border-color: #fecaca; background: linear-gradient(to bottom right, #ffffff, #fef2f2);" : "")">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="lib-kpi-label mb-2">Sách quá hạn</div>
+                    <div class="lib-kpi-value @(Model.OverdueItemCount > 0 ? "text-danger" : "")">@Model.OverdueItemCount</div>
+                </div>
+                <span class="lib-icon-box" style="background: #fef2f2; color: #dc2626; width: 2.6rem; height: 2.6rem; font-size: 1.1rem;">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="lib-kpi-card h-100">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="lib-kpi-label mb-2">Bản sao sẵn sàng</div>
+                    <div class="lib-kpi-value">@Model.AvailableCopyCount</div>
+                </div>
+                <span class="lib-icon-box" style="background: #ecfdf5; color: #059669; width: 2.6rem; height: 2.6rem; font-size: 1.1rem;">
+                    <i class="bi bi-bookshelf"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="lib-kpi-card h-100">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="lib-kpi-label mb-2">Lượt trả hôm nay</div>
+                    <div class="lib-kpi-value">@Model.ReturnedTodayCount</div>
+                </div>
+                <span class="lib-icon-box" style="background: #f0f9ff; color: #0284c7; width: 2.6rem; height: 2.6rem; font-size: 1.1rem;">
+                    <i class="bi bi-check2-circle"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. VIỆC CẦN XỬ LÝ -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="h6 fw-bold text-uppercase mb-0" style="color: #475569; letter-spacing: 0.04em;">Việc cần xử lý</h2>
+    <a asp-controller="Borrowing" asp-action="Index" asp-route-OnlyOverdue="true" class="small fw-semibold text-decoration-none" style="color: #4f46e5;">
+        Xem tất cả phiếu mượn <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Cột Sách quá hạn -->
+    <div class="col-12 col-xl-6">
+        <div class="lib-panel h-100">
+            <div class="lib-panel-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-block rounded-circle bg-danger" style="width: 8px; height: 8px;"></span>
+                    <h3 class="h6 fw-bold mb-0">Sách quá hạn</h3>
+                </div>
+                <span class="lib-badge-overdue">@Model.OverdueItemCount cuốn</span>
+            </div>
+            <div>
+                @if (Model.OverdueItems.Count == 0)
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>
+                        <div class="small fw-medium">Tuyệt vời! Không có sách nào quá hạn.</div>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var item in Model.OverdueItems)
+                    {
+                        var overdueDays = (today - item.DueAt.Date).Days;
+                        <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId" class="lib-task-item">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-dark text-truncate mb-1">@item.BookTitle</div>
+                                    <div class="small text-muted">
+                                        <span class="fw-medium text-secondary">@item.MemberName</span> (@item.MemberCode) · Mã vạch: <code class="text-dark">@item.Barcode</code>
+                                    </div>
+                                </div>
+                                <span class="lib-badge-overdue flex-shrink-0">Quá hạn @overdueDays ngày</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-3 small text-muted mt-2 pt-2 border-top border-light">
+                                <span><i class="bi bi-hash me-1"></i>@item.LoanCode</span>
+                                <span><i class="bi bi-clock me-1"></i>Hạn trả: @item.DueAt.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột Sắp đến hạn -->
+    <div class="col-12 col-xl-6">
+        <div class="lib-panel h-100">
+            <div class="lib-panel-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-block rounded-circle bg-warning" style="width: 8px; height: 8px;"></span>
+                    <h3 class="h6 fw-bold mb-0">Sắp đến hạn (3 ngày tới)</h3>
+                </div>
+                <span class="lib-badge-duesoon">@Model.DueSoonItemCount cuốn</span>
+            </div>
+            <div>
+                @if (Model.DueSoonItems.Count == 0)
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-calendar-check text-success fs-3 d-block mb-2"></i>
+                        <div class="small fw-medium">Không có sách nào sắp đến hạn trong 3 ngày tới.</div>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var item in Model.DueSoonItems)
+                    {
+                        var daysUntilDue = (item.DueAt.Date - today).Days;
+                        <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId" class="lib-task-item">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-dark text-truncate mb-1">@item.BookTitle</div>
+                                    <div class="small text-muted">
+                                        <span class="fw-medium text-secondary">@item.MemberName</span> (@item.MemberCode) · Mã vạch: <code class="text-dark">@item.Barcode</code>
+                                    </div>
+                                </div>
+                                <span class="lib-badge-duesoon flex-shrink-0">@(daysUntilDue == 0 ? "Hạn hôm nay" : $"Còn {daysUntilDue} ngày")</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-3 small text-muted mt-2 pt-2 border-top border-light">
+                                <span><i class="bi bi-hash me-1"></i>@item.LoanCode</span>
+                                <span><i class="bi bi-clock me-1"></i>Hạn trả: @item.DueAt.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        :root {
+            --lib-bg: #f8fafc;
+            --lib-surface: #ffffff;
+            --lib-border: #e2e8f0;
+            --lib-text-main: #0f172a;
+            --lib-text-muted: #64748b;
+            --lib-primary: #0d6efd;
+            --lib-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+            --lib-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+            --lib-shadow-hover: 0 10px 25px -5px rgba(13, 110, 253, 0.14), 0 4px 10px -3px rgba(15, 23, 42, 0.05);
+        }
+
+        .app-main {
+            background-color: var(--lib-bg) !important;
+            color: var(--lib-text-main);
+        }
+
+        /* Fix lỗi ::after của AdminLTE phá vỡ Flexbox */
+        .app-content .card-header::after,
+        .app-content .card-body::after {
+            content: none !important;
+        }
+
+        /* 1. Thẻ Thao tác nhanh */
+        .lib-action-card {
+            background: var(--lib-surface);
+            border: 1px solid var(--lib-border);
+            border-radius: 0.875rem;
+            box-shadow: var(--lib-shadow-sm);
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none !important;
+            display: block;
+        }
+        .lib-action-card:hover {
+            transform: translateY(-3px);
+            border-color: #bfdbfe;
+            box-shadow: var(--lib-shadow-hover);
+        }
+        .lib-action-card .action-arrow {
+            transition: transform 0.2s ease, color 0.2s ease;
+            color: #94a3b8;
+        }
+        .lib-action-card:hover .action-arrow {
+            transform: translateX(4px);
+            color: var(--lib-primary);
+        }
+        .lib-icon-box {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        /* 2. Thẻ Số liệu KPI */
+        .lib-kpi-card {
+            background: var(--lib-surface);
+            border: 1px solid var(--lib-border);
+            border-radius: 0.875rem;
+            box-shadow: var(--lib-shadow-sm);
+            padding: 1.25rem;
+            position: relative;
+            transition: box-shadow 0.2s ease;
+        }
+        .lib-kpi-card:hover {
+            box-shadow: var(--lib-shadow-md);
+        }
+        .lib-kpi-value {
+            font-size: 1.85rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            color: var(--lib-text-main);
+        }
+        .lib-kpi-label {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--lib-text-muted);
+        }
+
+        /* 3. Bảng việc cần xử lý */
+        .lib-panel {
+            background: var(--lib-surface);
+            border: 1px solid var(--lib-border);
+            border-radius: 0.875rem;
+            box-shadow: var(--lib-shadow-sm);
+            overflow: hidden;
+        }
+        .lib-panel-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--lib-border);
+            background: #ffffff;
+        }
+        .lib-task-item {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background-color 0.15s ease;
+            text-decoration: none !important;
+            display: block;
+        }
+        .lib-task-item:last-child {
+            border-bottom: none;
+        }
+        .lib-task-item:hover {
+            background-color: #f8fafc;
+        }
+        .lib-badge-overdue {
+            background-color: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 0.35em 0.75em;
+            border-radius: 999px;
+        }
+        .lib-badge-duesoon {
+            background-color: #fffbeb;
+            color: #d97706;
+            border: 1px solid #fde68a;
+            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 0.35em 0.75em;
+            border-radius: 999px;
+        }
+    </style>
+}

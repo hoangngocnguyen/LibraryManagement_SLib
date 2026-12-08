@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>Quản lý thư viện</title>
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - Quản lý thư viện" : "Quản lý thư viện")</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" href="~/lib/overlay-scrollbars/overlayscrollbars.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
     <link rel="stylesheet" href="~/lib/tom-select/tom-select.default.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 
     @{
         await RenderSectionAsync("Styles", false);
     }
 </head>
 
-<body class="layout-fixed fixed-header fixed-footer sidebar-expand-lg sidebar-open ">
+<body class="layout-fixed fixed-header fixed-footer sidebar-expand-lg sidebar-open">
     <div class="app-wrapper">
         @{
             await Html.RenderPartialAsync("_PartialHeader");
@@ -25,20 +25,8 @@
 
         <!--begin::App Main-->
         <main class="app-main">
-            <!--begin::App Content Header-->
-            <div class="app-content-header">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-sm-12">
-                            <h3 class="mb-0">@ViewBag.Title</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!--end::App Content Header-->
-
             <!--begin::App Content-->
-            <div class="app-content">
+            <div class="app-content pt-3">
                 <div class="container-fluid">
                     <partial name="_Alerts" />
                     @RenderBody()
@@ -63,7 +51,6 @@
     @{
         await RenderSectionAsync("Scripts", false);
     }
-
 </body>
 
 </html>

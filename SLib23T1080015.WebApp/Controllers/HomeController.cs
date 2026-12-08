@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using SLib23T1080015.BusinessLayer;
 using SLib23T1080015.WebApp.Models;
 
 namespace SLib23T1080015.WebApp.Controllers
@@ -7,15 +8,19 @@ namespace SLib23T1080015.WebApp.Controllers
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
+        private readonly HomeDashboardService _dashboardService;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(ILogger<HomeController> logger, HomeDashboardService dashboardService)
         {
             _logger = logger;
+            _dashboardService = dashboardService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            ViewBag.Title = "Trang chủ thư viện";
+            var dashboard = await _dashboardService.GetDashboardAsync();
+            return View(dashboard);
         }
 
         public IActionResult Privacy()

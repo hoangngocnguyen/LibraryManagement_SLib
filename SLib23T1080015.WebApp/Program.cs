@@ -78,6 +78,7 @@ builder.Services.AddScoped<IPublisherRepository, PublisherRepository>();
 builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IBookCopyRepository, BookCopyRepository>();
+builder.Services.AddScoped<IHomeDashboardRepository, HomeDashboardRepository>();
 builder.Services.AddScoped<IAcquisitionBatchRepository, AcquisitionBatchRepository>();
 
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
@@ -93,6 +94,7 @@ builder.Services.AddScoped<PublisherService>();
 builder.Services.AddScoped<EmployeeService>();
 builder.Services.AddScoped<BookService>();
 builder.Services.AddScoped<BookCopyService>();
+builder.Services.AddScoped<HomeDashboardService>();
 builder.Services.AddScoped<LoanService>();
 
 builder.Services.AddScoped<AcquisitionBatchService>();
