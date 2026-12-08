@@ -2,7 +2,7 @@
 @using SLib23T1080015.BusinessLayer.Common
 @using SLib23T1080015.Models.DTOs
 @{
-    ViewBag.Title = "Quản lý nhập sách";
+    ViewBag.Title = "Quản lý phiếu nhập";
     var pagination = (PagedResult<AcquisitionListDto>)ViewBag.Result;
     var filter = (AcquisitionSearchFilter)ViewBag.Filter;
     var currentSort = string.IsNullOrWhiteSpace(filter.SortBy) ? "newest" : filter.SortBy;

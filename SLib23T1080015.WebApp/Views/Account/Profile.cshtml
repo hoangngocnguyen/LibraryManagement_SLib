@@ -1,17 +1,86 @@
+@using System.Security.Claims
 @{
-    ViewBag.Title = "Thông tin nhân viên";
+    ViewBag.Title = "Thông tin tài khoản";
     var employee = (SLib23T1080015.Models.Entities.Employee)ViewBag.Employee;
+    var fullName = $"{employee.LastName} {employee.FirstName}".Trim();
+    var rolesText = string.Join(", ", User.FindAll(ClaimTypes.Role)
+        .Select(c => WebUserRoles.GetDisplayName(c.Value))
+        .Where(r => !string.IsNullOrWhiteSpace(r)));
 }
-<div class="card card-outline card-primary" style="max-width: 720px">
-    <div class="card-header"><h3 class="card-title">Thông tin nhân viên</h3></div>
+
+<div class="card card-outline card-primary shadow-sm mb-3" style="max-width: 720px;">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="card-title mb-0 fw-semibold">Hồ sơ nhân viên</h3>
+            </div>
+            @if (employee.IsWorking)
+            {
+                <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
+                    Đang làm việc
+                </span>
+            }
+            else
+            {
+                <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
+                    Đã nghỉ việc
+                </span>
+            }
+        </div>
+    </div>
+
     <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-4">Họ và tên</dt><dd class="col-sm-8">@employee.LastName @employee.FirstName</dd>
-            <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@employee.Email</dd>
-            <dt class="col-sm-4">Số điện thoại</dt><dd class="col-sm-8">@(employee.Phone ?? "—")</dd>
-            <dt class="col-sm-4">Ngày sinh</dt><dd class="col-sm-8">@(employee.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</dd>
-            <dt class="col-sm-4">Địa chỉ</dt><dd class="col-sm-8">@(employee.Address ?? "—")</dd>
+        <!-- Phần đầu tóm tắt tài khoản -->
+        <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
+            <img src="~/avatar.jpg"
+                 class="rounded-circle border object-fit-cover flex-shrink-0"
+                 style="width: 60px; height: 60px;"
+                 alt="Ảnh nhân viên" />
+            <div class="min-w-0">
+                <div class="fs-5 fw-semibold text-dark text-truncate">@fullName</div>
+                <div class="small text-muted text-truncate">@employee.Email</div>
+                @if (!string.IsNullOrEmpty(rolesText))
+                {
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1 fw-normal">
+                        @rolesText
+                    </span>
+                }
+            </div>
+        </div>
+
+        <!-- Chi tiết thông tin cá nhân -->
+        <dl class="row mb-0 gy-2">
+            <dt class="col-sm-4 text-muted fw-normal">Họ và tên</dt>
+            <dd class="col-sm-8 fw-semibold text-dark mb-1">@fullName</dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">Email đăng nhập</dt>
+            <dd class="col-sm-8 text-dark mb-1">@employee.Email</dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">Số điện thoại</dt>
+            <dd class="col-sm-8 text-dark mb-1">
+                @(string.IsNullOrWhiteSpace(employee.Phone) ? "—" : employee.Phone)
+            </dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">Ngày sinh</dt>
+            <dd class="col-sm-8 text-dark mb-1">
+                @(employee.DateOfBirth.HasValue ? employee.DateOfBirth.Value.ToString("dd/MM/yyyy") : "—")
+            </dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">Địa chỉ</dt>
+            <dd class="col-sm-8 text-dark mb-0">
+                @(string.IsNullOrWhiteSpace(employee.Address) ? "—" : employee.Address)
+            </dd>
         </dl>
     </div>
-    <div class="card-footer text-end"><a asp-action="ChangePassword" class="btn btn-primary"><i class="bi bi-key me-1"></i> Đổi mật khẩu</a><a asp-controller="Home" asp-action="Index" class="btn btn-secondary ms-1">Quay lại</a></div>
+
+    <div class="card-footer bg-white py-3">
+        <div class="d-flex align-items-center justify-content-end gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại
+            </a>
+            <a asp-action="ChangePassword" class="btn btn-primary">
+                <i class="bi bi-key me-1"></i>Đổi mật khẩu
+            </a>
+        </div>
+    </div>
 </div>

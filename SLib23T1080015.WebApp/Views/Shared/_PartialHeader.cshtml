@@ -1,74 +1,97 @@
+@using System.Security.Claims
 @{
-    var userRoles = User.Claims
-        .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
-        .Select(c => c.Value)
-        .ToList();
-    var userRolesDisplay = userRoles.Select(r => WebUserRoles.GetDisplayName(r)).ToList();
-    var rolesText = string.Join(", ", userRolesDisplay);
+    var pageTitle = ViewData["Title"]?.ToString();
+    var userName = User.Identity?.Name ?? "Nhân viên";
+    var userEmail = User.FindFirstValue(ClaimTypes.Email);
+    var rolesText = string.Join(", ", User.FindAll(ClaimTypes.Role)
+        .Select(c => WebUserRoles.GetDisplayName(c.Value))
+        .Where(r => !string.IsNullOrWhiteSpace(r)));
 }
+
 <!--begin::Header-->
-<nav class="app-header navbar navbar-expand bg-white border-bottom">
+<nav class="app-header navbar navbar-expand bg-white border-bottom shadow-2xs">
     <div class="container-fluid">
         <!--begin::Start Navbar Links-->
-        <ul class="navbar-nav align-items-center">
+        <ul class="navbar-nav flex-row align-items-center min-w-0">
             <li class="nav-item">
-                <a class="nav-link text-dark" data-lte-toggle="sidebar" href="#" role="button">
-                    <i class="bi bi-list fs-5"></i>
+                <a class="nav-link d-flex align-items-center justify-content-center text-dark px-2"
+                   data-lte-toggle="sidebar" href="#" role="button" title="Đóng/mở menu">
+                    <i class="bi bi-list fs-4 lh-1"></i>
                 </a>
             </li>
-            <!-- Đưa Title trang lên thẳng đây -->
-            @if (!string.IsNullOrWhiteSpace(ViewData["Title"]?.ToString()))
+            @if (!string.IsNullOrWhiteSpace(pageTitle))
             {
-                <li class="nav-item d-flex align-items-center ms-2">
-                    <span class="vr text-secondary opacity-25 me-3" style="height: 20px;"></span>
-                    <h1 class="h6 fw-bold mb-0 text-dark">@ViewData["Title"]</h1>
+                <li class="nav-item d-flex align-items-center min-w-0">
+                    <span class="vr align-self-center text-secondary opacity-25 mx-3 flex-shrink-0" style="height: 20px;"></span>
+                    <h1 class="h6 fw-semibold mb-0 text-dark lh-1 text-truncate">@pageTitle</h1>
                 </li>
             }
         </ul>
         <!--end::Start Navbar Links-->
 
         <!--begin::End Navbar Links-->
-        <ul class="navbar-nav ms-auto align-items-center">
-            <!--begin::User Menu Dropdown-->
+        <ul class="navbar-nav ms-auto align-items-center flex-shrink-0">
             <li class="nav-item dropdown user-menu">
-                <a href="#" class="nav-link dropdown-toggle d-inline-flex align-items-center" data-bs-toggle="dropdown">
-                    <img src="~/avatar.jpg" class="user-image rounded-circle shadow-sm" alt="Ảnh nhân viên" />
-                    <span class="d-none d-md-inline-flex flex-column align-items-start lh-1 ms-1" style="max-width: 180px;">
-                        <span class="text-truncate w-100 fw-semibold text-dark">@User.Identity?.Name</span>
-                        @if (userRolesDisplay.Count > 0)
+                <a href="#" class="nav-link dropdown-toggle d-inline-flex align-items-center gap-2 py-1 px-2"
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    <img src="~/avatar.jpg"
+                         class="user-image rounded-circle border object-fit-cover"
+                         style="width: 32px; height: 32px;"
+                         alt="Ảnh nhân viên" />
+                    <span class="d-none d-md-inline-flex flex-column align-items-start lh-1" style="max-width: 180px;">
+                        <span class="text-truncate w-100 fw-semibold text-dark small">@userName</span>
+                        @if (!string.IsNullOrEmpty(rolesText))
                         {
-                            <small class="text-muted fw-normal text-truncate w-100 mt-1" style="font-size: 0.72em;">
+                            <small class="text-muted fw-normal text-truncate w-100 mt-1" style="font-size: 0.72rem;">
                                 @rolesText
                             </small>
                         }
                     </span>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end shadow border-0">
-                    <!--begin::User Image-->
-                    <li class="user-header text-bg-primary">
-                        <img src="~/avatar.jpg" class="rounded-circle shadow" alt="Ảnh nhân viên" />
-                        <p>
-                            @User.Identity?.Name
-                            <small>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</small>
-                            @if (userRolesDisplay.Count > 0)
-                            {
-                                <small style="opacity: 0.85;">@rolesText</small>
-                            }
-                        </p>
-                    </li>
-                    <!--end::User Image-->
-                    <!--begin::Menu Footer-->
-                    <li class="user-footer">
-                        <a asp-controller="Account" asp-action="Profile" class="btn btn-default btn-flat">Thông tin</a>
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+
+                <div class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 p-0 overflow-hidden" style="min-width: 260px;">
+                    <!-- Thông tin nhân viên -->
+                    <div class="p-3 bg-light border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="~/avatar.jpg"
+                                 class="rounded-circle border object-fit-cover flex-shrink-0"
+                                 style="width: 42px; height: 42px;"
+                                 alt="Ảnh nhân viên" />
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-dark text-truncate">@userName</div>
+                                @if (!string.IsNullOrWhiteSpace(userEmail))
+                                {
+                                    <div class="small text-muted text-truncate" title="@userEmail">@userEmail</div>
+                                }
+                                @if (!string.IsNullOrEmpty(rolesText))
+                                {
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1 fw-normal">
+                                        @rolesText
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thao tác tài khoản -->
+                    <div class="p-2 d-grid gap-1">
+                        <a asp-controller="Account" asp-action="Profile"
+                           class="dropdown-item rounded-2 d-flex align-items-center gap-2 py-2">
+                            <i class="bi bi-person-gear text-muted"></i>
+                            <span>Thông tin tài khoản</span>
+                        </a>
+                        <div class="dropdown-divider my-1"></div>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-default btn-flat float-end">Thoát</button>
+                            <button type="submit"
+                                    class="dropdown-item rounded-2 d-flex align-items-center gap-2 py-2 text-danger">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Đăng xuất</span>
+                            </button>
                         </form>
-                    </li>
-                    <!--end::Menu Footer-->
-                </ul>
+                    </div>
+                </div>
             </li>
-            <!--end::User Menu Dropdown-->
         </ul>
         <!--end::End Navbar Links-->
     </div>
