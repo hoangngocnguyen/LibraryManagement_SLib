@@ -3,145 +3,215 @@
     ViewBag.Title = "Quản lý nhà xuất bản";
 }
 
-<div class="row mb-3 align-items-center">
-    <div class="col-md-6 mb-2 mb-md-0">
-        <div class="input-group border rounded-3 bg-white">
-            <input type="text" id="txtSearch" class="form-control border-0 bg-transparent shadow-none"
-                   placeholder="Nhập tên nhà xuất bản để lọc..." autocomplete="off" />
-            <button type="button" id="btnSearch"
-                    class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3">
-                <i class="bi bi-search fs-5"></i>
-            </button>
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="card-title mb-0 fw-semibold">Danh sách nhà xuất bản</h3>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.Count</span>
+            </div>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Bổ sung nhà xuất bản
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6 text-md-end">
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i> Bổ sung nhà xuất bản
-        </a>
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5 bg-light rounded-3 border">
+                <i class="bi bi-building fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-muted mb-1">Chưa có nhà xuất bản nào</h6>
+                <p class="text-muted small mb-3">Hãy bổ sung danh mục nhà xuất bản để quản lý thông tin xuất bản của đầu sách.</p>
+                <a asp-action="Create" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Bổ sung nhà xuất bản đầu tiên
+                </a>
+            </div>
+        }
+        else
+        {
+            <!-- Thanh lọc nhanh -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="input-group border rounded-3 bg-white overflow-hidden" style="max-width: 460px;">
+                    <input type="text" id="txtSearchPublisher" class="form-control border-0 bg-transparent shadow-none"
+                           placeholder="Nhập tên nhà xuất bản để lọc..." autocomplete="off" />
+                    <button type="button" id="btnClearPublisher"
+                            class="btn btn-link text-muted border-0 shadow-none text-decoration-none px-2 d-none"
+                            title="Xóa từ khóa">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                    <button type="button" id="btnSearchPublisher"
+                            class="btn btn-light border-0 border-start rounded-0 text-body px-3"
+                            title="Tìm kiếm">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bảng dữ liệu -->
+            <div id="tableWrapperPublisher" class="table-responsive">
+                <table id="tblPublisher" class="table table-hover align-middle border mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 26%;">Nhà xuất bản</th>
+                            <th style="width: 23%;">Liên hệ</th>
+                            <th style="width: 27%;">Địa chỉ</th>
+                            <th class="text-center" style="width: 13%;">Trạng thái</th>
+                            <th class="text-end" style="width: 11%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="@(!item.IsActive ? "text-muted" : "")">
+                                <td>
+                                    <div class="fw-semibold @(!item.IsActive ? "text-muted" : "text-body")">@item.PublisherName</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.Website))
+                                    {
+                                        <a class="small text-decoration-none"
+                                           href="@(item.Website.StartsWith("http") ? item.Website : $"https://{item.Website}")"
+                                           target="_blank" rel="noopener noreferrer">
+                                            <i class="bi bi-globe2 me-1"></i>@item.Website
+                                        </a>
+                                    }
+                                </td>
+
+                                <td class="small">
+                                    @if (string.IsNullOrWhiteSpace(item.Phone) && string.IsNullOrWhiteSpace(item.Email))
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                    else
+                                    {
+                                        @if (!string.IsNullOrWhiteSpace(item.Phone))
+                                        {
+                                            <div><i class="bi bi-telephone text-muted me-1"></i>@item.Phone</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Email))
+                                        {
+                                            <div><i class="bi bi-envelope text-muted me-1"></i>@item.Email</div>
+                                        }
+                                    }
+                                </td>
+
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.Address))
+                                    {
+                                        <span class="small text-muted">@item.Address</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+
+                                <td class="text-center text-nowrap">
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
+                                            Đang sử dụng
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
+                                            Đã ẩn
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@item.PublisherId"
+                                       class="btn btn-sm btn-outline-primary me-1" title="Chỉnh sửa">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.PublisherId"
+                                       class="btn btn-sm btn-outline-danger" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Trạng thái không có kết quả lọc -->
+            <div id="noResultPublisher" class="text-center py-5 bg-light rounded-3 border d-none">
+                <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-muted mb-1">Không tìm thấy nhà xuất bản nào phù hợp</h6>
+                <p class="text-muted small mb-3">Thử nhập từ khóa khác hoặc xóa bộ lọc hiện tại.</p>
+                <button type="button" id="btnResetPublisher" class="btn btn-sm btn-outline-secondary">Xóa từ khóa</button>
+            </div>
+
+            <div id="tableFooterPublisher" class="d-flex justify-content-between align-items-center mt-3 small text-muted">
+                <span>Hiển thị <strong id="visibleCountPublisher">@Model.Count</strong> / @Model.Count nhà xuất bản</span>
+            </div>
+        }
     </div>
 </div>
 
-@if (Model.Count == 0)
+@if (Model.Count > 0)
 {
-    <div class="card-body text-center text-muted py-5 border rounded bg-white">
-        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-        Chưa có nhà xuất bản nào.
-    </div>
-}
-else
-{
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table id="tblPublisher" class="table table-bordered table-striped align-middle">
-                <thead>
-                    <tr>
-                        <th>Nhà xuất bản</th>
-                        <th>Liên hệ</th>
-                        <th>Địa chỉ</th>
-                        <th class="text-center" style="width: 160px;">Đang hoạt động</th>
-                        <th class="text-center" style="width: 100px;">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-                        <tr>
-                            <td>
-                                <div class="fw-semibold">@item.PublisherName</div>
-                                @if (!string.IsNullOrWhiteSpace(item.Website))
-                                {
-                                    <a class="small text-decoration-none"
-                                       href="@(item.Website.StartsWith("http") ? item.Website : $"https://{item.Website}")"
-                                       target="_blank" rel="noopener noreferrer">
-                                        <i class="bi bi-globe2"></i> @item.Website
-                                    </a>
-                                }
-                            </td>
+    @section Scripts {
+        <script>
+            (function () {
+                const input = document.getElementById('txtSearchPublisher');
+                const searchBtn = document.getElementById('btnSearchPublisher');
+                const clearBtn = document.getElementById('btnClearPublisher');
+                const resetBtn = document.getElementById('btnResetPublisher');
+                const rows = document.querySelectorAll('#tblPublisher tbody tr');
+                const tableWrapper = document.getElementById('tableWrapperPublisher');
+                const tableFooter = document.getElementById('tableFooterPublisher');
+                const noResult = document.getElementById('noResultPublisher');
+                const visibleCount = document.getElementById('visibleCountPublisher');
 
-                            <td class="small">
-                                @if (!string.IsNullOrWhiteSpace(item.Phone))
-                                {
-                                    <div><i class="bi bi-telephone text-muted"></i> @item.Phone</div>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(item.Email))
-                                {
-                                    <div><i class="bi bi-envelope text-muted"></i> @item.Email</div>
-                                }
-                            </td>
+                const normalize = s => (s || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/Đ/g, 'd')
+                    .trim();
 
-                            <td class="small">@item.Address</td>
+                function filter() {
+                    const rawVal = input.value;
+                    const keyword = normalize(rawVal);
+                    let shown = 0;
 
-                            <td class="text-center">
-                                @if (item.IsActive)
-                                {
-                                    <span class="badge rounded-pill text-bg-success">Có</span>
-                                }
-                                else
-                                {
-                                    <span class="badge rounded-pill text-bg-secondary">Không</span>
-                                }
-                            </td>
+                    clearBtn.classList.toggle('d-none', rawVal.length === 0);
 
-                            <td class="text-center text-nowrap">
-                                <a asp-action="Edit" asp-route-id="@item.PublisherId" class="btn btn-sm btn-outline-primary"
-                                   title="Sửa">
-                                    <i class="bi bi-pencil-square"></i>
-                                </a>
-                                <a asp-action="Delete" asp-route-id="@item.PublisherId" class="btn btn-sm btn-outline-danger"
-                                   title="Xóa">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
+                    rows.forEach(function (row) {
+                        const name = normalize(row.cells[0].querySelector('.fw-semibold')?.textContent); // Cột Nhà xuất bản
+                        const match = name.includes(keyword);
+                        row.style.display = match ? '' : 'none';
+                        if (match) shown++;
+                    });
 
-    <div id="noResult" class="alert alert-warning mt-3 d-none">Không tìm thấy nhà xuất bản nào phù hợp.</div>
-
-    <script>
-        (function () {
-            const input = document.getElementById('txtSearch');
-            const searchBtn = document.getElementById('btnSearch');
-            const rows = document.querySelectorAll('#tblPublisher tbody tr');
-            const noResult = document.getElementById('noResult');
-
-            // Chữ thường + bỏ dấu tiếng Việt
-            const normalize = s => (s || '')
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/đ/g, 'd')
-                .replace(/Đ/g, 'd')
-                .trim();
-
-            function filter() {
-                const keyword = normalize(input.value);
-                let shown = 0;
-
-                rows.forEach(function (row) {
-                    const name = normalize(row.cells[1].querySelector('.fw-semibold')?.textContent); // Cột tên Nhà xuất bản
-                    const match = name.includes(keyword);
-                    row.style.display = match ? '' : 'none';
-                    if (match) shown++;
-                });
-
-                noResult.classList.toggle('d-none', shown !== 0);
-            }
-
-            input.addEventListener('input', filter);
-            if (searchBtn) {
-                searchBtn.addEventListener('click', filter);
-            }
-            input.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    filter();
+                    visibleCount.textContent = shown;
+                    const isEmpty = shown === 0;
+                    tableWrapper.classList.toggle('d-none', isEmpty);
+                    tableFooter.classList.toggle('d-none', isEmpty);
+                    noResult.classList.toggle('d-none', !isEmpty);
                 }
-            });
-        })();
-    </script>
+
+                function resetFilter() {
+                    input.value = '';
+                    filter();
+                    input.focus();
+                }
+
+                input.addEventListener('input', filter);
+                if (searchBtn) searchBtn.addEventListener('click', filter);
+                if (clearBtn) clearBtn.addEventListener('click', resetFilter);
+                if (resetBtn) resetBtn.addEventListener('click', resetFilter);
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        filter();
+                    }
+                });
+            })();
+        </script>
+    }
 }

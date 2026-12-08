@@ -100,7 +100,7 @@
                         </button>
                     </div>
 
-                    <button type="button" class="btn @(hasAdvancedFilter ? "btn-primary" : "btn-outline-secondary") text-nowrap"
+                    <button type="button" class="btn @(hasAdvancedFilter ? "btn-primary" : "btn-outline-primary") text-nowrap"
                             data-bs-toggle="modal" data-bs-target="#loanFilterModal">
                         <i class="bi bi-calendar-range me-1"></i>Lọc ngày
                         @if (hasAdvancedFilter)
@@ -176,40 +176,39 @@
                 <table class="table table-hover align-middle border mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 165px;">Mã phiếu</th>
-                            <th>Độc giả</th>
-                            <th style="width: 160px;">Thời gian mượn</th>
-                            <th class="text-center" style="width: 165px;">Tình trạng sách</th>
-                            <th class="text-center" style="width: 140px;">Trạng thái</th>
-                            <th class="text-end" style="width: 120px;">Thao tác</th>
+                            <th style="width: 17%;">Mã phiếu</th>
+                            <th style="width: 27%;">Độc giả</th>
+                            <th style="width: 15%;">Thời gian mượn</th>
+                            <th class="text-center" style="width: 17%;">Tình trạng sách</th>
+                            <th class="text-center" style="width: 12%;">Trạng thái</th>
+                            <th class="text-end" style="width: 12%;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var item in Model)
                         {
                             <tr class="@(item.HasOverdue ? "table-danger bg-opacity-10" : "")">
-                                <td>
+                                <td class="text-nowrap">
                                     <a asp-action="Details" asp-route-id="@item.LoanId" class="fw-bold text-decoration-none font-monospace">
                                         @item.LoanCode
                                     </a>
                                 </td>
                                 <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="badge bg-secondary-subtle text-secondary-emphasis border">@item.MemberCode</span>
-                                        <span class="fw-semibold">@item.MemberName</span>
+                                    <div class="fw-semibold text-body">@item.MemberName</div>
+                                    <div class="small text-muted d-flex align-items-center gap-1 mt-0.5">
+                                        <span class="font-monospace">@item.MemberCode</span>
+                                        @if (!string.IsNullOrWhiteSpace(item.MemberPhone))
+                                        {
+                                            <span>·</span>
+                                            <span>@item.MemberPhone</span>
+                                        }
                                     </div>
-                                    @if (!string.IsNullOrWhiteSpace(item.MemberPhone))
-                                    {
-                                        <div class="small text-muted mt-1">
-                                            <i class="bi bi-telephone me-1"></i>@item.MemberPhone
-                                        </div>
-                                    }
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     <div>@item.BorrowedAt.ToString("dd/MM/yyyy")</div>
                                     <div class="small text-muted">@item.BorrowedAt.ToString("HH:mm")</div>
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center text-nowrap">
                                     @if (item.BorrowedItemsCount > 0)
                                     {
                                         <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">
@@ -223,7 +222,7 @@
                                         </span>
                                     }
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center text-nowrap">
                                     @if (item.HasOverdue)
                                     {
                                         <span class="badge bg-danger px-2 py-1">
@@ -253,10 +252,11 @@
                                         <span class="badge bg-light text-dark border">@item.LoanStatus</span>
                                     }
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
                                     <a asp-action="Details" asp-route-id="@item.LoanId"
-                                       class="btn btn-sm @(item.BorrowedItemsCount > 0 ? "btn-outline-primary" : "btn-outline-secondary")">
-                                        <i class="bi bi-eye me-1"></i>@(item.BorrowedItemsCount > 0 ? "Xử lý" : "Chi tiết")
+                                       class="btn btn-sm text-center @(item.BorrowedItemsCount > 0 ? "btn-outline-primary" : "btn-outline-secondary")"
+                                       style="min-width: 78px;">
+                                        @(item.BorrowedItemsCount > 0 ? "Xử lý" : "Chi tiết")
                                     </a>
                                 </td>
                             </tr>

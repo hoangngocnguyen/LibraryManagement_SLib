@@ -1,77 +1,217 @@
 @model SLib23T1080015.Models.DTOs.EmployeeEditDto
 @{
     bool isEdit = Model.EmployeeId > 0;
-    ViewData["Title"] = ViewBag.Title ?? (isEdit ? "Chỉnh sửa nhân viên" : "Thêm nhân viên");
+    ViewData["Title"] = ViewBag.Title ?? (isEdit ? "Chỉnh sửa nhân viên" : "Thêm nhân viên mới");
     var allRoles = ViewBag.AllRoles as IList<SLib23T1080015.Models.Entities.Role> ?? new List<SLib23T1080015.Models.Entities.Role>();
 }
-<div class="card card-outline card-primary mb-4">
-    <div class="card-header"><h3 class="card-title">@ViewData["Title"]</h3></div>
+
+<div class="card card-outline card-primary shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-0 fw-semibold">
+            <i class="bi @(isEdit ? "bi-person-gear" : "bi-person-plus") text-primary me-2"></i>@ViewData["Title"]
+        </h3>
+        @if (isEdit)
+        {
+            <span class="badge @(Model.IsWorking ? "bg-success-subtle text-success-emphasis border border-success-subtle" : "bg-secondary-subtle text-secondary-emphasis border")">
+                @(Model.IsWorking ? "Đang làm việc" : "Đã nghỉ việc")
+            </span>
+        }
+    </div>
+
     <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
         @Html.AntiForgeryToken()
-        <div class="card-body">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <input asp-for="EmployeeId" type="hidden" />
-            <div class="row">
-                <div class="col-md-6 mb-3"><label asp-for="LastName" class="form-label fw-bold">Họ và tên đệm <span class="text-danger">*</span></label><input asp-for="LastName" class="form-control" maxlength="100" autofocus="@(!isEdit)" /><span asp-validation-for="LastName" class="text-danger"></span></div>
-                <div class="col-md-6 mb-3"><label asp-for="FirstName" class="form-label fw-bold">Tên <span class="text-danger">*</span></label><input asp-for="FirstName" class="form-control" maxlength="100" /><span asp-validation-for="FirstName" class="text-danger"></span></div>
-            </div>
-            <div class="row">
-                <div class="col-md-6 mb-3"><label asp-for="DateOfBirth" class="form-label">Ngày sinh</label><input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="DateOfBirth" class="text-danger"></span></div>
-                <div class="col-md-6 mb-3"><label asp-for="Email" class="form-label fw-bold">Email <span class="text-danger">*</span></label><input asp-for="Email" type="email" class="form-control" maxlength="255" /><span asp-validation-for="Email" class="text-danger"></span></div>
-            </div>
-            <div class="row">
-                <div class="col-md-6 mb-3"><label asp-for="Phone" class="form-label">Số điện thoại</label><input asp-for="Phone" class="form-control" maxlength="20" /><span asp-validation-for="Phone" class="text-danger"></span></div>
-                <div class="col-md-6 mb-3"><label asp-for="Password" class="form-label">@(isEdit ? "Mật khẩu mới" : "Mật khẩu") @if (!isEdit) { <span class="text-danger">*</span> }</label><input asp-for="Password" type="password" class="form-control" maxlength="50" autocomplete="new-password" placeholder="@(isEdit ? "Để trống nếu không đổi" : "6 đến 50 ký tự")" /><span asp-validation-for="Password" class="text-danger"></span></div>
-                <div class="col-md-6 mb-3"><label asp-for="ConfirmPassword" class="form-label">Nhập lại mật khẩu @if (!isEdit) { <span class="text-danger">*</span> }</label><input asp-for="ConfirmPassword" type="password" class="form-control" maxlength="50" autocomplete="new-password" placeholder="@(isEdit ? "Nhập lại nếu đổi mật khẩu" : "Nhập lại mật khẩu")" /><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
-            </div>
-            <div class="mb-3"><label asp-for="Address" class="form-label">Địa chỉ</label><input asp-for="Address" class="form-control" maxlength="255" /><span asp-validation-for="Address" class="text-danger"></span></div>
-            @if (isEdit)
-            {
-                <div class="form-check mb-3">
-                    <input asp-for="IsWorking" class="form-check-input" />
-                    <label asp-for="IsWorking" class="form-check-label">Đang làm việc</label>
-                </div>
-            }
+        <input asp-for="EmployeeId" type="hidden" />
 
-            @* Phân quyền *@
-            @if (allRoles.Count > 0)
-            {
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Vai trò <span class="text-danger">*</span></label>
-                    <div class="d-flex gap-4 flex-wrap">
-                        @for (int i = 0; i < allRoles.Count; i++)
-                        {
-                            var role = allRoles[i];
-                            var isChecked = Model.SelectedRoleIds.Contains(role.RoleId);
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="SelectedRoleIds"
-                                       value="@role.RoleId" id="role_@role.RoleId"
-                                       @(isChecked ? "checked" : "") />
-                                <label class="form-check-label" for="role_@role.RoleId">
-                                    @if (role.Name == WebUserRoles.Administrator)
-                                    {
-                                        <span class="badge bg-danger">@role.Name</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-primary">@role.Name</span>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(role.Description))
-                                    {
-                                        <small class="text-muted ms-1">(@role.Description)</small>
-                                    }
-                                </label>
-                            </div>
-                        }
+        <div class="card-body p-4">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+            <!-- Nhóm 1: Thông tin cá nhân -->
+            <div class="mb-4">
+                <h6 class="text-uppercase text-muted small fw-bold mb-3 pb-2 border-bottom">
+                    <i class="bi bi-person-vcard me-1"></i>1. Thông tin cá nhân & Liên hệ
+                </h6>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="LastName" class="form-label small fw-semibold">
+                            Họ và tên đệm <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="LastName" class="form-control" maxlength="100"
+                               placeholder="Ví dụ: Nguyễn Văn" autofocus="@(!isEdit)" />
+                        <span asp-validation-for="LastName" class="text-danger small"></span>
                     </div>
-                    <div class="form-text">Nếu không chọn vai trò, hệ thống sẽ gán mặc định là <strong>@WebUserRoles.Employee</strong>.</div>
+
+                    <div class="col-md-6">
+                        <label asp-for="FirstName" class="form-label small fw-semibold">
+                            Tên <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="FirstName" class="form-control" maxlength="100" placeholder="Ví dụ: An" />
+                        <span asp-validation-for="FirstName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label small fw-semibold">
+                            Email đăng nhập <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted"><i class="bi bi-envelope"></i></span>
+                            <input asp-for="Email" type="email" class="form-control" maxlength="255" placeholder="nhanvien@slib.vn" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Phone" class="form-label small fw-semibold">Số điện thoại</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted"><i class="bi bi-telephone"></i></span>
+                            <input asp-for="Phone" class="form-control" maxlength="20" placeholder="09xxxxxxxx" />
+                        </div>
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="DateOfBirth" class="form-label small fw-semibold">Ngày sinh</label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Address" class="form-label small fw-semibold">Địa chỉ</label>
+                        <input asp-for="Address" class="form-control" maxlength="255" placeholder="Số nhà, đường, phường/xã, quận/huyện..." />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
                 </div>
-            }
+            </div>
+
+            <!-- Nhóm 2: Bảo mật tài khoản -->
+            <div class="mb-4">
+                <h6 class="text-uppercase text-muted small fw-bold mb-3 pb-2 border-bottom">
+                    2. Bảo mật tài khoản
+                </h6>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label small fw-semibold">
+                            @(isEdit ? "Mật khẩu mới" : "Mật khẩu")
+                            @if (!isEdit) { <span class="text-danger">*</span> }
+                        </label>
+                        <div class="input-group">
+                            <input asp-for="Password" type="password" id="txtPassword" class="form-control" maxlength="50"
+                                   autocomplete="new-password"
+                                   placeholder="@(isEdit ? "Để trống nếu giữ nguyên mật khẩu cũ" : "Từ 6 đến 50 ký tự")" />
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('txtPassword', this)" title="Hiện/Ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ConfirmPassword" class="form-label small fw-semibold">
+                            Nhập lại mật khẩu
+                            @if (!isEdit) { <span class="text-danger">*</span> }
+                        </label>
+                        <div class="input-group">
+                            <input asp-for="ConfirmPassword" type="password" id="txtConfirmPassword" class="form-control" maxlength="50"
+                                   autocomplete="new-password"
+                                   placeholder="@(isEdit ? "Nhập lại mật khẩu mới" : "Nhập lại mật khẩu xác nhận")" />
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('txtConfirmPassword', this)" title="Hiện/Ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nhóm 3: Phân quyền & Trạng thái làm việc -->
+            <div>
+                <h6 class="text-uppercase text-muted small fw-bold mb-3 pb-2 border-bottom">
+                    3. Phân quyền & Trạng thái
+                </h6>
+
+                @if (allRoles.Count > 0)
+                {
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold d-block mb-2">
+                            Vai trò hệ thống <span class="text-danger">*</span>
+                        </label>
+                        <div class="row g-2">
+                            @for (int i = 0; i < allRoles.Count; i++)
+                            {
+                                var role = allRoles[i];
+                                var isChecked = Model.SelectedRoleIds.Contains(role.RoleId);
+                                var isAdmin = role.Name == WebUserRoles.Administrator;
+                                <div class="col-md-6">
+                                    <label for="role_@role.RoleId"
+                                           class="d-flex align-items-start gap-2 p-3 border rounded-3 bg-light bg-opacity-50 w-100"
+                                           style="cursor: pointer;">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="checkbox"
+                                               name="SelectedRoleIds" value="@role.RoleId" id="role_@role.RoleId"
+                                               @(isChecked ? "checked" : "") />
+                                        <div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="fw-semibold text-body">@role.Name</span>
+                                                <span class="badge @(isAdmin ? "bg-danger-subtle text-danger-emphasis border border-danger-subtle" : "bg-primary-subtle text-primary border border-primary-subtle")">
+                                                    @(isAdmin ? "Toàn quyền" : "Nghiệp vụ")
+                                                </span>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(role.Description))
+                                            {
+                                                <div class="small text-muted mt-1">@role.Description</div>
+                                            }
+                                        </div>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                        <div class="form-text text-muted mt-2">
+                            <i class="bi bi-info-circle me-1"></i>Nếu không chọn vai trò nào, hệ thống tự động gán mặc định là <strong>@WebUserRoles.Employee</strong>.
+                        </div>
+                    </div>
+                }
+
+                @if (isEdit)
+                {
+                    <div class="p-3 border rounded-3 bg-light bg-opacity-50 d-flex align-items-center justify-content-between">
+                        <div>
+                            <label asp-for="IsWorking" class="form-check-label fw-semibold text-body d-block" style="cursor: pointer;">
+                                Trạng thái công tác
+                            </label>
+                            <span class="small text-muted">Tắt tùy chọn này nếu nhân viên đã nghỉ việc (tài khoản sẽ bị khóa đăng nhập).</span>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input asp-for="IsWorking" class="form-check-input" role="switch" style="width: 2.6em; height: 1.35em; cursor: pointer;" />
+                        </div>
+                    </div>
+                }
+            </div>
         </div>
+
         <div class="card-footer text-end">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i> @(isEdit ? "Lưu thay đổi" : "Thêm nhân viên")</button>
-            <a asp-action="Index" class="btn btn-secondary ms-1"><i class="bi bi-arrow-left me-1"></i> Quay lại</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> @(isEdit ? "Lưu thay đổi" : "Thêm nhân viên")
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-1">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
         </div>
     </form>
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function togglePwd(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'bi bi-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'bi bi-eye';
+            }
+        }
+    </script>
+}

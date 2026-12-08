@@ -1,0 +1,53 @@
+@if (User.IsInRole(WebUserRoles.Administrator))
+{
+    <!-- Thanh hành động ngữ cảnh (Bulk Action Bar) -->
+    <div id="bookBulkActionBar" class="d-none alert alert-danger border-danger-subtle py-2 px-3 mb-2 justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small fw-semibold">
+            Đã chọn <span id="selectedBookCount">0</span> đầu sách
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnClearBookSelection" class="btn btn-sm btn-outline-secondary">
+                Bỏ chọn
+            </button>
+            <button type="button" id="btnBulkDeleteBooks" class="btn btn-sm btn-danger">
+                <i class="bi bi-trash me-1"></i>Xóa vĩnh viễn
+            </button>
+        </div>
+    </div>
+}
+
+@if (User.IsInRole(WebUserRoles.Administrator))
+{
+    <!-- Modal xác nhận Xóa vĩnh viễn -->
+    <div class="modal fade" id="deletePermanentModal" tabindex="-1" aria-labelledby="deletePermanentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-danger">
+                <form id="deletePermanentForm" asp-action="DeletePermanent" method="post">
+                    @Html.AntiForgeryToken()
+                    <div id="deletePermanentHiddenInputs"></div>
+
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title" id="deletePermanentModalLabel">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa vĩnh viễn
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="deletePermanentMessage" class="mb-2"></p>
+                        <div class="alert alert-warning py-2 px-3 small mb-0">
+                            <i class="bi bi-shield-exclamation me-1"></i>
+                            <strong>Cảnh báo:</strong> Hành động này <strong>không thể khôi phục</strong>. Các đầu sách đã có lịch sử mượn/trả sẽ tự động được hệ thống bảo vệ và bỏ qua.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            <i class="bi bi-trash me-1"></i>Xóa vĩnh viễn
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+

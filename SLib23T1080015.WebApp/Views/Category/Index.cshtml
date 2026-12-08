@@ -4,127 +4,199 @@
     var categoryDict = Model.ToDictionary(c => c.CategoryId, c => c.CategoryName);
 }
 
-<div class="row mb-3 align-items-center">
-    <div class="col-md-6 mb-2 mb-md-0">
-        <div class="input-group border rounded-3 bg-white">
-            <input type="text" id="txtSearch" class="form-control border-0 bg-transparent shadow-none"
-                   placeholder="Nhập tên thể loại để lọc..." autocomplete="off" />
-            <button type="button" id="btnSearch"
-                    class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3">
-                <i class="bi bi-search fs-5"></i>
-            </button>
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="card-title mb-0 fw-semibold">Danh sách thể loại</h3>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.Count</span>
+            </div>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Bổ sung thể loại
+            </a>
         </div>
     </div>
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5 bg-light rounded-3 border">
+                <i class="bi bi-tags fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-muted mb-1">Chưa có thể loại sách nào</h6>
+                <p class="text-muted small mb-3">Hãy bổ sung danh mục thể loại để bắt đầu phân loại đầu sách trong thư viện.</p>
+                <a asp-action="Create" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Bổ sung thể loại đầu tiên
+                </a>
+            </div>
+        }
+        else
+        {
+            <!-- Thanh lọc nhanh -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="input-group border rounded-3 bg-white overflow-hidden" style="max-width: 460px;">
+                    <input type="text" id="txtSearch" class="form-control border-0 bg-transparent shadow-none"
+                           placeholder="Nhập tên thể loại để lọc..." autocomplete="off" />
+                    <button type="button" id="btnClearSearch"
+                            class="btn btn-link text-muted border-0 shadow-none text-decoration-none px-2 d-none"
+                            title="Xóa từ khóa">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                    <button type="button" id="btnSearch"
+                            class="btn btn-light border-0 border-start rounded-0 text-body px-3"
+                            title="Tìm kiếm">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
 
-    <div class="col-md-6 text-md-end">
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i> Bổ sung thể loại
-        </a>
+            <!-- Bảng dữ liệu -->
+            <div id="tableWrapper" class="table-responsive">
+                <table id="tblCategory" class="table table-hover align-middle border mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 24%;">Tên thể loại</th>
+                            <th style="width: 20%;">Thể loại cha</th>
+                            <th style="width: 23%;">Mô tả</th>
+                            <th class="text-center" style="width: 13%;">Trạng thái</th>
+                            <th class="text-end" style="width: 11%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="@(!item.IsActive ? "text-muted" : "")">
+                                <td>
+                                    <span class="fw-semibold @(!item.IsActive ? "text-muted" : "text-body")">@item.CategoryName</span>
+                                </td>
+                                <td>
+                                    @if (item.ParentCategoryId.HasValue && categoryDict.ContainsKey(item.ParentCategoryId.Value))
+                                    {
+                                        <span>@categoryDict[item.ParentCategoryId.Value]</span>
+                                    }
+                                    else if (item.ParentCategoryId.HasValue)
+                                    {
+                                        <span class="font-monospace">#@item.ParentCategoryId.Value</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.Description))
+                                    {
+                                        <span class="small text-muted">@item.Description</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
+                                            Đang sử dụng
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
+                                            Đã ẩn
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@item.CategoryId"
+                                       class="btn btn-sm btn-outline-primary me-1" title="Chỉnh sửa">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.CategoryId"
+                                       class="btn btn-sm btn-outline-danger" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Trạng thái không có kết quả lọc -->
+            <div id="noResult" class="text-center py-5 bg-light rounded-3 border d-none">
+                <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-muted mb-1">Không tìm thấy thể loại nào phù hợp</h6>
+                <p class="text-muted small mb-3">Thử nhập từ khóa khác hoặc xóa bộ lọc hiện tại.</p>
+                <button type="button" id="btnResetFilter" class="btn btn-sm btn-outline-secondary">Xóa từ khóa</button>
+            </div>
+
+            <div id="tableFooterInfo" class="d-flex justify-content-between align-items-center mt-3 small text-muted">
+                <span>Hiển thị <strong id="visibleCount">@Model.Count</strong> / @Model.Count thể loại</span>
+            </div>
+        }
     </div>
 </div>
 
-@if (Model.Count == 0)
+@if (Model.Count > 0)
 {
-    <div class="alert alert-info">Chưa có thể loại nào.</div>
-}
-else
-{
-    <table id="tblCategory" class="table table-bordered table-striped align-middle">
-        <thead>
-            <tr>
-                <th style="width: 80px;">Mã</th>
-                <th>Tên thể loại</th>
-                <th>Thể loại cha</th>
-                <th>Mô tả</th>
-                <th style="width: 130px;">Trạng thái</th>
-                <th style="width: 120px;" class="text-center">Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td>@item.CategoryId</td>
-                    <td class="fw-semibold">@item.CategoryName</td>
-                    <td>
-                        @if (item.ParentCategoryId.HasValue && categoryDict.ContainsKey(item.ParentCategoryId.Value))
-                        {
-                            @categoryDict[item.ParentCategoryId.Value]
-                        }
-                        else if (item.ParentCategoryId.HasValue)
-                        {
-                            @item.ParentCategoryId.Value
-                        }
-                        else
-                        {
-                            <span class="text-muted">(Không)</span>
-                        }
-                    </td>
-                    <td>@item.Description</td>
-                    <td>
-                        @if (item.IsActive)
-                        {
-                            <span class="badge bg-success">Đang sử dụng</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">Đã ẩn</span>
-                        }
-                    </td>
-                    <td class="text-center">
-                        <a asp-action="Edit" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-primary me-1" title="Sửa">
-                            <i class="bi bi-pencil-square"></i>
-                        </a>
-                        <a asp-action="Delete" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-danger" title="Xóa">
-                            <i class="bi bi-trash"></i>
-                        </a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    @section Scripts {
+        <script>
+            (function () {
+                const input = document.getElementById('txtSearch');
+                const searchBtn = document.getElementById('btnSearch');
+                const clearBtn = document.getElementById('btnClearSearch');
+                const resetBtn = document.getElementById('btnResetFilter');
+                const rows = document.querySelectorAll('#tblCategory tbody tr');
+                const tableWrapper = document.getElementById('tableWrapper');
+                const tableFooter = document.getElementById('tableFooterInfo');
+                const noResult = document.getElementById('noResult');
+                const visibleCount = document.getElementById('visibleCount');
 
-    <div id="noResult" class="alert alert-warning mt-3 d-none">Không tìm thấy thể loại nào phù hợp.</div>
+                const normalize = s => (s || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/Đ/g, 'd')
+                    .trim();
 
-    <script>
-        (function () {
-            const input = document.getElementById('txtSearch');
-            const searchBtn = document.getElementById('btnSearch');
-            const rows = document.querySelectorAll('#tblCategory tbody tr');
-            const noResult = document.getElementById('noResult');
+                function filter() {
+                    const rawVal = input.value;
+                    const keyword = normalize(rawVal);
+                    let shown = 0;
 
-            const normalize = s => (s || '')
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/đ/g, 'd')
-                .replace(/Đ/g, 'd')
-                .trim();
+                    clearBtn.classList.toggle('d-none', rawVal.length === 0);
 
-            function filter() {
-                const keyword = normalize(input.value);
-                let shown = 0;
+                    rows.forEach(function (row) {
+                        const name = normalize(row.cells[1].textContent);
+                        const match = name.includes(keyword);
+                        row.style.display = match ? '' : 'none';
+                        if (match) shown++;
+                    });
 
-                rows.forEach(function (row) {
-                    const name = normalize(row.cells[1].textContent); // Cột Tên thể loại
-                    const match = name.includes(keyword);
-                    row.style.display = match ? '' : 'none';
-                    if (match) shown++;
-                });
-
-                noResult.classList.toggle('d-none', shown !== 0);
-            }
-
-            input.addEventListener('input', filter);
-            if (searchBtn) {
-                searchBtn.addEventListener('click', filter);
-            }
-            input.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    filter();
+                    visibleCount.textContent = shown;
+                    const isEmpty = shown === 0;
+                    tableWrapper.classList.toggle('d-none', isEmpty);
+                    tableFooter.classList.toggle('d-none', isEmpty);
+                    noResult.classList.toggle('d-none', !isEmpty);
                 }
-            });
-        })();
-    </script>
+
+                function resetFilter() {
+                    input.value = '';
+                    filter();
+                    input.focus();
+                }
+
+                input.addEventListener('input', filter);
+                if (searchBtn) searchBtn.addEventListener('click', filter);
+                if (clearBtn) clearBtn.addEventListener('click', resetFilter);
+                if (resetBtn) resetBtn.addEventListener('click', resetFilter);
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        filter();
+                    }
+                });
+            })();
+        </script>
+    }
 }

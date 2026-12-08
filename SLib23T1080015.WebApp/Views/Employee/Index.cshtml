@@ -1,78 +1,154 @@
 @model IList<SLib23T1080015.Models.DTOs.EmployeeListDto>
 @{
     ViewBag.Title = "Quản lý nhân viên";
+    var keyword = ViewBag.Keyword as string;
+    var hasFilter = !string.IsNullOrWhiteSpace(keyword);
 }
 
-<div class="row mb-3 align-items-center">
-    <div class="col-md-6 mb-2 mb-md-0">
-        <form method="get" class="input-group border rounded-3 bg-white">
-            <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control border-0 bg-transparent shadow-none" placeholder="Tìm theo họ tên, email, số điện thoại..." />
-            <button class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3" title="Tìm kiếm"><i class="bi bi-search fs-5"></i></button>
-        </form>
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="card-title mb-0 fw-semibold">Danh sách nhân viên</h3>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.Count</span>
+            </div>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Thêm nhân viên
+            </a>
+        </div>
     </div>
-    <div class="col-md-6 text-md-end">
-        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Thêm nhân viên</a>
+
+    <div class="card-body">
+        <!-- Thanh tìm kiếm -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <form method="get" class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 460px;">
+                <div class="input-group border rounded-3 bg-white overflow-hidden">
+                    <input type="text" name="keyword" value="@keyword"
+                           class="form-control border-0 bg-transparent shadow-none"
+                           placeholder="Tìm theo họ tên, email, số điện thoại..." />
+                    @if (hasFilter)
+                    {
+                        <a asp-action="Index"
+                           class="btn btn-link text-muted text-decoration-none px-2 d-flex align-items-center"
+                           title="Xóa từ khóa">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    }
+                    <button type="submit" class="btn btn-light border-0 border-start rounded-0 text-body px-3" title="Tìm kiếm">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Bảng dữ liệu -->
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5 bg-light rounded-3 border">
+                <i class="bi bi-people fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-muted mb-1">Không tìm thấy nhân viên nào</h6>
+                <p class="text-muted small mb-3">
+                    @(hasFilter ? "Thử thay đổi từ khóa hoặc xóa bộ lọc để xem toàn bộ danh sách." : "Chưa có tài khoản nhân viên nào được tạo trong hệ thống.")
+                </p>
+                @if (hasFilter)
+                {
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa từ khóa</a>
+                }
+                else
+                {
+                    <a asp-action="Create" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Thêm nhân viên đầu tiên
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle border mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 24%;">Họ và tên</th>
+                            <th style="width: 24%;">Liên hệ</th>
+                            <th class="text-center" style="width: 16%;">Vai trò</th>
+                            <th class="text-center" style="width: 12%;">Phiếu đã lập</th>
+                            <th class="text-center" style="width: 13%;">Trạng thái</th>
+                            <th class="text-end" style="width: 11%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="@(!item.IsWorking ? "text-muted" : "")">
+                                <td>
+                                    <span class="fw-semibold @(!item.IsWorking ? "text-muted" : "text-body")">@item.FullName</span>
+                                </td>
+                                <td>
+                                    <div>@item.Email</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.Phone))
+                                    {
+                                        <div class="small text-muted">@item.Phone</div>
+                                    }
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    @if (!string.IsNullOrWhiteSpace(item.RolesSummary))
+                                    {
+                                        foreach (var role in item.RolesSummary.Split(',', StringSplitOptions.TrimEntries))
+                                        {
+                                            var isAdmin = role == WebUserRoles.Administrator;
+                                            <span class="badge @(isAdmin ? "bg-danger-subtle text-danger-emphasis border border-danger-subtle" : "bg-primary-subtle text-primary border border-primary-subtle") px-2 py-1 me-1">
+                                                @WebUserRoles.GetDisplayName(role)
+                                            </span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-medium">@item.CreatedLoansCount</span>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    @if (item.IsWorking)
+                                    {
+                                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
+                                            Đang làm việc
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
+                                            Đã nghỉ / khóa
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@item.EmployeeId"
+                                       class="btn btn-sm btn-outline-primary me-1" title="Chỉnh sửa">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <form asp-action="ToggleStatus" method="post" class="d-inline"
+                                          onsubmit="return confirm('@(item.IsWorking ? "Khóa tài khoản nhân viên này?" : "Mở lại tài khoản nhân viên này?")')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.EmployeeId" />
+                                        <input type="hidden" name="isWorking" value="@(!item.IsWorking)" />
+                                        <button type="submit"
+                                                class="btn btn-sm @(item.IsWorking ? "btn-outline-danger" : "btn-outline-success")"
+                                                title="@(item.IsWorking ? "Khóa tài khoản" : "Mở khóa tài khoản")">
+                                            <i class="bi @(item.IsWorking ? "bi-person-x" : "bi-person-check")"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-3 small text-muted">
+                <span>Hiển thị <strong>@Model.Count</strong> nhân viên</span>
+            </div>
+        }
     </div>
 </div>
-
-@if (Model.Count == 0)
-{
-    <div class="alert alert-info">Chưa có nhân viên nào.</div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-bordered table-striped align-middle">
-            <thead>
-                <tr>
-                    <th>Họ và tên</th>
-                    <th>Email</th>
-                    <th>Điện thoại</th>
-                    <th class="text-center">Vai trò</th>
-                    <th class="text-center">Phiếu mượn đã lập</th>
-                    <th class="text-center">Trạng thái</th>
-                    <th class="text-center" style="width:150px">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td>@item.FullName</td>
-                    <td>@item.Email</td>
-                    <td>@item.Phone</td>
-                    <td class="text-center">
-                        @if (!string.IsNullOrWhiteSpace(item.RolesSummary))
-                        {
-                            foreach (var role in item.RolesSummary.Split(',', StringSplitOptions.TrimEntries))
-                            {
-                                <span class="badge @(role == WebUserRoles.Administrator ? "bg-danger" : "bg-primary") me-1">
-                                    @WebUserRoles.GetDisplayName(role)
-                                </span>
-                            }
-                        }
-                        else
-                        {
-                            <span class="text-muted small">—</span>
-                        }
-                    </td>
-                    <td class="text-center">@item.CreatedLoansCount</td>
-                    <td class="text-center">
-                        @if (item.IsWorking) { <span class="badge bg-success">Đang làm việc</span> }
-                        else { <span class="badge bg-secondary">Đã nghỉ / khóa</span> }
-                    </td>
-                    <td class="text-center">
-                        <a asp-action="Edit" asp-route-id="@item.EmployeeId" class="btn btn-sm btn-outline-primary me-1" title="Sửa"><i class="bi bi-pencil-square"></i></a>
-                        <form asp-action="ToggleStatus" method="post" class="d-inline" onsubmit="return confirm('@(item.IsWorking ? "Khóa tài khoản nhân viên này?" : "Mở lại tài khoản nhân viên này?")')">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@item.EmployeeId" />
-                            <input type="hidden" name="isWorking" value="@(!item.IsWorking)" />
-                            <button class="btn btn-sm @(item.IsWorking ? "btn-outline-danger" : "btn-outline-success")" title="@(item.IsWorking ? "Khóa" : "Mở khóa")"><i class="bi @(item.IsWorking ? "bi-person-x" : "bi-person-check")"></i></button>
-                        </form>
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
-}

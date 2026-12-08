@@ -26,31 +26,33 @@
 }
 
 <!-- 1. Khu vực Quét mã vạch trả nhanh (Hero Scanner Box) -->
-<div class="card card-outline card-primary shadow-sm mb-4">
-    <div class="card-body p-4 bg-light bg-opacity-50">
-        <div class="d-flex flex-wrap justify-content-end align-items-center mb-2 gap-2">
-            <span class="small text-muted">
-                Nhấn <kbd class="bg-white text-dark border shadow-sm">F2</kbd> để đưa nhanh con trỏ vào ô quét
-            </span>
-        </div>
-
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-body p-3 bg-light bg-opacity-50">
         <form id="quickReturnForm">
             @Html.AntiForgeryToken()
-            <div class="input-group input-group-lg border rounded-3 bg-white shadow-sm overflow-hidden">
-                <span class="input-group-text bg-transparent border-0 ps-3 text-primary">
-                    <i class="bi bi-upc-scan fs-4"></i>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <!-- Giới hạn chiều rộng thanh quét vừa vặn cho mã vạch -->
+                <div class="input-group border rounded-3 bg-white shadow-xs overflow-hidden flex-grow-1" style="max-width: 600px;">
+                    <span class="input-group-text bg-transparent border-0 pe-1 text-primary">
+                        <i class="bi bi-upc-scan"></i>
+                    </span>
+                    <input id="quickBarcode" name="barcode"
+                           class="form-control border-0 shadow-none bg-transparent"
+                           placeholder="Quét hoặc nhập mã vạch sách rồi Enter..."
+                           autofocus autocomplete="off" />
+                    <button type="button" id="clearQuickBarcode" class="btn btn-link border-0 text-muted px-2"
+                            title="Xóa mã vạch" aria-label="Xóa mã vạch">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                    <button type="submit" class="btn btn-primary px-3 fw-medium rounded-0 text-nowrap">
+                        <i class="bi bi-search me-1"></i>Tìm sách trả
+                    </button>
+                </div>
+
+                <!-- Gợi ý phím tắt nằm gọn bên cạnh -->
+                <span class="small text-muted">
+                    <i class="bi bi-keyboard me-1"></i>Nhấn <kbd class="bg-white text-dark border">F2</kbd> để đưa nhanh con trỏ vào ô quét
                 </span>
-                <input id="quickBarcode" name="barcode"
-                       class="form-control border-0 shadow-none bg-transparent fs-5"
-                       placeholder="Quét mã vạch bản sao sách hoặc nhập barcode rồi nhấn Enter..."
-                       autofocus autocomplete="off" />
-                <button type="button" id="clearQuickBarcode" class="btn btn-light border-0 rounded-0 text-muted px-3"
-                        title="Xóa mã vạch" aria-label="Xóa mã vạch">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-                <button type="submit" class="btn btn-primary px-4 fw-semibold rounded-0">
-                    <i class="bi bi-search me-1"></i>Tìm sách trả
-                </button>
             </div>
         </form>
 
@@ -64,21 +66,23 @@
 <!-- 2. Khu vực Danh sách theo dõi (Tabs hiện đại) -->
 <div class="card card-outline card-secondary shadow-sm">
     <div class="card-header bg-white pt-3 pb-0 border-bottom-0">
-        <ul class="nav nav-underline border-bottom gap-4" role="tablist">
-            <li class="nav-item">
-                <button class="nav-link @(activeTab == "activeItems" ? "active" : "") d-inline-flex align-items-center pb-2"
-                        data-bs-toggle="tab" data-bs-target="#recoveryLoans" type="button">
+        <ul class="nav nav-underline border-bottom gap-4" id="returnTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(activeTab == "activeItems" ? "active text-primary" : "text-muted") d-inline-flex align-items-center pb-2"
+                        data-bs-toggle="tab" data-bs-target="#recoveryLoans" type="button" role="tab">
                     <i class="bi bi-journal-arrow-down me-1"></i>Sách đang mượn / Cần thu hồi
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2">@activeItems.Count</span>
                     @if (overdueCount > 0)
                     {
-                        <span class="badge bg-danger ms-1" title="Số cuốn quá hạn">@overdueCount quá hạn</span>
+                        <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle ms-1" title="Số cuốn quá hạn">
+                            @overdueCount quá hạn
+                        </span>
                     }
                 </button>
             </li>
-            <li class="nav-item">
-                <button class="nav-link @(activeTab == "recentReturns" ? "active" : "") d-inline-flex align-items-center pb-2"
-                        data-bs-toggle="tab" data-bs-target="#recentReturns" type="button">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(activeTab == "recentReturns" ? "active text-primary" : "text-muted") d-inline-flex align-items-center pb-2"
+                        data-bs-toggle="tab" data-bs-target="#recentReturns" type="button" role="tab">
                     <i class="bi bi-clock-history me-1"></i>Lịch sử trả sách
                     <span class="badge bg-secondary-subtle text-secondary-emphasis border ms-2">@Model.TotalCount</span>
                 </button>
@@ -104,26 +108,34 @@
                         <table class="table table-hover align-middle border mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th><a class="text-body text-decoration-none" href="@SortUrl("barcode")">Mã vạch <i class="bi @SortIcon("barcode") small"></i></a></th>
-                                    <th><a class="text-body text-decoration-none" href="@SortUrl("bookTitle")">Nhan đề sách <i class="bi @SortIcon("bookTitle") small"></i></a></th>
-                                    <th><a class="text-body text-decoration-none" href="@SortUrl("memberName")">Độc giả <i class="bi @SortIcon("memberName") small"></i></a></th>
-                                    <th><a class="text-body text-decoration-none" href="@SortUrl("loanCode")">Mã phiếu <i class="bi @SortIcon("loanCode") small"></i></a></th>
-                                    <th><a class="text-body text-decoration-none" href="@SortUrl("dueAt")">Hạn trả <i class="bi @SortIcon("dueAt") small"></i></a></th>
-                                    <th class="text-end">Thao tác</th>
+                                    <th style="width: 13%;"><a class="text-body text-decoration-none" href="@SortUrl("barcode")">Mã vạch <i class="bi @SortIcon("barcode") small"></i></a></th>
+                                    <th style="width: 24%;"><a class="text-body text-decoration-none" href="@SortUrl("bookTitle")">Nhan đề sách <i class="bi @SortIcon("bookTitle") small"></i></a></th>
+                                    <th style="width: 22%;"><a class="text-body text-decoration-none" href="@SortUrl("memberName")">Độc giả <i class="bi @SortIcon("memberName") small"></i></a></th>
+                                    <th style="width: 15%;"><a class="text-body text-decoration-none" href="@SortUrl("loanCode")">Mã phiếu <i class="bi @SortIcon("loanCode") small"></i></a></th>
+                                    <th style="width: 12%;"><a class="text-body text-decoration-none" href="@SortUrl("dueAt")">Hạn trả <i class="bi @SortIcon("dueAt") small"></i></a></th>
+                                    <th class="text-end" style="width: 14%;">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var item in activeItems)
                                 {
                                     <tr class="@(item.IsOverdue ? "table-danger bg-opacity-10" : "")">
-                                        <td><span class="badge bg-secondary-subtle text-secondary-emphasis border font-monospace">@item.Barcode</span></td>
+                                        <td class="font-monospace text-muted text-nowrap">@item.Barcode</td>
                                         <td class="fw-semibold">@item.BookTitle</td>
-                                        <td><span class="badge bg-light text-dark border me-1">@item.MemberCode</span>@item.MemberName</td>
-                                        <td><a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId" class="font-monospace text-decoration-none">@item.LoanCode</a></td>
                                         <td>
+                                            <div class="fw-medium">@item.MemberName</div>
+                                            <div class="small text-muted font-monospace">@item.MemberCode</div>
+                                        </td>
+                                        <td class="text-nowrap">
+                                            <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId" class="font-monospace text-decoration-none">
+                                                @item.LoanCode
+                                            </a>
+                                        </td>
+                                        <td class="text-nowrap">
                                             @if (item.IsOverdue)
                                             {
-                                                <span class="badge bg-danger">@item.DueAt.ToString("dd/MM/yyyy") · Quá hạn @item.OverdueDays ngày</span>
+                                                <div class="text-danger fw-semibold">@item.DueAt.ToString("dd/MM/yyyy")</div>
+                                                <div class="small text-danger">Quá hạn @item.OverdueDays ngày</div>
                                             }
                                             else
                                             {
@@ -181,9 +193,9 @@
                     <div class="text-center py-5 bg-light rounded-3 border">
                         <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
                         <h6 class="text-muted mb-0">
-                                @(string.IsNullOrWhiteSpace(ViewBag.SearchKeyword as string)
-                                    ? "Chưa có lượt trả sách nào được ghi nhận"
-                                    : "Không tìm thấy giao dịch trả sách phù hợp")
+                            @(string.IsNullOrWhiteSpace(ViewBag.SearchKeyword as string)
+                                ? "Chưa có lượt trả sách nào được ghi nhận"
+                                : "Không tìm thấy giao dịch trả sách phù hợp")
                         </h6>
                     </div>
                 }
@@ -254,74 +266,74 @@
                 }
 
                 @if (Model.TotalCount > 0)
-{
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3 border-top">
-        <!-- Bên trái: Thông tin thống kê số dòng & số trang -->
-        <div class="small text-muted">
-            Hiển thị <strong class="text-body">@Model.Items.Count</strong> / <strong class="text-body">@Model.TotalCount</strong> lượt trả
-            @if (Model.TotalPages > 0)
-            {
-                <span>(Trang @Model.PageIndex / @Model.TotalPages)</span>
-            }
-        </div>
+                {
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3 border-top">
+                        <!-- Bên trái: Thông tin thống kê số dòng & số trang -->
+                        <div class="small text-muted">
+                            Hiển thị <strong class="text-body">@Model.Items.Count</strong> / <strong class="text-body">@Model.TotalCount</strong> lượt trả
+                            @if (Model.TotalPages > 0)
+                            {
+                                <span>(Trang @Model.PageIndex / @Model.TotalPages)</span>
+                            }
+                        </div>
 
-        <!-- Bên phải: Chọn số dòng + Các nút chuyển trang -->
-        <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
-            <form asp-controller="Returns" asp-action="Index" method="get" class="d-flex align-items-center gap-2 mb-0">
-                <input type="hidden" name="activeTab" value="recentReturns" />
-                <input type="hidden" name="pageIndex" value="1" />
-                <input type="hidden" name="searchKeyword" value="@ViewBag.SearchKeyword" />
-                <input type="hidden" name="sortBy" value="@currentSort" />
-                <input type="hidden" name="sortDirection" value="@currentDirection" />
-                <label for="returnHistoryPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
-                <select id="returnHistoryPageSize" name="pageSize" class="form-select form-select-sm bg-white rounded-3"
-                        onchange="this.form.submit()" style="width: auto;">
-                    <option value="10" selected="@(Model.PageSize == 10)">10 dòng</option>
-                    <option value="20" selected="@(Model.PageSize == 20)">20 dòng</option>
-                    <option value="50" selected="@(Model.PageSize == 50)">50 dòng</option>
-                </select>
-            </form>
+                        <!-- Bên phải: Chọn số dòng + Các nút chuyển trang -->
+                        <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
+                            <form asp-controller="Returns" asp-action="Index" method="get" class="d-flex align-items-center gap-2 mb-0">
+                                <input type="hidden" name="activeTab" value="recentReturns" />
+                                <input type="hidden" name="pageIndex" value="1" />
+                                <input type="hidden" name="searchKeyword" value="@ViewBag.SearchKeyword" />
+                                <input type="hidden" name="sortBy" value="@currentSort" />
+                                <input type="hidden" name="sortDirection" value="@currentDirection" />
+                                <label for="returnHistoryPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
+                                <select id="returnHistoryPageSize" name="pageSize" class="form-select form-select-sm bg-white rounded-3"
+                                        onchange="this.form.submit()" style="width: auto;">
+                                    <option value="10" selected="@(Model.PageSize == 10)">10 dòng</option>
+                                    <option value="20" selected="@(Model.PageSize == 20)">20 dòng</option>
+                                    <option value="50" selected="@(Model.PageSize == 50)">50 dòng</option>
+                                </select>
+                            </form>
 
-            @if (Model.TotalPages > 1)
-            {
-                var firstPage = Math.Max(1, Model.PageIndex - 2);
-                var lastPage = Math.Min(Model.TotalPages, Model.PageIndex + 2);
-                <nav aria-label="Phân trang lịch sử trả sách">
-                    <ul class="pagination pagination-sm mb-0">
-                        <li class="page-item @(!Model.HasPrevious ? "disabled" : "")">
-                            <a class="page-link" asp-controller="Returns" asp-action="Index"
-                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
-                               asp-route-pageSize="@Model.PageSize"
-                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
-                               asp-route-pageIndex="@(Model.PageIndex - 1)" aria-label="Trang trước">
-                                <i class="bi bi-chevron-left"></i>
-                            </a>
-                        </li>
-                        @for (var page = firstPage; page <= lastPage; page++)
-                        {
-                            <li class="page-item @(page == Model.PageIndex ? "active" : "")">
-                                <a class="page-link" asp-controller="Returns" asp-action="Index"
-                                   asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
-                                   asp-route-pageSize="@Model.PageSize"
-                                   asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
-                                   asp-route-pageIndex="@(page)">@(page)</a>
-                            </li>
-                        }
-                        <li class="page-item @(!Model.HasNext ? "disabled" : "")">
-                            <a class="page-link" asp-controller="Returns" asp-action="Index"
-                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
-                               asp-route-pageSize="@Model.PageSize"
-                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
-                               asp-route-pageIndex="@(Model.PageIndex + 1)" aria-label="Trang sau">
-                                <i class="bi bi-chevron-right"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            }
-        </div>
-    </div>
-}
+                            @if (Model.TotalPages > 1)
+                            {
+                                var firstPage = Math.Max(1, Model.PageIndex - 2);
+                                var lastPage = Math.Min(Model.TotalPages, Model.PageIndex + 2);
+                                <nav aria-label="Phân trang lịch sử trả sách">
+                                    <ul class="pagination pagination-sm mb-0">
+                                        <li class="page-item @(!Model.HasPrevious ? "disabled" : "")">
+                                            <a class="page-link" asp-controller="Returns" asp-action="Index"
+                                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
+                                               asp-route-pageSize="@Model.PageSize"
+                                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
+                                               asp-route-pageIndex="@(Model.PageIndex - 1)" aria-label="Trang trước">
+                                                <i class="bi bi-chevron-left"></i>
+                                            </a>
+                                        </li>
+                                        @for (var page = firstPage; page <= lastPage; page++)
+                                        {
+                                            <li class="page-item @(page == Model.PageIndex ? "active" : "")">
+                                                <a class="page-link" asp-controller="Returns" asp-action="Index"
+                                                   asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
+                                                   asp-route-pageSize="@Model.PageSize"
+                                                   asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
+                                                   asp-route-pageIndex="@(page)">@(page)</a>
+                                            </li>
+                                        }
+                                        <li class="page-item @(!Model.HasNext ? "disabled" : "")">
+                                            <a class="page-link" asp-controller="Returns" asp-action="Index"
+                                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
+                                               asp-route-pageSize="@Model.PageSize"
+                                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
+                                               asp-route-pageIndex="@(Model.PageIndex + 1)" aria-label="Trang sau">
+                                                <i class="bi bi-chevron-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -377,4 +389,20 @@
             }
         });
     </script>
+}
+
+@section Styles {
+    <style>
+        #returnTabs .nav-link {
+            color: var(--bs-secondary-color);
+            border-bottom-color: transparent;
+        }
+        #returnTabs .nav-link:hover {
+            color: var(--bs-primary);
+        }
+        #returnTabs .nav-link.active {
+            color: var(--bs-primary) !important;
+            border-bottom-color: var(--bs-primary) !important;
+        }
+    </style>
 }

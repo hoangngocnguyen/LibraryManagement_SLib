@@ -173,11 +173,13 @@
                 </div>
             </div>
 
-            <div class="ms-auto d-flex align-items-center gap-2">
-                <a asp-controller="Acquisition" asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            <div class="ms-auto">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check2-circle me-1"></i>Lưu phiếu và tạo bản sao
+                    <i class="bi bi-save me-1"></i> Lưu phiếu và tạo bản sao
                 </button>
+                <a asp-controller="Acquisition" asp-action="Index" class="btn btn-secondary ms-1">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại
+                </a>
             </div>
         </div>
     </div>

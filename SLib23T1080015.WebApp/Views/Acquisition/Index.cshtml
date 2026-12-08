@@ -2,81 +2,92 @@
 @using SLib23T1080015.BusinessLayer.Common
 @using SLib23T1080015.Models.DTOs
 @{
+    ViewBag.Title = "Quản lý nhập sách";
     var pagination = (PagedResult<AcquisitionListDto>)ViewBag.Result;
     var filter = (AcquisitionSearchFilter)ViewBag.Filter;
     var currentSort = string.IsNullOrWhiteSpace(filter.SortBy) ? "newest" : filter.SortBy;
     bool hasFilter = !string.IsNullOrWhiteSpace(filter.SearchKeyword) || filter.FromDate.HasValue || filter.ToDate.HasValue;
 }
 
-<form id="acquisitionFilterForm" method="get" asp-action="Index" class="mb-3">
-    <input type="hidden" name="PageIndex" value="1" />
-    <input type="hidden" name="PageSize" value="@filter.PageSize" />
-
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <!-- Ô tìm kiếm-->
-        <div class="input-group bg-white rounded-3 border overflow-hidden" style="width: 330px; max-width: 100%;">
-            <input type="text"
-                   id="txtAcquisitionSearch"
-                   name="SearchKeyword"
-                   value="@filter.SearchKeyword"
-                   class="form-control border-0 bg-transparent shadow-none"
-                   placeholder="Mã phiếu, nhà cung cấp, người lập..."
-                   autocomplete="off" />
-            <span id="acquisitionSearchSpinner" class="spinner-border spinner-border-sm text-primary align-self-center me-2 d-none" role="status"></span>
-            <button class="btn btn-light border-0 border-start rounded-0 text-body px-3" type="submit" title="Tìm kiếm">
-                <i class="bi bi-search"></i>
-            </button>
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="card-title mb-0 fw-semibold">Danh sách phiếu nhập</h3>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@pagination.TotalCount</span>
+            </div>
+            <a asp-controller="Acquisition" asp-action="Receive" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Lập phiếu nhập mới
+            </a>
         </div>
+    </div>
 
-        <!-- Cụm Từ ngày - Đến ngày + Nút Lọc -->
-        <div class="d-flex align-items-center gap-1">
-            <div class="input-group bg-white rounded-3 border" style="width: auto;">
-                <span class="input-group-text bg-transparent border-0 text-muted pe-1">Từ</span>
-                <input type="date"
-                       name="FromDate"
-                       value="@(filter.FromDate?.ToString("yyyy-MM-dd"))"
-                       class="form-control border-0 bg-transparent shadow-none ps-1"
-                       title="Từ ngày" />
-                <span class="input-group-text bg-transparent border-0 text-muted px-1">–</span>
-                <input type="date"
-                       name="ToDate"
-                       value="@(filter.ToDate?.ToString("yyyy-MM-dd"))"
-                       class="form-control border-0 bg-transparent shadow-none ps-1"
-                       title="Đến ngày" />
+    <div class="card-body">
+        <!-- Thanh tìm kiếm & Bộ lọc -->
+        <form id="acquisitionFilterForm" method="get" asp-action="Index" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <input type="hidden" name="PageIndex" value="1" />
+            <input type="hidden" name="PageSize" value="@filter.PageSize" />
+
+            <!-- Ô tìm kiếm -->
+            <div class="input-group bg-white rounded-3 border overflow-hidden" style="width: 330px; max-width: 100%;">
+                <input type="text"
+                       id="txtAcquisitionSearch"
+                       name="SearchKeyword"
+                       value="@filter.SearchKeyword"
+                       class="form-control border-0 bg-transparent shadow-none"
+                       placeholder="Mã phiếu, nhà cung cấp, người lập..."
+                       autocomplete="off" />
+                <span id="acquisitionSearchSpinner" class="spinner-border spinner-border-sm text-primary align-self-center me-2 d-none" role="status"></span>
+                <button class="btn btn-light border-0 border-start rounded-0 text-body px-3" type="submit" title="Tìm kiếm">
+                    <i class="bi bi-search"></i>
+                </button>
             </div>
 
-            <button type="submit" class="btn btn-outline-primary rounded-3 d-inline-flex align-items-center gap-1 text-nowrap">
-                <i class="bi bi-funnel"></i>
-                <span>Lọc</span>
-            </button>
+            <!-- Cụm Từ ngày - Đến ngày + Nút Lọc -->
+            <div class="d-flex align-items-center gap-1">
+                <div class="input-group bg-white rounded-3 border" style="width: auto;">
+                    <span class="input-group-text bg-transparent border-0 text-muted pe-1">Từ</span>
+                    <input type="date"
+                           name="FromDate"
+                           value="@(filter.FromDate?.ToString("yyyy-MM-dd"))"
+                           class="form-control border-0 bg-transparent shadow-none ps-1"
+                           title="Từ ngày" />
+                    <span class="input-group-text bg-transparent border-0 text-muted px-1">–</span>
+                    <input type="date"
+                           name="ToDate"
+                           value="@(filter.ToDate?.ToString("yyyy-MM-dd"))"
+                           class="form-control border-0 bg-transparent shadow-none ps-1"
+                           title="Đến ngày" />
+                </div>
+
+                <button type="submit" class="btn btn-outline-primary rounded-3 d-inline-flex align-items-center gap-1 text-nowrap">
+                    <i class="bi bi-funnel"></i>
+                    <span>Lọc</span>
+                </button>
+            </div>
+
+            <!-- Sắp xếp -->
+            <select name="SortBy" class="form-select bg-white rounded-3" style="width: auto; min-width: 185px;" onchange="submitAjax(true);">
+                <option value="newest" selected="@(currentSort == "newest")">Ngày nhập mới nhất</option>
+                <option value="oldest" selected="@(currentSort == "oldest")">Ngày nhập cũ nhất</option>
+                <option value="amount_desc" selected="@(currentSort == "amount_desc")">Tổng tiền giảm dần</option>
+                <option value="amount_asc" selected="@(currentSort == "amount_asc")">Tổng tiền tăng dần</option>
+                <option value="copies_desc" selected="@(currentSort == "copies_desc")">Số cuốn nhiều nhất</option>
+                <option value="code_asc" selected="@(currentSort == "code_asc")">Mã phiếu (A → Z)</option>
+                <option value="code_desc" selected="@(currentSort == "code_desc")">Mã phiếu (Z → A)</option>
+            </select>
+
+            @if (hasFilter)
+            {
+                <a asp-action="Index" asp-route-PageSize="@filter.PageSize" class="btn btn-link btn-sm text-danger text-decoration-none px-2">
+                    <i class="bi bi-x-lg me-1"></i>Xóa lọc
+                </a>
+            }
+        </form>
+
+        <!-- Vùng render bảng AJAX -->
+        <div id="acquisitionListContainer">
+            <partial name="_AcquisitionListTable" model="Model" />
         </div>
-
-        <!-- Sắp xếp -->
-        <select name="SortBy" class="form-select bg-white rounded-3" style="width: auto; min-width: 185px;" onchange="submitAjax(true);">
-            <option value="newest" selected="@(currentSort == "newest")">Ngày nhập mới nhất</option>
-            <option value="oldest" selected="@(currentSort == "oldest")">Ngày nhập cũ nhất</option>
-            <option value="amount_desc" selected="@(currentSort == "amount_desc")">Tổng tiền giảm dần</option>
-            <option value="amount_asc" selected="@(currentSort == "amount_asc")">Tổng tiền tăng dần</option>
-            <option value="copies_desc" selected="@(currentSort == "copies_desc")">Số cuốn nhiều nhất</option>
-            <option value="code_asc" selected="@(currentSort == "code_asc")">Mã phiếu (A → Z)</option>
-            <option value="code_desc" selected="@(currentSort == "code_desc")">Mã phiếu (Z → A)</option>
-        </select>
-
-        @if (hasFilter)
-        {
-            <a asp-action="Index" asp-route-PageSize="@filter.PageSize" class="btn btn-link btn-sm text-danger text-decoration-none px-1">
-                <i class="bi bi-x-lg"></i> Xóa lọc
-            </a>
-        }
-
-        <!-- Nút hành động chính đẩy sát lề phải -->
-        <a asp-controller="Acquisition" asp-action="Receive" class="btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap ms-xl-auto">
-            <i class="bi bi-plus-lg"></i>
-            <span>Lập phiếu nhập mới</span>
-        </a>
     </div>
-</form>
-
-<div id="acquisitionListContainer">
-    <partial name="_AcquisitionListTable" model="Model" />
 </div>

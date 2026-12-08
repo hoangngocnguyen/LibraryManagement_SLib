@@ -4,6 +4,7 @@
 @{
     ViewBag.Title = "Quản lý độc giả";
     var f = (MemberSearchFilter)ViewBag.Filter;
+    var hasFilter = !string.IsNullOrEmpty(f.SearchKeyword) || f.MemberTypeId != null || !string.IsNullOrEmpty(f.MemberStatus);
 
     string BadgeClass(MemberListDto m) => m.MemberStatus switch
     {
@@ -22,15 +23,27 @@
     };
 }
 
-<div class="card card-outline card-primary shadow-sm">
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="card-title mb-0 fw-semibold">Danh sách độc giả</h3>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.TotalCount</span>
+            </div>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Cấp thẻ mới
+            </a>
+        </div>
+    </div>
+
     <div class="card-body">
         <!-- Thanh tìm kiếm & Bộ lọc -->
         <form method="get" id="frmSearch" class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <input type="hidden" name="PageIndex" value="1" />
             <input type="hidden" name="PageSize" value="@f.PageSize" />
 
-            <!-- Ô tìm kiếm có nút kính lúp ngăn vạch bên phải -->
-            <div class="input-group bg-white rounded-3 border overflow-hidden" style="width: 310px; max-width: 100%;">
+            <!-- Ô tìm kiếm -->
+            <div class="input-group bg-white rounded-3 border overflow-hidden" style="width: 320px; max-width: 100%;">
                 <input type="text" name="SearchKeyword" value="@f.SearchKeyword"
                        class="form-control border-0 bg-transparent shadow-none"
                        placeholder="Mã thẻ, họ tên, email, SĐT..." autocomplete="off" />
@@ -59,17 +72,12 @@
                 <option value="@DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED" selected="@(f.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED)">@DisplayConstant.MEMBERS_MEMBERSTATUS_CLOSED</option>
             </select>
 
-            @if (!string.IsNullOrEmpty(f.SearchKeyword) || f.MemberTypeId != null || !string.IsNullOrEmpty(f.MemberStatus))
+            @if (hasFilter)
             {
                 <a asp-action="Index" asp-route-PageSize="@f.PageSize" class="btn btn-link btn-sm text-danger text-decoration-none px-2">
                     <i class="bi bi-x-lg me-1"></i>Xóa lọc
                 </a>
             }
-
-            <a asp-action="Create" class="btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap ms-lg-auto">
-                <i class="bi bi-plus-lg"></i>
-                <span>Cấp thẻ mới</span>
-            </a>
         </form>
 
         <!-- Bảng dữ liệu -->
@@ -77,7 +85,20 @@
         {
             <div class="text-center py-5 bg-light rounded-3 border">
                 <i class="bi bi-people fs-1 text-muted d-block mb-2"></i>
-                <h6 class="text-muted mb-0">Không tìm thấy độc giả nào phù hợp</h6>
+                <h6 class="text-muted mb-1">Không tìm thấy độc giả nào phù hợp</h6>
+                <p class="text-muted small mb-3">
+                    @(hasFilter ? "Thử thay đổi từ khóa hoặc xóa bộ lọc để xem toàn bộ danh sách." : "Chưa có thẻ độc giả nào được cấp trong hệ thống.")
+                </p>
+                @if (hasFilter)
+                {
+                    <a asp-action="Index" asp-route-PageSize="@f.PageSize" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+                }
+                else
+                {
+                    <a asp-action="Create" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Cấp thẻ độc giả đầu tiên
+                    </a>
+                }
             </div>
         }
         else
@@ -86,26 +107,23 @@
                 <table id="tblMember" class="table table-hover align-middle border mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 130px;">Mã thẻ</th>
-                            <th style="min-width: 160px;">Họ tên</th>
-                            <th style="width: 170px;">Loại độc giả</th>
-                            <th style="width: 150px;">Liên hệ</th>
-                            <th style="min-width: 190px;">Đơn vị</th>
-                            <th style="width: 120px;" class="text-center">Đang mượn</th>
-                            <th style="width: 115px;">Hạn thẻ</th>
-                            <th style="width: 160px;" class="text-center">Trạng thái</th>
-                            <th style="width: 125px;" class="text-end">Thao tác</th>
+                            <th style="width: 11%;">Mã thẻ</th>
+                            <th style="width: 17%;">Họ tên</th>
+                            <th style="width: 12%;">Loại độc giả</th>
+                            <th style="width: 17%;">Liên hệ</th>
+                            <th style="width: 14%;">Đơn vị</th>
+                            <th class="text-center" style="width: 9%;">Đang mượn</th>
+                            <th class="text-center" style="width: 9%;">Hạn thẻ</th>
+                            <th class="text-center" style="width: 11%;">Trạng thái</th>
+                            <th class="text-end" style="width: 10%;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var m in Model.Items)
                         {
-                            <tr>
-                                <td>
-                                    <span class="text-dark">
-                                        @m.MemberCode
-                                    </span>
-                                </td>
+                            var isClosed = m.MemberStatus == DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED;
+                            <tr class="@(isClosed ? "text-muted" : "")">
+                                <td class="font-monospace text-muted text-nowrap">@m.MemberCode</td>
                                 <td class="text-nowrap">
                                     <a asp-action="Details" asp-route-id="@m.MemberId" class="text-decoration-none fw-semibold">
                                         @m.FullName
@@ -113,38 +131,41 @@
                                 </td>
                                 <td class="text-nowrap">@m.MemberTypeName</td>
                                 <td class="small">
-                                    @if (!string.IsNullOrWhiteSpace(m.Phone))
-                                    {
-                                        <div>@m.Phone</div>
-                                    }
-                                    else if (!string.IsNullOrWhiteSpace(m.Email))
-                                    {
-                                        <div class="text-truncate" style="max-width: 160px;" title="@m.Email">
-                                            <i class="bi bi-envelope text-muted me-1"></i>@m.Email
-                                        </div>
-                                    }
-                                    else
+                                    @if (string.IsNullOrWhiteSpace(m.Phone) && string.IsNullOrWhiteSpace(m.Email))
                                     {
                                         <span class="text-muted">—</span>
                                     }
+                                    else
+                                    {
+                                        @if (!string.IsNullOrWhiteSpace(m.Phone))
+                                        {
+                                            <div>@m.Phone</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(m.Email))
+                                        {
+                                            <div class="text-muted text-truncate" style="max-width: 185px;" title="@m.Email">
+                                                @m.Email
+                                            </div>
+                                        }
+                                    }
                                 </td>
-                                <td class="small text-muted">@(string.IsNullOrWhiteSpace(m.Organization) ? "—" : m.Organization)</td>
-                                <td class="text-center">
+                                <td class="small text-muted">
+                                    @(string.IsNullOrWhiteSpace(m.Organization) ? "—" : m.Organization)
+                                </td>
+                                <td class="text-center text-nowrap">
                                     @if (m.CurrentBorrowingCount > 0)
                                     {
-                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2">
-                                            @m.CurrentBorrowingCount cuốn
-                                        </span>
+                                        <span class="fw-semibold text-primary">@m.CurrentBorrowingCount cuốn</span>
                                     }
                                     else
                                     {
                                         <span class="text-muted">0</span>
                                     }
                                 </td>
-                                <td class="small @(m.IsCardExpired ? "text-danger fw-medium" : "")">
+                                <td class="text-center text-nowrap small @(m.IsCardExpired && !isClosed ? "text-danger fw-semibold" : "")">
                                     @(m.ExpiredAt?.ToString("dd/MM/yyyy") ?? "Vô thời hạn")
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center text-nowrap">
                                     <span class="badge @BadgeClass(m) px-2 py-1">@StatusText(m)</span>
                                 </td>
                                 <td class="text-end text-nowrap">

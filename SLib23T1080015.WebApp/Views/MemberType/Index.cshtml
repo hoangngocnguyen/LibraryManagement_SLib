@@ -3,115 +3,180 @@
     ViewBag.Title = "Phân loại độc giả";
 }
 
-<div class="row mb-3 align-items-center">
-    <div class="col-md-6 mb-2 mb-md-0">
-        <div class="input-group border rounded-3 bg-white">
-            <input type="text" id="txtSearchMemberType" class="form-control border-0 bg-transparent shadow-none"
-                   placeholder="Nhập tên loại bạn đọc để lọc..." autocomplete="off" />
-            <button type="button" id="btnSearchMemberType"
-                    class="btn btn-link text-body border-0 shadow-none text-decoration-none px-3">
-                <i class="bi bi-search fs-5"></i>
-            </button>
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="card-title mb-0 fw-semibold">Danh sách loại bạn đọc</h3>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.Count</span>
+            </div>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Bổ sung loại bạn đọc
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6 text-md-end">
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i> Bổ sung loại bạn đọc
-        </a>
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5 bg-light rounded-3 border">
+                <i class="bi bi-person-badge fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-muted mb-1">Chưa có loại bạn đọc nào</h6>
+                <p class="text-muted small mb-3">Hãy bổ sung các nhóm độc giả (Sinh viên, Giảng viên...) để thiết lập định mức mượn trả.</p>
+                <a asp-action="Create" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Bổ sung loại bạn đọc đầu tiên
+                </a>
+            </div>
+        }
+        else
+        {
+            <!-- Thanh lọc nhanh -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="input-group border rounded-3 bg-white overflow-hidden" style="max-width: 460px;">
+                    <input type="text" id="txtSearchMemberType" class="form-control border-0 bg-transparent shadow-none"
+                           placeholder="Nhập tên loại bạn đọc để lọc..." autocomplete="off" />
+                    <button type="button" id="btnClearMemberType"
+                            class="btn btn-link text-muted border-0 shadow-none text-decoration-none px-2 d-none"
+                            title="Xóa từ khóa">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                    <button type="button" id="btnSearchMemberType"
+                            class="btn btn-light border-0 border-start rounded-0 text-body px-3"
+                            title="Tìm kiếm">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bảng dữ liệu -->
+            <div id="tableWrapperMemberType" class="table-responsive">
+                <table id="tblMemberType" class="table table-hover align-middle border mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 31%;">Tên loại bạn đọc</th>
+                            <th class="text-center" style="width: 15%;">Sách mượn tối đa</th>
+                            <th class="text-center" style="width: 15%;">Thời hạn (ngày)</th>
+                            <th class="text-center" style="width: 15%;">Gia hạn tối đa</th>
+                            <th class="text-center" style="width: 13%;">Trạng thái</th>
+                            <th class="text-end" style="width: 11%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="@(!item.IsActive ? "text-muted" : "")">
+                                <td>
+                                    <span class="fw-semibold @(!item.IsActive ? "text-muted" : "text-body")">@item.TypeName</span>
+                                </td>
+                                <td class="text-center text-nowrap">@item.MaxActiveLoans</td>
+                                <td class="text-center text-nowrap">@item.LoanPeriodDays</td>
+                                <td class="text-center text-nowrap">@item.MaxRenewals</td>
+                                <td class="text-center text-nowrap">
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
+                                            Đang sử dụng
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis border px-2 py-1">
+                                            Đã ẩn
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@item.MemberTypeId"
+                                       class="btn btn-sm btn-outline-primary me-1" title="Chỉnh sửa">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.MemberTypeId"
+                                       class="btn btn-sm btn-outline-danger" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Trạng thái không có kết quả lọc -->
+            <div id="noResultMemberType" class="text-center py-5 bg-light rounded-3 border d-none">
+                <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+                <h6 class="text-muted mb-1">Không tìm thấy loại bạn đọc nào phù hợp</h6>
+                <p class="text-muted small mb-3">Thử nhập từ khóa khác hoặc xóa bộ lọc hiện tại.</p>
+                <button type="button" id="btnResetMemberType" class="btn btn-sm btn-outline-secondary">Xóa từ khóa</button>
+            </div>
+
+            <div id="tableFooterMemberType" class="d-flex justify-content-between align-items-center mt-3 small text-muted">
+                <span>Hiển thị <strong id="visibleCountMemberType">@Model.Count</strong> / @Model.Count loại bạn đọc</span>
+            </div>
+        }
     </div>
 </div>
 
-@if (Model.Count == 0)
+@if (Model.Count > 0)
 {
-    <div class="alert alert-info">Chưa có loại bạn đọc nào.</div>
-}
-else
-{
-    <table id="tblMemberType" class="table table-bordered table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Tên loại bạn đọc</th>
-                <th class="text-center" style="width: 150px;">Sách mượn tối đa</th>
-                <th class="text-center" style="width: 150px;">Thời hạn (ngày)</th>
-                <th class="text-center" style="width: 150px;">Gia hạn tối đa</th>
-                <th class="text-center" style="width: 130px;">Trạng thái</th>
-                <th style="width: 120px;" class="text-center">Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td class="fw-semibold">@item.TypeName</td>
-                    <td class="text-center">@item.MaxActiveLoans</td>
-                    <td class="text-center">@item.LoanPeriodDays</td>
-                    <td class="text-center">@item.MaxRenewals</td>
-                    <td class="text-center">
-                        @if (item.IsActive)
-                        {
-                            <span class="badge bg-success">Đang sử dụng</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">Đã ẩn</span>
-                        }
-                    </td>
-                    <td class="text-center">
-                        <a asp-action="Edit" asp-route-id="@item.MemberTypeId"
-                           class="btn btn-sm btn-outline-primary me-1" title="Sửa">
-                            <i class="bi bi-pencil-square"></i>
-                        </a>
-                        <a asp-action="Delete" asp-route-id="@item.MemberTypeId" class="btn btn-sm btn-outline-danger" title="Xóa">
-                            <i class="bi bi-trash"></i>
-                        </a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    @section Scripts {
+        <script>
+            (function () {
+                const input = document.getElementById('txtSearchMemberType');
+                const searchBtn = document.getElementById('btnSearchMemberType');
+                const clearBtn = document.getElementById('btnClearMemberType');
+                const resetBtn = document.getElementById('btnResetMemberType');
+                const rows = document.querySelectorAll('#tblMemberType tbody tr');
+                const tableWrapper = document.getElementById('tableWrapperMemberType');
+                const tableFooter = document.getElementById('tableFooterMemberType');
+                const noResult = document.getElementById('noResultMemberType');
+                const visibleCount = document.getElementById('visibleCountMemberType');
 
-    <div id="noResultMemberType" class="alert alert-warning mt-3 d-none">Không tìm thấy loại bạn đọc nào phù hợp.</div>
+                const normalize = s => (s || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/Đ/g, 'd')
+                    .trim();
 
-    <script>
-        (function () {
-            const input = document.getElementById('txtSearchMemberType');
-            const searchBtn = document.getElementById('btnSearchMemberType');
-            const rows = document.querySelectorAll('#tblMemberType tbody tr');
-            const noResult = document.getElementById('noResultMemberType');
+                function filter() {
+                    const rawVal = input.value;
+                    const keyword = normalize(rawVal);
+                    let shown = 0;
 
-            const normalize = s => (s || '')
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/đ/g, 'd')
-                .replace(/Đ/g, 'd')
-                .trim();
+                    clearBtn.classList.toggle('d-none', rawVal.length === 0);
 
-            function filter() {
-                const keyword = normalize(input.value);
-                let shown = 0;
+                    rows.forEach(function (row) {
+                        const name = normalize(row.cells[0].textContent); // Cột Tên loại bạn đọc
+                        const match = name.includes(keyword);
+                        row.style.display = match ? '' : 'none';
+                        if (match) shown++;
+                    });
 
-                rows.forEach(function (row) {
-                    const name = normalize(row.cells[1].textContent); // Cột Tên loại bạn đọc
-                    const match = name.includes(keyword);
-                    row.style.display = match ? '' : 'none';
-                    if (match) shown++;
-                });
-
-                noResult.classList.toggle('d-none', shown !== 0);
-            }
-
-            input.addEventListener('input', filter);
-            if (searchBtn) {
-                searchBtn.addEventListener('click', filter);
-            }
-            input.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    filter();
+                    visibleCount.textContent = shown;
+                    const isEmpty = shown === 0;
+                    tableWrapper.classList.toggle('d-none', isEmpty);
+                    tableFooter.classList.toggle('d-none', isEmpty);
+                    noResult.classList.toggle('d-none', !isEmpty);
                 }
-            });
-        })();
-    </script>
+
+                function resetFilter() {
+                    input.value = '';
+                    filter();
+                    input.focus();
+                }
+
+                input.addEventListener('input', filter);
+                if (searchBtn) searchBtn.addEventListener('click', filter);
+                if (clearBtn) clearBtn.addEventListener('click', resetFilter);
+                if (resetBtn) resetBtn.addEventListener('click', resetFilter);
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        filter();
+                    }
+                });
+            })();
+        </script>
+    }
 }
