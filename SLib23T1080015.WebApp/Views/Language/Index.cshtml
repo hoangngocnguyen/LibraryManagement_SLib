@@ -31,7 +31,6 @@ else
     <table id="tblLanguage" class="table table-bordered table-striped align-middle">
         <thead>
             <tr>
-                <th style="width: 80px;">Mã</th>
                 <th style="width: 150px;">Mã ngôn ngữ</th>
                 <th>Tên ngôn ngữ</th>
                 <th style="width: 130px;">Trạng thái</th>
@@ -42,7 +41,6 @@ else
             @foreach (var item in Model)
             {
                 <tr>
-                    <td>@item.LanguageId</td>
                     <td><code>@item.LanguageCode</code></td>
                     <td class="fw-semibold">@item.LanguageName</td>
                     <td>

@@ -1,0 +1,90 @@
+@model SLib23T1080015.Models.DTOs.CreateLoanDto
+
+        <!-- CỘT PHẢI: Danh sách sách mượn (Quét & Tra cứu trực tiếp) -->
+        <div class="col-lg-7">
+            <div class="card card-outline card-primary shadow-sm h-100">
+                <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                    <h3 class="card-title mb-0 fw-semibold">
+                        <i class="bi bi-journal-bookmark text-primary me-2"></i>2. Danh sách sách mượn
+                    </h3>
+                    <span class="badge bg-light text-muted border fw-normal">Bước 2</span>
+                </div>
+
+                <div class="card-body d-flex flex-column">
+                    <label for="txtBarcodeScan" class="form-label small fw-semibold text-muted">
+                        Quét mã vạch hoặc tìm tên sách, tác giả, ISBN
+                    </label>
+
+                    <!-- Ô quét / tìm sách trực tiếp + Dropdown kết quả -->
+                    <div class="position-relative mb-3" id="bookSearchWrapper">
+                        <div class="input-group bg-white rounded-3 border overflow-hidden">
+                            <span class="input-group-text bg-transparent border-0 text-primary pe-1">
+                                <i class="bi bi-upc-scan"></i>
+                            </span>
+                            <input type="text" id="txtBarcodeScan"
+                                   class="form-control border-0 bg-transparent shadow-none"
+                                   autocomplete="off"
+                                   placeholder="Quét barcode rồi Enter, hoặc gõ tên sách để tìm nhanh..." />
+                            <button type="button" id="btnClearBookSearch"
+                                    class="btn btn-link text-muted border-0 shadow-none px-2 d-none"
+                                    title="Xóa từ khóa">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            <button type="button" id="btnSearchBookInline"
+                                    class="btn btn-light border-0 border-start rounded-0 text-primary fw-medium px-3"
+                                    title="Tìm bản sao sách khả dụng">
+                                <i class="bi bi-search me-1"></i>Tìm
+                            </button>
+                        </div>
+
+                        <!-- Danh sách bản sao khả dụng xổ xuống ngay tại chỗ -->
+                        <div id="bookDropdown"
+                             class="list-group position-absolute w-100 shadow-lg border rounded-3 mt-1 d-none bg-white"
+                             style="z-index: 1050; max-height: 300px; overflow-y: auto;"></div>
+                    </div>
+
+                    <!-- Thông báo lỗi ngắn gọn khi quét/chọn sách (thay cho alert() gây gián đoạn) -->
+                    <div id="bookScanAlert" class="alert alert-warning py-2 px-3 small mb-3 d-none"></div>
+
+                    <!-- Bảng danh sách sách đã chọn -->
+                    <div class="table-responsive border rounded-3 mb-3" style="min-height: 210px; max-height: 340px; overflow-y: auto;">
+                        <table class="table table-hover table-sm align-middle mb-0" id="tblSelectedBooks">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th class="text-center" style="width: 58px;">Bìa</th>
+                                    <th style="width: 130px;">Mã vạch</th>
+                                    <th>Nhan đề sách</th>
+                                    <th style="width: 135px;">Vị trí kệ</th>
+                                    <th class="text-center" style="width: 60px;">Xóa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="emptyBookRow">
+                                    <td colspan="5" class="text-center text-muted py-5">
+                                        <i class="bi bi-upc fs-2 d-block mb-1 opacity-50"></i>
+                                        <span>Chưa có cuốn sách nào được chọn</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Thanh tóm tắt số lượng & hạn mức -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center bg-light border rounded-3 px-3 py-2 mb-3 small">
+                        <span id="bookCount" class="fw-semibold text-primary">
+                            <i class="bi bi-bookshelf me-1"></i>Tổng: 0 cuốn
+                        </span>
+                        <span id="remainingLimit" class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>Chọn độc giả để xem hạn mức
+                        </span>
+                    </div>
+
+                    <!-- Ghi chú phiếu mượn -->
+                    <div class="mt-auto">
+                        <label asp-for="Notes" class="form-label small fw-semibold text-muted mb-1">Ghi chú phiếu mượn</label>
+                        <textarea asp-for="Notes" class="form-control form-control-sm bg-white" rows="2"
+                                  placeholder="Ghi chú tình trạng đặc biệt hoặc yêu cầu kèm theo (nếu có)..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>

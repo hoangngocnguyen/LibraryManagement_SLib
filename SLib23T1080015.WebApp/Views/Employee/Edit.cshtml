@@ -64,11 +64,9 @@
                             </div>
                         }
                     </div>
-                    <div class="form-text">Nếu không chọn vai trò, hệ thống sẽ gán mặc định là <strong>EMPLOYEE</strong>.</div>
+                    <div class="form-text">Nếu không chọn vai trò, hệ thống sẽ gán mặc định là <strong>@WebUserRoles.Employee</strong>.</div>
                 </div>
             }
-
-            <div class="form-text">@(isEdit ? "Để trống cả hai ô mật khẩu nếu không muốn thay đổi." : "Mật khẩu và ô nhập lại phải giống nhau.")</div>
         </div>
         <div class="card-footer text-end">
             <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i> @(isEdit ? "Lưu thay đổi" : "Thêm nhân viên")</button>

@@ -31,12 +31,11 @@ else
     <table id="tblMemberType" class="table table-bordered table-striped align-middle">
         <thead>
             <tr>
-                <th style="width: 80px;">Mã</th>
                 <th>Tên loại bạn đọc</th>
-                <th style="width: 150px;">Sách mượn tối đa</th>
-                <th style="width: 150px;">Thời hạn (ngày)</th>
-                <th style="width: 150px;">Gia hạn tối đa</th>
-                <th style="width: 130px;">Trạng thái</th>
+                <th class="text-center" style="width: 150px;">Sách mượn tối đa</th>
+                <th class="text-center" style="width: 150px;">Thời hạn (ngày)</th>
+                <th class="text-center" style="width: 150px;">Gia hạn tối đa</th>
+                <th class="text-center" style="width: 130px;">Trạng thái</th>
                 <th style="width: 120px;" class="text-center">Thao tác</th>
             </tr>
         </thead>
@@ -44,12 +43,11 @@ else
             @foreach (var item in Model)
             {
                 <tr>
-                    <td>@item.MemberTypeId</td>
                     <td class="fw-semibold">@item.TypeName</td>
-                    <td>@item.MaxActiveLoans</td>
-                    <td>@item.LoanPeriodDays</td>
-                    <td>@item.MaxRenewals</td>
-                    <td>
+                    <td class="text-center">@item.MaxActiveLoans</td>
+                    <td class="text-center">@item.LoanPeriodDays</td>
+                    <td class="text-center">@item.MaxRenewals</td>
+                    <td class="text-center">
                         @if (item.IsActive)
                         {
                             <span class="badge bg-success">Đang sử dụng</span>
