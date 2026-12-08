@@ -55,6 +55,9 @@ namespace SLib23T1080015.BusinessLayer
             return result;
         }
 
+        public Task<IList<BookCopyLoanHistoryDto>> GetHistoryByBookCopyIdAsync(int bookCopyId)
+            => _loanRepo.GetHistoryByBookCopyIdAsync(bookCopyId);
+
         public async Task<int> CreateLoanAsync(CreateLoanDto dto)
         {
             var eligibility = await CheckBorrowEligibilityAsync(dto.MemberId);

@@ -22,5 +22,6 @@ namespace SLib23T1080015.DataLayer.Interfaces
         // Tra cứu mở rộng phục vụ UI
         Task<IList<RecentReturnDto>> GetRecentReturnsAsync(int count = 20, string? searchKeyword = null);
         Task<IList<AvailableBookCopyDto>> SearchAvailableCopiesAsync(string? keyword, int limit = 20);
+        Task<IList<BookCopyLoanHistoryDto>> GetHistoryByBookCopyIdAsync(int bookCopyId);
     }
 }

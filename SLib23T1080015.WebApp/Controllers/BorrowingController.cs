@@ -72,8 +72,14 @@ namespace SLib23T1080015.WebApp.Controllers
             var item = await _loanRepo.GetItemByIdAsync(dto.LoanItemId);
             try
             {
+                var isLostReport = dto.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST;
+                if (!isLostReport && dto.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED)
+                    throw new ArgumentException("Thao tác trả sách không hợp lệ.");
+
                 await _loanService.ReturnSingleItemAsync(dto);
-                TempData["SuccessMessage"] = "Đã ghi nhận trả/bao mất sách thành công!";
+                TempData["SuccessMessage"] = isLostReport
+                    ? "Đã ghi nhận báo mất sách thành công!"
+                    : "Đã ghi nhận trả sách thành công!";
             }
             catch (Exception ex)
             {

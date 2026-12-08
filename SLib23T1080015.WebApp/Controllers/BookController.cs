@@ -15,7 +15,8 @@ public partial class BookController(
     IPublisherRepository publishers,
     ILanguageRepository languages,
     ILocationRepository locations,
-    AcquisitionBatchService batchService) : Controller
+    AcquisitionBatchService batchService,
+    LoanService loanService) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(BookSearchFilter filter)

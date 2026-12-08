@@ -184,6 +184,7 @@ public partial class BookController
         {
             var book = await bookService.GetRequiredAsync(bookId);
             var copy = await copyService.GetRequiredDetailAsync(bookId, id);
+            ViewBag.CirculationHistory = await loanService.GetHistoryByBookCopyIdAsync(id);
             ViewBag.Book = book;
             ViewBag.Title = $"Lịch sử bản sao #{copy.Barcode}";
             return View(copy);

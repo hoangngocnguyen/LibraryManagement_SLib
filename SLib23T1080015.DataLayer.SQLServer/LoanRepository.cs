@@ -7,6 +7,20 @@ namespace SLib23T1080015.DataLayer.SQLServer;
 
 public class LoanRepository(DbHelper dbHelper) : ILoanRepository
 {
+    public async Task<IList<BookCopyLoanHistoryDto>> GetHistoryByBookCopyIdAsync(int bookCopyId)
+    {
+        using var db = dbHelper.GetConnection();
+        var items = await db.QueryAsync<BookCopyLoanHistoryDto>(@"
+            SELECT l.LoanId,l.LoanCode,m.MemberCode,m.FullName AS MemberName,
+                   l.BorrowedAt,li.DueAt,li.ReturnedAt,li.ItemStatus,li.ReturnCondition,li.Notes
+            FROM dbo.LoanItems li
+            JOIN dbo.Loans l ON l.LoanId=li.LoanId
+            JOIN dbo.Members m ON m.MemberId=l.MemberId
+            WHERE li.BookCopyId=@bookCopyId
+            ORDER BY l.BorrowedAt DESC,l.LoanId DESC", new { bookCopyId });
+        return items.ToList();
+    }
+
     public async Task<(IList<LoanListDto> Items, int TotalCount)> SearchAsync(LoanSearchFilter filter)
     {
         using var db = dbHelper.GetConnection();
@@ -132,7 +146,12 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
                 await db.ExecuteAsync(@"
                     INSERT dbo.LoanItems(LoanId,BookCopyId,DueAt,ItemStatus,Notes)
                     VALUES(@loanId,@BookCopyId,@DueAt,'Borrowed',NULL);", new { loanId, item.BookCopyId, item.DueAt }, tx);
-                await db.ExecuteAsync("UPDATE dbo.BookCopies SET CopyStatus='OnLoan' WHERE BookCopyId=@BookCopyId AND CopyStatus='Available'", item, tx);
+                var rows = await db.ExecuteAsync(
+                "UPDATE dbo.BookCopies SET CopyStatus = 'OnLoan' WHERE BookCopyId = @BookCopyId AND CopyStatus = 'Available'",
+                item, tx);
+
+                if (rows == 0)
+                    throw new InvalidOperationException($"Bản sao sách (ID: {item.BookCopyId}) không còn sẵn sàng để cho mượn.");
             }
             tx.Commit();
             return loanId;
