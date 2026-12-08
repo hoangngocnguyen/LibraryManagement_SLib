@@ -1,179 +1,379 @@
-@model IEnumerable<SLib23T1080015.Models.DTOs.RecentReturnDto>
+@model SLib23T1080015.Models.DTOs.PagedResult<SLib23T1080015.Models.DTOs.RecentReturnDto>
+@using SLib23T1080015.Models.Constants
 @using SLib23T1080015.Models.DTOs
 @{
-    ViewBag.Title = "Quầy tiếp nhận trả sách nhanh";
-    var recoveryLoans = ViewBag.RecoveryLoans as IEnumerable<LoanListDto> ?? Enumerable.Empty<LoanListDto>();
+    ViewBag.Title = "Quản lý trả sách";
+    var activeItems = (ViewBag.ActiveItems as IEnumerable<ActiveReturnItemDto> ?? Enumerable.Empty<ActiveReturnItemDto>()).ToList();
+    var recentList = Model.Items;
+    var overdueCount = activeItems.Count(item => item.IsOverdue);
+    var currentSort = ViewBag.SortBy as string ?? "dueAt";
+    var currentDirection = ViewBag.SortDirection as string ?? "asc";
+    var activeTab = ViewBag.ActiveTab as string ?? "activeItems";
+    ViewData["ReturnUrl"] = $"{Context.Request.Path}{Context.Request.QueryString}";
+
+    string SortUrl(string key)
+    {
+        var direction = string.Equals(currentSort, key, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(currentDirection, "asc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
+        return Url.Action("Index", new { searchKeyword = ViewBag.SearchKeyword, sortBy = key, sortDirection = direction, activeTab = "activeItems" }) ?? "#";
+    }
+
+    string SortIcon(string key)
+    {
+        if (!string.Equals(currentSort, key, StringComparison.OrdinalIgnoreCase)) return "bi-arrow-down-up text-muted";
+        return string.Equals(currentDirection, "asc", StringComparison.OrdinalIgnoreCase) ? "bi-arrow-up" : "bi-arrow-down";
+    }
 }
 
-<div class="card card-outline card-primary mb-4">
-    <div class="card-header">
-        <h3 class="card-title"><i class="bi bi-lightning-charge-fill me-2"></i>Trạm tiếp nhận trả sách nhanh</h3>
-    </div>
-    <div class="card-body bg-light">
-        <form id="quickReturnForm" class="row g-2 align-items-center">
+<!-- 1. Khu vực Quét mã vạch trả nhanh (Hero Scanner Box) -->
+<div class="card card-outline card-primary shadow-sm mb-4">
+    <div class="card-body p-4 bg-light bg-opacity-50">
+        <div class="d-flex flex-wrap justify-content-end align-items-center mb-2 gap-2">
+            <span class="small text-muted">
+                Nhấn <kbd class="bg-white text-dark border shadow-sm">F2</kbd> để đưa nhanh con trỏ vào ô quét
+            </span>
+        </div>
+
+        <form id="quickReturnForm">
             @Html.AntiForgeryToken()
-            <div class="col-md-9">
-                <div class="input-group input-group-lg border rounded-3 bg-white shadow-sm">
-                    <span class="input-group-text bg-transparent border-0 ps-3 text-primary"><i class="bi bi-upc-scan fs-4"></i></span>
-                    <input id="quickBarcode" name="barcode" class="form-control border-0 shadow-none fs-5"
-                           placeholder="Quét mã vạch hoặc gõ mã barcode rồi Enter..." autofocus autocomplete="off" />
-                </div>
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-primary btn-lg w-100">
-                    <i class="bi bi-box-arrow-in-down me-1"></i>Xác nhận trả
+            <div class="input-group input-group-lg border rounded-3 bg-white shadow-sm overflow-hidden">
+                <span class="input-group-text bg-transparent border-0 ps-3 text-primary">
+                    <i class="bi bi-upc-scan fs-4"></i>
+                </span>
+                <input id="quickBarcode" name="barcode"
+                       class="form-control border-0 shadow-none bg-transparent fs-5"
+                       placeholder="Quét mã vạch bản sao sách hoặc nhập barcode rồi nhấn Enter..."
+                       autofocus autocomplete="off" />
+                <button type="button" id="clearQuickBarcode" class="btn btn-light border-0 rounded-0 text-muted px-3"
+                        title="Xóa mã vạch" aria-label="Xóa mã vạch">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+                <button type="submit" class="btn btn-primary px-4 fw-semibold rounded-0">
+                    <i class="bi bi-search me-1"></i>Tìm sách trả
                 </button>
             </div>
         </form>
+
         <div id="quickResult" class="mt-3 d-none"></div>
     </div>
 </div>
 
-<ul class="nav nav-tabs mb-3" role="tablist">
-    <li class="nav-item">
-        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#recentReturns" type="button">
-            <i class="bi bi-clock-history me-1"></i>Lịch sử trả gần nhất
-        </button>
-    </li>
-    <li class="nav-item">
-        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#recoveryLoans" type="button">
-            <i class="bi bi-exclamation-circle me-1"></i>Phiếu cần thu hồi
-        </button>
-    </li>
-</ul>
-<div class="tab-content">
-    <div class="tab-pane fade show active" id="recentReturns">
-        <div class="card card-outline card-secondary">
-            <div class="card-header">
-                <form method="get" class="d-flex gap-2">
-                    <input name="searchKeyword" value="@ViewBag.SearchKeyword" class="form-control form-control-sm"
-                           placeholder="Tìm mã vạch, tên sách, bạn đọc..." />
-                    <button class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-search"></i>
-                    </button>
-                </form>
+<partial name="_ReturnItemModal" />
+<partial name="_ReportLostModal" />
+
+<!-- 2. Khu vực Danh sách theo dõi (Tabs hiện đại) -->
+<div class="card card-outline card-secondary shadow-sm">
+    <div class="card-header bg-white pt-3 pb-0 border-bottom-0">
+        <ul class="nav nav-underline border-bottom gap-4" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link @(activeTab == "activeItems" ? "active" : "") d-inline-flex align-items-center pb-2"
+                        data-bs-toggle="tab" data-bs-target="#recoveryLoans" type="button">
+                    <i class="bi bi-journal-arrow-down me-1"></i>Sách đang mượn / Cần thu hồi
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2">@activeItems.Count</span>
+                    @if (overdueCount > 0)
+                    {
+                        <span class="badge bg-danger ms-1" title="Số cuốn quá hạn">@overdueCount quá hạn</span>
+                    }
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link @(activeTab == "recentReturns" ? "active" : "") d-inline-flex align-items-center pb-2"
+                        data-bs-toggle="tab" data-bs-target="#recentReturns" type="button">
+                    <i class="bi bi-clock-history me-1"></i>Lịch sử trả sách
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border ms-2">@Model.TotalCount</span>
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-body">
+        <div class="tab-content">
+            <!-- Tab 1: Danh sách từng cuốn đang mượn -->
+            <div class="tab-pane fade @(activeTab == "activeItems" ? "show active" : "")" id="recoveryLoans">
+                @if (!activeItems.Any())
+                {
+                    <div class="text-center py-5 bg-light rounded-3 border">
+                        <i class="bi bi-check2-circle fs-1 text-success d-block mb-2"></i>
+                        <h6 class="text-muted mb-1">Không có sách nào đang được mượn</h6>
+                        <p class="text-muted small mb-0">Các cuốn đang lưu thông đã được hoàn trả đầy đủ.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle border mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th><a class="text-body text-decoration-none" href="@SortUrl("barcode")">Mã vạch <i class="bi @SortIcon("barcode") small"></i></a></th>
+                                    <th><a class="text-body text-decoration-none" href="@SortUrl("bookTitle")">Nhan đề sách <i class="bi @SortIcon("bookTitle") small"></i></a></th>
+                                    <th><a class="text-body text-decoration-none" href="@SortUrl("memberName")">Độc giả <i class="bi @SortIcon("memberName") small"></i></a></th>
+                                    <th><a class="text-body text-decoration-none" href="@SortUrl("loanCode")">Mã phiếu <i class="bi @SortIcon("loanCode") small"></i></a></th>
+                                    <th><a class="text-body text-decoration-none" href="@SortUrl("dueAt")">Hạn trả <i class="bi @SortIcon("dueAt") small"></i></a></th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in activeItems)
+                                {
+                                    <tr class="@(item.IsOverdue ? "table-danger bg-opacity-10" : "")">
+                                        <td><span class="badge bg-secondary-subtle text-secondary-emphasis border font-monospace">@item.Barcode</span></td>
+                                        <td class="fw-semibold">@item.BookTitle</td>
+                                        <td><span class="badge bg-light text-dark border me-1">@item.MemberCode</span>@item.MemberName</td>
+                                        <td><a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId" class="font-monospace text-decoration-none">@item.LoanCode</a></td>
+                                        <td>
+                                            @if (item.IsOverdue)
+                                            {
+                                                <span class="badge bg-danger">@item.DueAt.ToString("dd/MM/yyyy") · Quá hạn @item.OverdueDays ngày</span>
+                                            }
+                                            else
+                                            {
+                                                <span>@item.DueAt.ToString("dd/MM/yyyy")</span>
+                                            }
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle"
+                                                    onclick="openReturnModal(this)">
+                                                <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle"
+                                                    onclick="openLostModal(this)">
+                                                <i class="bi bi-exclamation-triangle me-1"></i>Báo mất
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Thời gian trả</th>
-                                <th>Mã vạch</th>
-                                <th>Nhan đề</th>
-                                <th>Độc giả</th>
-                                <th>Tình trạng</th>
-                                <th>Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if(!Model.Any())
-                            {
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted py-3">Chưa có lượt trả nào</td>
-                                </tr>
-                            }
-                            @foreach(var item in Model)
-                            {
-                                <tr>
-                                    <td>@item.ReturnedAt.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td><span class="badge bg-secondary">@item.Barcode</span></td>
-                                    <td class="fw-semibold">@item.BookTitle</td>
-                                    <td>@item.MemberName <span class="badge bg-light text-dark border">@item.MemberCode</span></td>
-                                    <td>
-                                        @if(item.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST)
-                                        {
-                                            <span class="badge bg-dark">@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</span>
-                                        }
-                                        else if(item.WasOverdue)
-                                        {
-                                            <span class="badge bg-warning text-dark">Quá hạn @item.OverdueDays ngày</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-success">Đúng hạn (@DisplayMapper.ToReturnConditionText(item.ReturnCondition))</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId" class="btn btn-sm btn-outline-primary">Xem phiếu</a>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+
+            <!-- Tab 2: Lịch sử trả sách gần nhất -->
+            <div class="tab-pane fade @(activeTab == "recentReturns" ? "show active" : "")" id="recentReturns">
+                <div class="d-flex justify-content-end mb-3">
+                    <form asp-controller="Returns" asp-action="Index" method="get" class="input-group input-group-sm border rounded-3 bg-white overflow-hidden" style="max-width: 340px;">
+                        <input type="hidden" name="activeTab" value="recentReturns" />
+                        <input type="hidden" name="pageIndex" value="1" />
+                        <input type="hidden" name="pageSize" value="@Model.PageSize" />
+                        <input type="hidden" name="sortBy" value="@currentSort" />
+                        <input type="hidden" name="sortDirection" value="@currentDirection" />
+                        <input name="searchKeyword" value="@ViewBag.SearchKeyword"
+                               class="form-control border-0 shadow-none bg-transparent"
+                               placeholder="Tìm mã vạch, tên sách, độc giả..." />
+                        @if (!string.IsNullOrWhiteSpace(ViewBag.SearchKeyword as string))
+                        {
+                            <a asp-controller="Returns" asp-action="Index" asp-route-activeTab="recentReturns"
+                               asp-route-pageSize="@Model.PageSize" asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
+                               class="btn btn-link text-muted text-decoration-none px-2 d-flex align-items-center" title="Xóa tìm kiếm">
+                                <i class="bi bi-x-lg"></i>
+                            </a>
+                        }
+                        <button type="submit" class="btn btn-light border-0 border-start rounded-0 text-body px-3" title="Tìm kiếm">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </form>
                 </div>
-            </div>
+
+                @if (!recentList.Any())
+                {
+                    <div class="text-center py-5 bg-light rounded-3 border">
+                        <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+                        <h6 class="text-muted mb-0">
+                                @(string.IsNullOrWhiteSpace(ViewBag.SearchKeyword as string)
+                                    ? "Chưa có lượt trả sách nào được ghi nhận"
+                                    : "Không tìm thấy giao dịch trả sách phù hợp")
+                        </h6>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle border mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 165px;">Thời gian trả</th>
+                                    <th style="width: 130px;">Mã vạch</th>
+                                    <th>Nhan đề sách</th>
+                                    <th>Độc giả</th>
+                                    <th style="width: 210px;">Kết quả trả</th>
+                                    <th class="text-end" style="width: 120px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in recentList)
+                                {
+                                    var isLost = string.Equals(item.ItemStatus, DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST, StringComparison.OrdinalIgnoreCase);
+                                    <tr>
+                                        <td>
+                                            <div>@item.ReturnedAt.ToString("dd/MM/yyyy")</div>
+                                            <div class="small text-muted">@item.ReturnedAt.ToString("HH:mm")</div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis border font-monospace">
+                                                @item.Barcode
+                                            </span>
+                                        </td>
+                                        <td class="fw-semibold">@item.BookTitle</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="badge bg-light text-dark border">@item.MemberCode</span>
+                                                <span>@item.MemberName</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            @if (isLost)
+                                            {
+                                                <span class="badge bg-dark px-2 py-1">@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</span>
+                                            }
+                                            else if (item.WasOverdue)
+                                            {
+                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                                                    Quá hạn @item.OverdueDays ngày (@DisplayMapper.ToReturnConditionText(item.ReturnCondition))
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
+                                                    Đúng hạn (@DisplayMapper.ToReturnConditionText(item.ReturnCondition))
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId"
+                                               class="btn btn-sm btn-outline-secondary">
+                                                <i class="bi bi-eye me-1"></i>Xem phiếu
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (Model.TotalCount > 0)
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3 border-top">
+        <!-- Bên trái: Thông tin thống kê số dòng & số trang -->
+        <div class="small text-muted">
+            Hiển thị <strong class="text-body">@Model.Items.Count</strong> / <strong class="text-body">@Model.TotalCount</strong> lượt trả
+            @if (Model.TotalPages > 0)
+            {
+                <span>(Trang @Model.PageIndex / @Model.TotalPages)</span>
+            }
+        </div>
+
+        <!-- Bên phải: Chọn số dòng + Các nút chuyển trang -->
+        <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
+            <form asp-controller="Returns" asp-action="Index" method="get" class="d-flex align-items-center gap-2 mb-0">
+                <input type="hidden" name="activeTab" value="recentReturns" />
+                <input type="hidden" name="pageIndex" value="1" />
+                <input type="hidden" name="searchKeyword" value="@ViewBag.SearchKeyword" />
+                <input type="hidden" name="sortBy" value="@currentSort" />
+                <input type="hidden" name="sortDirection" value="@currentDirection" />
+                <label for="returnHistoryPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
+                <select id="returnHistoryPageSize" name="pageSize" class="form-select form-select-sm bg-white rounded-3"
+                        onchange="this.form.submit()" style="width: auto;">
+                    <option value="10" selected="@(Model.PageSize == 10)">10 dòng</option>
+                    <option value="20" selected="@(Model.PageSize == 20)">20 dòng</option>
+                    <option value="50" selected="@(Model.PageSize == 50)">50 dòng</option>
+                </select>
+            </form>
+
+            @if (Model.TotalPages > 1)
+            {
+                var firstPage = Math.Max(1, Model.PageIndex - 2);
+                var lastPage = Math.Min(Model.TotalPages, Model.PageIndex + 2);
+                <nav aria-label="Phân trang lịch sử trả sách">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(!Model.HasPrevious ? "disabled" : "")">
+                            <a class="page-link" asp-controller="Returns" asp-action="Index"
+                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
+                               asp-route-pageIndex="@(Model.PageIndex - 1)" aria-label="Trang trước">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        @for (var page = firstPage; page <= lastPage; page++)
+                        {
+                            <li class="page-item @(page == Model.PageIndex ? "active" : "")">
+                                <a class="page-link" asp-controller="Returns" asp-action="Index"
+                                   asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
+                                   asp-route-pageIndex="@(page)">@(page)</a>
+                            </li>
+                        }
+                        <li class="page-item @(!Model.HasNext ? "disabled" : "")">
+                            <a class="page-link" asp-controller="Returns" asp-action="Index"
+                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
+                               asp-route-pageIndex="@(Model.PageIndex + 1)" aria-label="Trang sau">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
         </div>
     </div>
-    <div class="tab-pane fade" id="recoveryLoans">
-        <div class="card card-outline card-warning">
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-striped align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Mã phiếu</th>
-                                <th>Độc giả</th>
-                                <th>Ngày mượn</th>
-                                <th>Số sách</th>
-                                <th>Trạng thái</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach(var loan in recoveryLoans)
-                            {
-                                <tr>
-                                    <td><strong>@loan.LoanCode</strong></td>
-                                    <td>@loan.MemberName <span class="badge bg-light text-dark border">@loan.MemberCode</span></td>
-                                    <td>@loan.BorrowedAt.ToString("dd/MM/yyyy")</td>
-                                    <td>@loan.BorrowedItemsCount/@loan.TotalItems</td>
-                                    <td>
-                                        @if(loan.HasOverdue)
-                                        {
-                                            <span class="badge bg-danger">Quá hạn</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-success">@DisplayConstant.LOANS_LOANSTATUS_ACTIVE</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@loan.LoanId" class="btn btn-sm btn-outline-primary">Chi tiết</a>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+}
             </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="~/js/return-item-modal.js" asp-append-version="true"></script>
     <script>
-        document.getElementById('quickReturnForm').addEventListener('submit',async e=>{
+        const barcodeInput = document.getElementById('quickBarcode');
+        document.getElementById('clearQuickBarcode').addEventListener('click', () => {
+            barcodeInput.value = '';
+            barcodeInput.focus();
+            document.getElementById('quickResult').classList.add('d-none');
+        });
+
+        document.getElementById('quickReturnForm').addEventListener('submit', async e => {
             e.preventDefault();
-            const input=document.getElementById('quickBarcode');
-            if(!input.value.trim())return;
-            const fd=new FormData(e.target);
-            const r=await fetch('@Url.Action("QuickReturn")',{method:'POST',body:fd});
-            const d=await r.json();
-            const box=document.getElementById('quickResult');
-            box.className=`alert mt-3 ${d.success?'alert-success':'alert-danger'}`;
-            box.textContent=d.message;
-            box.classList.remove('d-none');
-            if(d.success){
-                input.value='';
-                setTimeout(()=>location.reload(),900);
+            const input = barcodeInput;
+            if (!input.value.trim()) return;
+            const fd = new FormData(e.target);
+            const box = document.getElementById('quickResult');
+            const submit = e.target.querySelector('button[type="submit"]');
+            submit.disabled = true;
+            try {
+                const r = await fetch('@Url.Action("QuickReturn")', { method: 'POST', body: fd });
+                const d = await r.json();
+                if (!r.ok || !d.success) throw new Error(d.message || 'Không thể tìm sách theo mã vạch này.');
+
+                box.className = 'alert alert-info py-2 px-3 mt-3 mb-0 small';
+                box.textContent = `Đã tìm thấy: ${d.returnItem.bookTitle} (${d.returnItem.barcode}). Vui lòng xác nhận trong cửa sổ vừa mở.`;
+                openReturnModal({
+                    dataset: {
+                        itemId: d.returnItem.loanItemId,
+                        barcode: d.returnItem.barcode,
+                        title: d.returnItem.bookTitle
+                    }
+                });
+                input.value = '';
+            } catch (error) {
+                box.className = 'alert alert-danger py-2 px-3 mt-3 mb-0 small';
+                box.textContent = error.message || 'Đã xảy ra lỗi khi tìm sách.';
+                input.select();
+            } finally {
+                submit.disabled = false;
             }
             input.focus();
         });
-        document.addEventListener('keydown',e=>{
-            if(e.key==='F2'){
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'F2') {
                 e.preventDefault();
-                document.getElementById('quickBarcode').focus();
+                barcodeInput.focus();
             }
         });
     </script>

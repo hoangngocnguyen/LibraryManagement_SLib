@@ -26,18 +26,25 @@ namespace SLib23T1080015.WebApp.Controllers
         }
 
         [HttpGet("")]
-        public async Task<IActionResult> Index(string? searchKeyword)
+        public async Task<IActionResult> Index(string? searchKeyword, string? sortBy, string? sortDirection, int pageIndex = 1, int pageSize = 10, string? activeTab = null)
         {
-            var recentReturns = await _loanRepo.GetRecentReturnsAsync(20, searchKeyword);
-            var recoveryLoans = await _loanRepo.SearchAsync(new LoanSearchFilter
+            pageSize = pageSize switch { 20 => 20, 50 => 50, _ => 10 };
+            var recentReturns = await _loanRepo.GetRecentReturnsAsync(pageIndex, pageSize, searchKeyword);
+            var normalizedSortBy = sortBy?.ToLowerInvariant() switch
             {
-                SearchKeyword = searchKeyword,
-                LoanStatus = DatabaseConstant.LOANS_LOANSTATUS_ACTIVE,
-                PageIndex = 1,
-                PageSize = 50
-            });
+                "barcode" => "barcode",
+                "booktitle" => "bookTitle",
+                "membername" => "memberName",
+                "loancode" => "loanCode",
+                "dueat" => "dueAt",
+                _ => "dueAt"
+            };
+            var activeItems = await _loanRepo.GetActiveReturnItemsAsync(searchKeyword, normalizedSortBy, sortDirection);
             ViewBag.SearchKeyword = searchKeyword;
-            ViewBag.RecoveryLoans = recoveryLoans.Items;
+            ViewBag.ActiveItems = activeItems;
+            ViewBag.SortBy = normalizedSortBy;
+            ViewBag.SortDirection = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
+            ViewBag.ActiveTab = string.Equals(activeTab, "recentReturns", StringComparison.OrdinalIgnoreCase) ? "recentReturns" : "activeItems";
             return View(recentReturns);
         }
 

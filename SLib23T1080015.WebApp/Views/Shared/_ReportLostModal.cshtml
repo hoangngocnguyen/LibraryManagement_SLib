@@ -1,0 +1,36 @@
+@using SLib23T1080015.Models.Constants
+
+<div class="modal fade" id="reportLostModal" tabindex="-1" aria-labelledby="reportLostModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-3">
+            <form asp-controller="Borrowing" asp-action="ReturnItem" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="LoanItemId" id="lostLoanItemId" />
+                <input type="hidden" name="ItemStatus" value="@DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST" />
+                <input type="hidden" name="returnUrl" value="@(ViewData["ReturnUrl"] ?? "")" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="reportLostModalTitle"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Ghi nhận báo mất sách</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger py-2 small mb-3">
+                        Bản sao sách này sẽ chuyển sang trạng thái <strong>@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</strong> và ngừng lưu thông.
+                    </div>
+                    <div class="p-2 px-3 rounded-3 bg-light border mb-3">
+                        <div class="fw-semibold" id="lostBookTitle"></div>
+                        <div class="small text-muted font-monospace mt-1" id="lostBarcode"></div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold" for="lostNotes">Lý do mất / Thông tin bồi thường <span class="text-danger">*</span></label>
+                        <textarea name="Notes" id="lostNotes" class="form-control" rows="2" required placeholder="Nhập thông tin xử lý hoặc bồi thường..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-danger">Xác nhận báo mất</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

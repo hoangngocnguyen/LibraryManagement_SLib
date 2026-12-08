@@ -229,24 +229,79 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             WHERE bc.Barcode=@barcode AND li.ItemStatus='Borrowed'", new { barcode });
     }
 
-    public async Task<IList<RecentReturnDto>> GetRecentReturnsAsync(int count = 20, string? searchKeyword = null)
+    public async Task<IList<ActiveReturnItemDto>> GetActiveReturnItemsAsync(string? searchKeyword, string? sortBy, string? sortDirection)
     {
         using var db = dbHelper.GetConnection();
         var keyword = string.IsNullOrWhiteSpace(searchKeyword) ? null : searchKeyword.Trim();
         var like = keyword == null ? null : $"%{keyword}%";
-        var items = await db.QueryAsync<RecentReturnDto>(@"
-            SELECT TOP (@count) li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,
-                   m.MemberId,m.MemberCode,m.FullName AS MemberName,l.BorrowedAt,li.DueAt,li.ReturnedAt,
-                   li.ItemStatus,li.ReturnCondition,li.Notes
+        var normalizedSortBy = sortBy?.ToLowerInvariant() switch
+        {
+            "barcode" => "barcode",
+            "booktitle" => "bookTitle",
+            "membername" => "memberName",
+            "loancode" => "loanCode",
+            "dueat" => "dueAt",
+            _ => "dueAt"
+        };
+        var orderColumn = normalizedSortBy switch
+        {
+            "barcode" => "bc.Barcode",
+            "bookTitle" => "b.Title",
+            "memberName" => "m.FullName",
+            "loanCode" => "l.LoanCode",
+            _ => "li.DueAt"
+        };
+        var direction = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+        var sql = $@"
+            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,
+                   m.MemberCode,m.FullName AS MemberName,li.DueAt
+            FROM dbo.LoanItems li
+            JOIN dbo.Loans l ON l.LoanId=li.LoanId
+            JOIN dbo.Members m ON m.MemberId=l.MemberId
+            JOIN dbo.BookCopies bc ON bc.BookCopyId=li.BookCopyId
+            JOIN dbo.Books b ON b.BookId=bc.BookId
+            WHERE li.ItemStatus='Borrowed'
+              AND (@keyword IS NULL OR bc.Barcode LIKE @like OR b.Title LIKE @like OR b.ISBN LIKE @like
+                   OR m.MemberCode LIKE @like OR m.FullName LIKE @like OR l.LoanCode LIKE @like)
+            ORDER BY CASE WHEN @sortBy='dueAt' AND li.DueAt<CAST(GETDATE() AS date) THEN 0 ELSE 1 END,
+                     {orderColumn} {direction}, li.LoanItemId";
+        var items = await db.QueryAsync<ActiveReturnItemDto>(sql, new { keyword, like, sortBy = normalizedSortBy });
+        return items.ToList();
+    }
+
+    public async Task<PagedResult<RecentReturnDto>> GetRecentReturnsAsync(int pageIndex = 1, int pageSize = 10, string? searchKeyword = null)
+    {
+        using var db = dbHelper.GetConnection();
+        var keyword = string.IsNullOrWhiteSpace(searchKeyword) ? null : searchKeyword.Trim();
+        var like = keyword == null ? null : $"%{keyword}%";
+        const string fromAndWhere = @"
             FROM dbo.LoanItems li
             JOIN dbo.Loans l ON l.LoanId=li.LoanId
             JOIN dbo.Members m ON m.MemberId=l.MemberId
             JOIN dbo.BookCopies bc ON bc.BookCopyId=li.BookCopyId
             JOIN dbo.Books b ON b.BookId=bc.BookId
             WHERE li.ItemStatus IN ('Returned','Lost')
-              AND (@keyword IS NULL OR bc.Barcode LIKE @like OR b.Title LIKE @like OR b.ISBN LIKE @like OR m.MemberCode LIKE @like OR m.FullName LIKE @like)
-            ORDER BY li.ReturnedAt DESC", new { count, keyword, like });
-        return items.ToList();
+              AND (@keyword IS NULL OR bc.Barcode LIKE @like OR b.Title LIKE @like OR b.ISBN LIKE @like OR m.MemberCode LIKE @like OR m.FullName LIKE @like)";
+
+        var totalCount = await db.ExecuteScalarAsync<int>("SELECT COUNT(*) " + fromAndWhere, new { keyword, like });
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        pageIndex = totalPages == 0 ? 1 : Math.Clamp(pageIndex, 1, totalPages);
+        var offset = (pageIndex - 1) * pageSize;
+        var items = await db.QueryAsync<RecentReturnDto>(@"
+            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,
+                   m.MemberId,m.MemberCode,m.FullName AS MemberName,l.BorrowedAt,li.DueAt,li.ReturnedAt,
+                   li.ItemStatus,li.ReturnCondition,li.Notes " + fromAndWhere + @"
+            ORDER BY li.ReturnedAt DESC,li.LoanItemId DESC
+            OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY", new { keyword, like, offset, pageSize });
+
+        return new PagedResult<RecentReturnDto>
+        {
+            Items = items.ToList(),
+            TotalCount = totalCount,
+            PageIndex = pageIndex,
+            PageSize = pageSize
+        };
     }
 
     public async Task<IList<AvailableBookCopyDto>> SearchAvailableCopiesAsync(string? keyword, int limit = 20)

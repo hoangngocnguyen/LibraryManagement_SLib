@@ -34,6 +34,20 @@ namespace SLib23T1080015.Models.DTOs
         public int OverdueDays => IsOverdue ? (DateTime.Today - DueAt.Date).Days : 0;
     }
 
+    public class ActiveReturnItemDto
+    {
+        public int LoanItemId { get; set; }
+        public int LoanId { get; set; }
+        public string LoanCode { get; set; } = string.Empty;
+        public string Barcode { get; set; } = string.Empty;
+        public string BookTitle { get; set; } = string.Empty;
+        public string MemberCode { get; set; } = string.Empty;
+        public string MemberName { get; set; } = string.Empty;
+        public DateTime DueAt { get; set; }
+        public bool IsOverdue => DueAt.Date < DateTime.Today;
+        public int OverdueDays => IsOverdue ? (DateTime.Today - DueAt.Date).Days : 0;
+    }
+
     public class LoanDetailDto : LoanListDto
     {
         public string? MemberEmail { get; set; }

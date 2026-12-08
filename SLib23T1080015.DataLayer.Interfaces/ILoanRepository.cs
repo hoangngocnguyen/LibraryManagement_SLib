@@ -18,9 +18,10 @@ namespace SLib23T1080015.DataLayer.Interfaces
         Task<bool> ReturnItemAsync(int loanItemId, DateTime returnDate, string status, string returnCondition, string? notes);
         Task<bool> UpdateLoanStatusAsync(int loanId, string status);
         Task<LoanItemDetailDto?> FindActiveItemByBarcodeAsync(string barcode);
+        Task<IList<ActiveReturnItemDto>> GetActiveReturnItemsAsync(string? searchKeyword, string? sortBy, string? sortDirection);
 
         // Tra cứu mở rộng phục vụ UI
-        Task<IList<RecentReturnDto>> GetRecentReturnsAsync(int count = 20, string? searchKeyword = null);
+        Task<PagedResult<RecentReturnDto>> GetRecentReturnsAsync(int pageIndex = 1, int pageSize = 10, string? searchKeyword = null);
         Task<IList<AvailableBookCopyDto>> SearchAvailableCopiesAsync(string? keyword, int limit = 20);
         Task<IList<AvailableBookCopyDto>> GetCopySelectionByIdsAsync(IEnumerable<int> bookCopyIds);
         Task<IList<BookCopyLoanHistoryDto>> GetHistoryByBookCopyIdAsync(int bookCopyId);

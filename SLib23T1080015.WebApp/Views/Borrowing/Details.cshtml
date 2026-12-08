@@ -16,9 +16,9 @@
     <a asp-action="Index" class="text-decoration-none me-3">
         <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
     </a>
-    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+    <a asp-action="PrintSlip" asp-route-id="@Model.LoanId" target="_blank" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-printer me-1"></i>In phiếu mượn
-    </button>
+    </a>
 </div>
 
 <!-- 1. Thông tin chung của phiếu -->
@@ -266,95 +266,10 @@
     </div>
 }
 
-<!-- Modal Trả sách -->
-<div class="modal fade" id="returnItemModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-3">
-            <form asp-action="ReturnItem" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="LoanItemId" id="returnLoanItemId" />
-                <input type="hidden" name="ItemStatus" value="@DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED" />
+<partial name="_ReturnItemModal" />
 
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-box-arrow-in-down text-primary me-2"></i>Ghi nhận trả sách</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="p-2 px-3 rounded-3 bg-light border mb-3">
-                        <div class="fw-semibold" id="returnBookTitle"></div>
-                        <div class="small text-muted font-monospace mt-1" id="returnBarcode"></div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Tình trạng sách khi nhận lại</label>
-                        <select name="ReturnCondition" id="returnCondition" class="form-select">
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD" selected>@DisplayConstant.LOANITEMS_RETURNCONDITION_GOOD - Nguyên vẹn</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_NEW">@DisplayConstant.LOANITEMS_RETURNCONDITION_NEW</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR">@DisplayConstant.LOANITEMS_RETURNCONDITION_FAIR - Hơi sờn</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED">@DisplayConstant.LOANITEMS_RETURNCONDITION_DAMAGED - Ngừng lưu thông</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold">Ghi chú</label>
-                        <textarea name="Notes" class="form-control" rows="2" placeholder="Ví dụ: Rách bìa, mất đĩa kèm theo..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Xác nhận trả sách</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Báo mất -->
-<div class="modal fade" id="reportLostModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-3">
-            <form asp-action="ReturnItem" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="LoanItemId" id="lostLoanItemId" />
-                <input type="hidden" name="ItemStatus" value="@DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST" />
-
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Ghi nhận báo mất sách</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-danger py-2 small mb-3">
-                        Bản sao sách này sẽ chuyển sang trạng thái <strong>@DisplayConstant.LOANITEMS_ITEMSTATUS_LOST</strong> và ngừng lưu thông.
-                    </div>
-                    <div class="p-2 px-3 rounded-3 bg-light border mb-3">
-                        <div class="fw-semibold" id="lostBookTitle"></div>
-                        <div class="small text-muted font-monospace mt-1" id="lostBarcode"></div>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold" for="lostNotes">Lý do mất / Thông tin bồi thường <span class="text-danger">*</span></label>
-                        <textarea name="Notes" id="lostNotes" class="form-control" rows="2" required placeholder="Nhập thông tin xử lý hoặc bồi thường..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-danger">Xác nhận báo mất</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+<partial name="_ReportLostModal" />
 
 @section Scripts {
-    <script>
-        function openReturnModal(button) {
-            document.getElementById('returnLoanItemId').value = button.dataset.itemId;
-            document.getElementById('returnBarcode').textContent = 'Mã vạch: ' + button.dataset.barcode;
-            document.getElementById('returnBookTitle').textContent = button.dataset.title;
-            new bootstrap.Modal(document.getElementById('returnItemModal')).show();
-        }
-        function openLostModal(button) {
-            document.getElementById('lostLoanItemId').value = button.dataset.itemId;
-            document.getElementById('lostBarcode').textContent = 'Mã vạch: ' + button.dataset.barcode;
-            document.getElementById('lostBookTitle').textContent = button.dataset.title;
-            new bootstrap.Modal(document.getElementById('reportLostModal')).show();
-        }
-    </script>
+    <script src="~/js/return-item-modal.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,42 @@
+@using SLib23T1080015.Models.Constants
+
+<div class="modal fade" id="returnItemModal" tabindex="-1" aria-labelledby="returnItemModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-3">
+            <form asp-controller="Borrowing" asp-action="ReturnItem" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="LoanItemId" id="returnLoanItemId" />
+                <input type="hidden" name="ItemStatus" value="@DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED" />
+                <input type="hidden" name="returnUrl" value="@(ViewData["ReturnUrl"] ?? "")" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="returnItemModalTitle"><i class="bi bi-box-arrow-in-down text-primary me-2"></i>Ghi nhận trả sách</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-2 px-3 rounded-3 bg-light border mb-3">
+                        <div class="fw-semibold" id="returnBookTitle"></div>
+                        <div class="small text-muted font-monospace mt-1" id="returnBarcode"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="returnCondition">Tình trạng sách khi nhận lại</label>
+                        <select name="ReturnCondition" id="returnCondition" class="form-select">
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD" selected>@DisplayConstant.LOANITEMS_RETURNCONDITION_GOOD - Nguyên vẹn</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_NEW">@DisplayConstant.LOANITEMS_RETURNCONDITION_NEW</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR">@DisplayConstant.LOANITEMS_RETURNCONDITION_FAIR - Hơi sờn</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED">@DisplayConstant.LOANITEMS_RETURNCONDITION_DAMAGED - Ngừng lưu thông</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold" for="returnNotes">Ghi chú</label>
+                        <textarea name="Notes" id="returnNotes" class="form-control" rows="2" placeholder="Ví dụ: Rách bìa, mất đĩa kèm theo..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Xác nhận trả sách</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
