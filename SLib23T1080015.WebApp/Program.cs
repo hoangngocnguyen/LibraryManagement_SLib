@@ -1,6 +1,7 @@
 using SLib23T1080015.BusinessLayer;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.DataLayer.SQLServer;
+using SLib23T1080015.WebApp.Models;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -43,6 +44,7 @@ builder.Services.AddControllersWithViews(options =>
     // Tắt tự động thêm [Required] cho non-nullable reference types
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 });
+builder.Services.Configure<LibraryProfileOptions>(builder.Configuration.GetSection("LibraryProfile"));
 
 builder.Services.AddScoped(_ => new DbHelper(builder.Configuration));
 

@@ -4,10 +4,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SLib23T1080015.BusinessLayer;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.Constants;
 using SLib23T1080015.Models.DTOs;
+using SLib23T1080015.WebApp.Models;
 
 namespace SLib23T1080015.WebApp.Controllers
 {
@@ -18,14 +20,17 @@ namespace SLib23T1080015.WebApp.Controllers
         private readonly ILoanRepository _loanRepo;
         private readonly IMemberRepository _memberRepo;
         private readonly IBookCopyRepository _bookCopyRepo;
+        private readonly LibraryProfileOptions _libraryProfile;
 
         public BorrowingController(LoanService loanService, ILoanRepository loanRepo,
-            IMemberRepository memberRepo, IBookCopyRepository bookCopyRepo)
+            IMemberRepository memberRepo, IBookCopyRepository bookCopyRepo,
+            IOptions<LibraryProfileOptions> libraryProfile)
         {
             _loanService = loanService;
             _loanRepo = loanRepo;
             _memberRepo = memberRepo;
             _bookCopyRepo = bookCopyRepo;
+            _libraryProfile = libraryProfile.Value;
         }
 
         [HttpGet("")]
@@ -66,9 +71,24 @@ namespace SLib23T1080015.WebApp.Controllers
             return detail == null ? NotFound() : View(detail);
         }
 
+        [HttpGet("PrintSlip/{id}")]
+        public async Task<IActionResult> PrintSlip(int id)
+        {
+            var loan = await _loanRepo.GetDetailAsync(id);
+            if (loan == null) return NotFound();
+
+            return View(new LoanPrintSlipViewModel
+            {
+                Loan = loan,
+                LibraryName = string.IsNullOrWhiteSpace(_libraryProfile.Name) ? "THƯ VIỆN SLIB" : _libraryProfile.Name.Trim(),
+                LibraryAddress = _libraryProfile.Address,
+                LibraryPhone = _libraryProfile.Phone
+            });
+        }
+
         [HttpPost("ReturnItem")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ReturnItem(ReturnBookItemDto dto)
+        public async Task<IActionResult> ReturnItem(ReturnBookItemDto dto, string? returnUrl = null)
         {
             var item = await _loanRepo.GetItemByIdAsync(dto.LoanItemId);
             try
@@ -86,6 +106,8 @@ namespace SLib23T1080015.WebApp.Controllers
             {
                 TempData["ErrorMessage"] = ex.Message;
             }
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+                return LocalRedirect(returnUrl);
             return item == null ? RedirectToAction("Index") : RedirectToAction("Details", new { id = item.LoanId });
         }
 

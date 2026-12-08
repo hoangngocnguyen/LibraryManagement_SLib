@@ -54,21 +54,13 @@ namespace SLib23T1080015.WebApp.Controllers
                 if (activeItem == null)
                     return Json(new { success = false, message = $"Mã sách '{barcode.Trim()}' hiện không có ai mượn hoặc đã được trả trước đó." });
 
-                await _loanService.ReturnSingleItemAsync(new ReturnBookItemDto
-                {
-                    LoanItemId = activeItem.LoanItemId,
-                    ItemStatus = DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED,
-                    ReturnCondition = DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD,
-                    Notes = "Trả nhanh tại quầy."
-                });
-
                 var overdueDays = activeItem.OverdueDays;
                 return Json(new
                 {
                     success = true,
                     message = overdueDays > 0
-                        ? $"Đã nhận trả {activeItem.BookTitle}. Sách quá hạn {overdueDays} ngày."
-                        : $"Đã nhận trả {activeItem.BookTitle} đúng hạn.",
+                        ? $"Sách quá hạn {overdueDays} ngày."
+                        : "Sách đang trong hạn trả.",
                     returnItem = activeItem
                 });
             }

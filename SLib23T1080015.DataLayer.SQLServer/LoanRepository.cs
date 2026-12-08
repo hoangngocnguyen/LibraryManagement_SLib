@@ -77,6 +77,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         using var db = dbHelper.GetConnection();
         const string sql = @"
             SELECT l.LoanId,l.LoanCode,l.MemberId,m.MemberCode,m.FullName AS MemberName,m.Phone AS MemberPhone,
+                   m.Email AS MemberEmail,mt.TypeName AS MemberTypeName,
                    l.BorrowedAt,l.LoanStatus,l.Notes,
                    RTRIM(LTRIM(CONCAT(COALESCE(e.LastName,''), ' ', COALESCE(e.FirstName,'')))) AS EmployeeName,
                    COUNT(li.LoanItemId) AS TotalItems,
@@ -84,12 +85,20 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
                    CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.LoanItems oi WHERE oi.LoanId=l.LoanId AND oi.ItemStatus='Borrowed' AND oi.DueAt<CAST(GETDATE() AS date)) THEN 1 ELSE 0 END AS bit) AS HasOverdue
             FROM dbo.Loans l
             JOIN dbo.Members m ON m.MemberId=l.MemberId
+            LEFT JOIN dbo.MemberTypes mt ON mt.MemberTypeId=m.MemberTypeId
             LEFT JOIN dbo.Employees e ON e.EmployeeId=l.EmployeeId
             LEFT JOIN dbo.LoanItems li ON li.LoanId=l.LoanId
             WHERE l.LoanId=@loanId
-            GROUP BY l.LoanId,l.LoanCode,l.MemberId,m.MemberCode,m.FullName,m.Phone,l.BorrowedAt,l.LoanStatus,l.Notes,e.LastName,e.FirstName;
+            GROUP BY l.LoanId,l.LoanCode,l.MemberId,m.MemberCode,m.FullName,m.Phone,m.Email,mt.TypeName,
+                     l.BorrowedAt,l.LoanStatus,l.Notes,e.LastName,e.FirstName;
 
-            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,li.DueAt,
+            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,
+                   (SELECT TOP (1) a.AuthorName
+                    FROM dbo.BookAuthors ba
+                    JOIN dbo.Authors a ON a.AuthorId=ba.AuthorId
+                    WHERE ba.BookId=b.BookId
+                    ORDER BY ba.AuthorOrder,ba.AuthorId) AS PrimaryAuthor,
+                   li.DueAt,
                    li.ReturnedAt,li.ItemStatus,li.ReturnCondition,li.Notes
             FROM dbo.LoanItems li
             JOIN dbo.BookCopies bc ON bc.BookCopyId=li.BookCopyId

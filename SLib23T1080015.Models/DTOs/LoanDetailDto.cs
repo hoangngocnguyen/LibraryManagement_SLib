@@ -23,6 +23,7 @@ namespace SLib23T1080015.Models.DTOs
         public int BookCopyId { get; set; }
         public string Barcode { get; set; } = string.Empty;
         public string BookTitle { get; set; } = string.Empty;
+        public string? PrimaryAuthor { get; set; }
         public string? CoverImagePath { get; set; }
         public DateTime DueAt { get; set; }
         public DateTime? ReturnedAt { get; set; }
@@ -35,6 +36,8 @@ namespace SLib23T1080015.Models.DTOs
 
     public class LoanDetailDto : LoanListDto
     {
+        public string? MemberEmail { get; set; }
+        public string? MemberTypeName { get; set; }
         public string? Notes { get; set; }
         public string? EmployeeName { get; set; }
         public List<LoanItemDetailDto> Items { get; set; } = new();
