@@ -62,6 +62,8 @@ namespace SLib23T1080015.WebApp.Controllers
         {
             try
             {
+                var employeeId = User.GetEmployeeId();
+                dto.EmployeeId = employeeId > 0 ? employeeId : null;
                 var loanId = await _loanService.CreateLoanAsync(dto);
                 TempData["SuccessMessage"] = "Lập phiếu mượn sách thành công!";
                 return RedirectToAction("Details", new { id = loanId });
