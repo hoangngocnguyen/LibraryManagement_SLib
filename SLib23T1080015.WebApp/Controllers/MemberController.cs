@@ -61,6 +61,43 @@ public class MemberController(MemberService service) : Controller
         ViewBag.Title = "Hồ sơ độc giả"; return View(member);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> PrintCard(int id)
+    {
+        var member = await service.GetDetailAsync(id);
+        if (member == null) return NotFound();
+        ViewBag.Title = "In thẻ độc giả";
+        return View(member);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> PrintCards([FromQuery] int[]? memberIds)
+    {
+        var selectedIds = (memberIds ?? Array.Empty<int>()).Where(id => id > 0).Distinct().ToArray();
+        if (selectedIds.Length == 0)
+        {
+            TempData["ErrorMessage"] = "Vui lòng chọn ít nhất một độc giả để in thẻ.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (selectedIds.Length > 50)
+        {
+            TempData["ErrorMessage"] = "Mỗi lượt chỉ có thể in tối đa 50 thẻ.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var loadedMembers = await service.GetCardPrintDetailsAsync(selectedIds);
+        if (loadedMembers.Count == 0)
+        {
+            TempData["ErrorMessage"] = "Không tìm thấy độc giả nào trong danh sách đã chọn.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var membersById = loadedMembers.ToDictionary(member => member.MemberId);
+        var members = selectedIds.Where(membersById.ContainsKey).Select(id => membersById[id]).ToList();
+        ViewBag.Title = "In thẻ độc giả";
+        return View("PrintCards", members);
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangeStatus([FromBody] MemberStatusRequest request)
     {

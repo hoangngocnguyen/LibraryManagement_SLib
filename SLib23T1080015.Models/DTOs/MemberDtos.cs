@@ -6,7 +6,7 @@ namespace SLib23T1080015.Models.DTOs;
 public class MemberEditDto
 {
     public int MemberId { get; set; }
-    [Required(ErrorMessage = "Vui lòng nhập mã thẻ độc giả.")][MaxLength(50)] public string MemberCode { get; set; } = string.Empty;
+    [MaxLength(30, ErrorMessage = "Mã thẻ tối đa 30 ký tự.")] public string MemberCode { get; set; } = string.Empty;
     [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn loại độc giả.")] public int MemberTypeId { get; set; }
     [Required(ErrorMessage = "Vui lòng nhập họ và tên.")][MaxLength(100)] public string FullName { get; set; } = string.Empty;
     [DataType(DataType.Date)] public DateTime? DateOfBirth { get; set; }

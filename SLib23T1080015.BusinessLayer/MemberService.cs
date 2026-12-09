@@ -19,15 +19,19 @@ public class MemberService(IMemberRepository repository)
         return new PagedResult<MemberListDto> { Items=items.ToList(), TotalCount=total, PageIndex=filter.PageIndex, PageSize=filter.PageSize };
     }
     public Task<MemberDetailDto?> GetDetailAsync(int id) => repository.GetDetailAsync(id);
+    public Task<IList<MemberDetailDto>> GetCardPrintDetailsAsync(IReadOnlyCollection<int> memberIds)
+        => repository.GetCardPrintDetailsAsync(memberIds);
     public async Task<Member> GetRequiredAsync(int id) => await repository.GetByIdAsync(id) ?? throw new BusinessException("Không tìm thấy độc giả.");
     public Task<IList<MemberType>> GetActiveTypesAsync() => repository.GetActiveMemberTypesAsync();
     public Task<MemberType?> GetTypeAsync(int id) => repository.GetMemberTypeAsync(id);
 
     public async Task<int> CreateAsync(MemberEditDto input)
     {
-        await ValidateCommon(input);
-        var code=input.MemberCode.Trim();
-        if(await repository.IsCodeDuplicatedAsync(code,0)) throw new BusinessException("Mã thẻ độc giả đã tồn tại.",nameof(input.MemberCode));
+        await ValidateCommon(input, validateCode: false);
+        var code=input.MemberCode?.Trim() ?? string.Empty;
+        if(code.Length > 30) throw new BusinessException("Mã thẻ tối đa 30 ký tự.",nameof(input.MemberCode));
+        if(!string.IsNullOrWhiteSpace(code) && await repository.IsCodeDuplicatedAsync(code,0))
+            throw new BusinessException("Mã thẻ độc giả đã tồn tại.",nameof(input.MemberCode));
         var type=await repository.GetMemberTypeAsync(input.MemberTypeId);
         if(type is not { IsActive:true }) throw new BusinessException("Loại độc giả không tồn tại hoặc đã bị ẩn.",nameof(input.MemberTypeId));
         var today=DateTime.Today;
@@ -35,7 +39,19 @@ public class MemberService(IMemberRepository repository)
         if(expiry<=today) throw new BusinessException("Ngày hết hạn phải lớn hơn ngày đăng ký.",nameof(input.ExpiredAt));
         var member=Map(input); member.MemberCode=code; member.RegisteredAt=DateTime.Now; member.ExpiredAt=expiry;
         member.MemberStatus=DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE;
-        return await repository.AddAsync(member);
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            var generatedId = await repository.AddWithGeneratedCodeAsync(member);
+            if (!generatedId.HasValue)
+                throw new BusinessException("Đã hết số thứ tự cấp thẻ trong ngày. Vui lòng thử lại vào ngày mai.", nameof(input.MemberCode));
+            input.MemberCode = member.MemberCode;
+            return generatedId.Value;
+        }
+
+        var manualId = await repository.AddAsync(member);
+        if (!manualId.HasValue)
+            throw new BusinessException("Mã thẻ độc giả đã tồn tại.", nameof(input.MemberCode));
+        return manualId.Value;
     }
 
     public async Task UpdateAsync(int id,MemberEditDto input)

@@ -17,10 +17,11 @@
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label asp-for="MemberCode" class="form-label fw-bold">Mã thẻ độc giả <span class="text-danger">*</span></label>
-                    <input asp-for="MemberCode" class="form-control" maxlength="50" autofocus="@(!isEdit)" readonly="@(isEdit ? "readonly" : null)" placeholder="Ví dụ: DG20260001" />
+                    <label asp-for="MemberCode" class="form-label fw-bold">Mã thẻ độc giả</label>
+                    <input asp-for="MemberCode" class="form-control" maxlength="30" autofocus="@(!isEdit)" readonly="@(isEdit ? "readonly" : null)" placeholder="Mã sinh viên/cán bộ; để trống để tạo tự động" />
                     <span asp-validation-for="MemberCode" class="text-danger"></span>
                     @if (isEdit) { <div class="form-text">Mã thẻ không thay đổi sau khi cấp.</div> }
+                    else { <div class="form-text">Có thể nhập mã dễ nhớ của độc giả hoặc bỏ trống để tạo mã dạng DG-yyyyMMdd-XXXX.</div> }
                 </div>
                 <div class="col-md-6 mb-3">
                     <label asp-for="MemberTypeId" class="form-label fw-bold">Loại độc giả <span class="text-danger">*</span></label>

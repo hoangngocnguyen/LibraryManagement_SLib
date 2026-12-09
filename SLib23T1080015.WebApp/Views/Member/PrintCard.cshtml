@@ -1,0 +1,245 @@
+@model SLib23T1080015.Models.DTOs.MemberDetailDto
+@{
+    ViewData["Title"] = "In thẻ độc giả";
+    var fullName = Model.FullName; // Hoặc $"{Model.LastName} {Model.FirstName}".Trim() tùy thuộc tính DTO của bạn
+}
+
+<style>
+    .member-card-print {
+        width: 356px;
+        height: 224px;
+        padding: 14px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid #ced4da;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #161616;
+        font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Viền nhấn thương hiệu phía trên cùng */
+    .member-card-print::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: #0d6efd;
+    }
+
+    /* 1. Header: Logo SLib + Nhãn thẻ */
+    .mc-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .mc-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .mc-logo-img {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+
+    .mc-brand-text {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+        line-height: 1;
+    }
+
+    .mc-brand-accent {
+        color: #2563eb;
+    }
+
+    .mc-lib-sub {
+        font-size: 9px;
+        color: #64748b;
+        margin-top: 2px;
+        line-height: 1;
+    }
+
+    .mc-type-badge {
+        font-size: 9.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        padding: 3px 7px;
+        border-radius: 5px;
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+    }
+
+    /* 2. Body: Thông tin bạn đọc */
+    .mc-body {
+        padding: 4px 0;
+    }
+
+    .mc-member-name {
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mc-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 4px;
+        font-size: 11px;
+        color: #4b5563;
+    }
+
+    .mc-meta strong {
+        color: #1f2937;
+        font-weight: 600;
+    }
+
+    /* 3. Footer: Barcode + Mã thẻ */
+    .mc-footer {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 6px 10px 5px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .mc-footer svg {
+        width: 100%;
+        height: 44px;
+        display: block;
+    }
+
+    .mc-code {
+        margin-top: 3px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        color: #111827;
+    }
+
+    @@media print {
+        @@page { size: 85.6mm 54mm; margin: 0; }
+        html, body {
+            width: 85.6mm;
+            height: 54mm;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        body * { visibility: hidden !important; }
+        .member-card-print, .member-card-print * { visibility: visible !important; }
+        .member-card-print {
+            position: fixed;
+            inset: 0;
+            width: 85.6mm;
+            height: 54mm;
+            padding: 3.5mm 4.5mm;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none !important;
+            page-break-after: avoid;
+        }
+        .mc-header { padding-bottom: 1.8mm; }
+        .mc-brand { gap: 2mm; }
+        .mc-logo-img { width: 6.5mm; height: 6.5mm; }
+        .mc-brand-text { font-size: 11pt; }
+        .mc-lib-sub { font-size: 6pt; margin-top: 0.5mm; }
+        .mc-type-badge { font-size: 6.5pt; padding: 0.6mm 1.5mm; }
+        .mc-member-name { font-size: 11pt; }
+        .mc-meta { font-size: 7.5pt; margin-top: 1mm; gap: 3mm; }
+        .mc-footer { padding: 1.5mm 2.5mm 1mm; }
+        .mc-footer svg { height: 10.5mm; }
+        .mc-code { font-size: 9pt; margin-top: 0.8mm; }
+    }
+</style>
+
+<div class="d-flex align-items-center flex-wrap gap-2 mb-3 d-print-none">
+    <a asp-action="Details" asp-route-id="@Model.MemberId" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại hồ sơ
+    </a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i>In thẻ
+    </button>
+</div>
+
+<div class="member-card-print shadow-sm" aria-label="Thẻ độc giả @Model.MemberCode">
+    <!-- 1. Header -->
+    <div class="mc-header">
+        <div class="mc-brand">
+            <img src="~/slib-icon.svg"
+                 asp-append-version="true"
+                 alt="SLib"
+                 class="mc-logo-img" />
+            <div>
+                <div class="mc-brand-text">
+                    S<span class="mc-brand-accent">Lib</span>
+                </div>
+                <div class="mc-lib-sub">Thư viện điện tử</div>
+            </div>
+        </div>
+        <span class="mc-type-badge">Thẻ độc giả</span>
+    </div>
+
+    <!-- 2. Thông tin độc giả -->
+    <div class="mc-body">
+        <div class="mc-member-name" title="@fullName">@fullName</div>
+        <div class="mc-meta">
+            <span>Đối tượng: <strong>@(string.IsNullOrWhiteSpace(Model.MemberTypeName) ? "Độc giả" : Model.MemberTypeName)</strong></span>
+            @if (Model.ExpiredAt != null)
+            {
+                <span>HSD: <strong>@Model.ExpiredAt.Value.ToString("dd/MM/yyyy")</strong></span>
+            }
+        </div>
+    </div>
+
+    <!-- 3. Barcode + Mã thẻ -->
+    <div class="mc-footer">
+        <svg id="memberBarcode" role="img" aria-label="Barcode mã thẻ @Model.MemberCode"></svg>
+        <div class="mc-code">@Model.MemberCode</div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jsbarcode/JsBarcode.all.min.js"></script>
+    <script>
+        (() => {
+            const barcode = document.getElementById('memberBarcode');
+            const memberCode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MemberCode));
+            if (barcode && memberCode && typeof JsBarcode !== 'undefined') {
+                JsBarcode(barcode, memberCode, {
+                    format: 'CODE128',
+                    width: 1.5,
+                    height: 38,
+                    displayValue: false,
+                    margin: 0,
+                    lineColor: '#111827',
+                    background: 'transparent'
+                });
+            }
+        })();
+    </script>
+}

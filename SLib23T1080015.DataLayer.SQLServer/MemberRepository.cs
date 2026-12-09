@@ -1,4 +1,5 @@
 using Dapper;
+using System.Data;
 using SLib23T1080015.DataLayer.Interfaces;
 using SLib23T1080015.Models.Constants;
 using SLib23T1080015.Models.DTOs;
@@ -47,9 +48,74 @@ public class MemberRepository(DbHelper dbHelper) : IMemberRepository
         return member;
     }
 
+    public async Task<IList<MemberDetailDto>> GetCardPrintDetailsAsync(IReadOnlyCollection<int> memberIds)
+    {
+        if (memberIds.Count == 0) return new List<MemberDetailDto>();
+
+        using var db = dbHelper.GetConnection();
+        var sql = @"SELECT m.MemberId, m.MemberCode, m.FullName, mt.TypeName AS MemberTypeName,
+            m.Email, m.Phone, m.Organization, m.RegisteredAt, m.ExpiredAt, m.MemberStatus,
+            m.DateOfBirth, m.Gender, m.Address, m.Notes, mt.MaxActiveLoans, mt.LoanPeriodDays
+            FROM dbo.Members m
+            INNER JOIN dbo.MemberTypes mt ON mt.MemberTypeId = m.MemberTypeId
+            WHERE m.MemberId IN @MemberIds
+            ORDER BY m.MemberId;";
+        return (await db.QueryAsync<MemberDetailDto>(sql, new { MemberIds = memberIds.Distinct().ToArray() })).ToList();
+    }
+
     public async Task<Member?> GetByIdAsync(int id) { using var db=dbHelper.GetConnection(); return await db.QueryFirstOrDefaultAsync<Member>("SELECT * FROM dbo.Members WHERE MemberId=@id",new{id}); }
     public async Task<Member?> GetByCodeAsync(string code) { using var db=dbHelper.GetConnection(); return await db.QueryFirstOrDefaultAsync<Member>("SELECT * FROM dbo.Members WHERE MemberCode=@code",new{code}); }
-    public async Task<int> AddAsync(Member m) { using var db=dbHelper.GetConnection(); return await db.ExecuteScalarAsync<int>(@"INSERT dbo.Members(MemberCode,MemberTypeId,FullName,DateOfBirth,Gender,Email,Phone,Address,Organization,RegisteredAt,ExpiredAt,MemberStatus,Notes) VALUES(@MemberCode,@MemberTypeId,@FullName,@DateOfBirth,@Gender,@Email,@Phone,@Address,@Organization,@RegisteredAt,@ExpiredAt,@MemberStatus,@Notes); SELECT CAST(SCOPE_IDENTITY() AS int);",m); }
+    public async Task<int?> AddAsync(Member member)
+    {
+        using var db = dbHelper.GetConnection();
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction(IsolationLevel.Serializable);
+
+        var exists = await db.ExecuteScalarAsync<bool>(@"
+            SELECT CASE WHEN EXISTS (
+                SELECT 1 FROM dbo.Members WITH (UPDLOCK, HOLDLOCK) WHERE MemberCode = @MemberCode
+            ) THEN 1 ELSE 0 END;", member, transaction);
+        if (exists)
+        {
+            transaction.Rollback();
+            return null;
+        }
+
+        var id = await db.ExecuteScalarAsync<int>(@"
+            INSERT dbo.Members(MemberCode,MemberTypeId,FullName,DateOfBirth,Gender,Email,Phone,Address,Organization,RegisteredAt,ExpiredAt,MemberStatus,Notes)
+            VALUES(@MemberCode,@MemberTypeId,@FullName,@DateOfBirth,@Gender,@Email,@Phone,@Address,@Organization,@RegisteredAt,@ExpiredAt,@MemberStatus,@Notes);
+            SELECT CAST(SCOPE_IDENTITY() AS int);", member, transaction);
+        transaction.Commit();
+        return id;
+    }
+    public async Task<int?> AddWithGeneratedCodeAsync(Member member)
+    {
+        using var db = dbHelper.GetConnection();
+        await db.OpenAsync();
+        using var transaction = db.BeginTransaction(IsolationLevel.Serializable);
+
+        var prefix = $"DG-{member.RegisteredAt:yyyyMMdd}-";
+        var lastNumber = await db.ExecuteScalarAsync<int?>(@"
+            SELECT MAX(TRY_CONVERT(int, RIGHT(MemberCode, 4)))
+            FROM dbo.Members WITH (UPDLOCK, HOLDLOCK)
+            WHERE MemberCode LIKE @Pattern;", new { Pattern = prefix + "[0-9][0-9][0-9][0-9]" }, transaction);
+
+        var nextNumber = (lastNumber ?? 0) + 1;
+        if (nextNumber > 9999)
+        {
+            transaction.Rollback();
+            return null;
+        }
+
+        member.MemberCode = prefix + nextNumber.ToString("D4");
+        var id = await db.ExecuteScalarAsync<int>(@"
+            INSERT dbo.Members(MemberCode,MemberTypeId,FullName,DateOfBirth,Gender,Email,Phone,Address,Organization,RegisteredAt,ExpiredAt,MemberStatus,Notes)
+            VALUES(@MemberCode,@MemberTypeId,@FullName,@DateOfBirth,@Gender,@Email,@Phone,@Address,@Organization,@RegisteredAt,@ExpiredAt,@MemberStatus,@Notes);
+            SELECT CAST(SCOPE_IDENTITY() AS int);", member, transaction);
+
+        transaction.Commit();
+        return id;
+    }
     public async Task<bool> UpdateAsync(Member m) { using var db=dbHelper.GetConnection(); return await db.ExecuteAsync(@"UPDATE dbo.Members SET MemberTypeId=@MemberTypeId,FullName=@FullName,DateOfBirth=@DateOfBirth,Gender=@Gender,Email=@Email,Phone=@Phone,Address=@Address,Organization=@Organization,Notes=@Notes WHERE MemberId=@MemberId",m)>0; }
     public async Task<bool> UpdateStatusAsync(int id,string status,string? notes=null) { using var db=dbHelper.GetConnection(); return await db.ExecuteAsync("UPDATE dbo.Members SET MemberStatus=@status,Notes=COALESCE(@notes,Notes) WHERE MemberId=@id",new{id,status,notes})>0; }
     public async Task<bool> ExtendExpirationAsync(int id,DateTime? oldDate,DateTime newDate) { using var db=dbHelper.GetConnection(); return await db.ExecuteAsync("UPDATE dbo.Members SET ExpiredAt=@newDate WHERE MemberId=@id AND ((ExpiredAt IS NULL AND @oldDate IS NULL) OR ExpiredAt=@oldDate)",new{id,oldDate,newDate})>0; }

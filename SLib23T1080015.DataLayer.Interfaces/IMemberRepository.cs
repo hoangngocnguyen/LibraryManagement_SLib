@@ -7,9 +7,11 @@ public interface IMemberRepository
 {
     Task<(IList<MemberListDto> Items, int TotalCount)> SearchAsync(MemberSearchFilter filter);
     Task<MemberDetailDto?> GetDetailAsync(int memberId);
+    Task<IList<MemberDetailDto>> GetCardPrintDetailsAsync(IReadOnlyCollection<int> memberIds);
     Task<Member?> GetByIdAsync(int memberId);
     Task<Member?> GetByCodeAsync(string memberCode);
-    Task<int> AddAsync(Member member);
+    Task<int?> AddAsync(Member member);
+    Task<int?> AddWithGeneratedCodeAsync(Member member);
     Task<bool> UpdateAsync(Member member);
     Task<bool> UpdateStatusAsync(int memberId, string status, string? notes = null);
     Task<bool> ExtendExpirationAsync(int memberId, DateTime? oldExpirationDate, DateTime newExpirationDate);

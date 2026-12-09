@@ -1,0 +1,214 @@
+@model IList<SLib23T1080015.Models.DTOs.MemberDetailDto>
+@{
+    ViewData["Title"] = "In thẻ độc giả";
+    var defaultPageCount = (int)Math.Ceiling(Model.Count / 10d);
+}
+
+<style>
+    .member-card-pages { display: flex; flex-direction: column; align-items: stretch; gap: .75rem; }
+    .member-card-page {
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 323px));
+        grid-template-rows: auto repeat(5, 204px);
+        align-content: start;
+        justify-content: center;
+        width: 100%;
+        max-width: 1200px;
+        min-height: 0;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: .375rem;
+        margin: 0 auto;
+    }
+    .member-card-page.cols-1 { grid-template-columns: minmax(0, 323px); }
+    .member-card-page-title { grid-column: 1 / -1; padding: 4px 8px; margin-bottom: 0; border: 1px dashed #9ca3af; background: #f8f9fa; font-size: 12px; }
+    .member-card-print {
+        box-sizing: border-box;
+        width: 323px;
+        height: 204px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px dashed #9ca3af;
+        background: #fff;
+        color: #161616;
+        font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        position: relative;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .member-card-print::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: #0d6efd; }
+    .mc-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid #e9ecef; }
+    .mc-brand { display: flex; align-items: center; gap: 8px; }
+    .mc-logo-img { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; }
+    .mc-brand-text { font-size: 15px; font-weight: 700; letter-spacing: -.02em; color: #0f172a; line-height: 1; }
+    .mc-brand-accent { color: #2563eb; }
+    .mc-lib-sub { font-size: 8px; color: #64748b; margin-top: 2px; line-height: 1; }
+    .mc-type-badge { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 3px 6px; border-radius: 5px; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .mc-body { padding: 4px 0; }
+    .mc-member-name { font-size: 14px; font-weight: 700; color: #111827; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 9px; color: #4b5563; }
+    .mc-meta strong { color: #1f2937; font-weight: 600; }
+    .mc-footer { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 8px 4px; display: flex; flex-direction: column; align-items: center; }
+    .mc-footer svg { width: 100%; height: 38px; display: block; }
+    .mc-code { margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; color: #111827; }
+    .member-card-page.no-cut-lines .member-card-print { border-color: transparent; }
+
+    @@media (max-width: 767.98px) {
+        .member-card-page, .member-card-page.cols-1 { grid-template-columns: minmax(0, 323px); grid-auto-rows: 204px; padding: 1rem; }
+        .member-card-print { max-width: 100%; }
+    }
+    @@page { size: A4 portrait; margin: 0; }
+    @@media print {
+        html, body, .app-wrapper, .app-main, .app-content, .container-fluid {
+            background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important;
+            width: 100% !important; min-height: 0 !important; height: auto !important; overflow: visible !important; display: block !important;
+        }
+        .app-header, .app-sidebar, .app-footer, .app-content-header, .os-scrollbar, .sidebar-overlay, .d-print-none { display: none !important; }
+        .member-card-pages { display: block; }
+        .member-card-page {
+            width: 210mm; height: 297mm; min-height: 297mm; padding: 13.5mm 19.4mm;
+            grid-template-columns: repeat(2, 85.6mm); grid-template-rows: repeat(5, 54mm);
+            max-width: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; gap: 0; page-break-after: always; break-after: page;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .member-card-page.cols-1 { grid-template-columns: 85.6mm; }
+        .member-card-page-title { display: none !important; }
+        .member-card-page:last-child { page-break-after: auto; break-after: auto; }
+        .member-card-print { width: 85.6mm; height: 54mm; padding: 3mm 3.5mm; border-radius: 0; }
+        .member-card-print::before { height: 1mm; }
+        .mc-header { padding-bottom: 1.5mm; }
+        .mc-brand { gap: 2mm; }
+        .mc-logo-img { width: 6mm; height: 6mm; }
+        .mc-brand-text { font-size: 10pt; }
+        .mc-lib-sub { font-size: 5.5pt; margin-top: .5mm; }
+        .mc-type-badge { font-size: 6pt; padding: .5mm 1.3mm; }
+        .mc-member-name { font-size: 10pt; }
+        .mc-meta { font-size: 6.5pt; margin-top: .8mm; gap: 2mm; }
+        .mc-footer { padding: 1mm 2mm .8mm; }
+        .mc-footer svg { height: 9mm; }
+        .mc-code { font-size: 8pt; margin-top: .5mm; }
+        .member-card-print, .member-card-page { break-inside: avoid-page; page-break-inside: avoid; }
+    }
+</style>
+
+<div class="card mb-3 d-print-none">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+        <div>
+            <strong>Thẻ độc giả đã chọn</strong>
+            <span class="text-muted small ms-2">(@Model.Count thẻ · <span id="memberCardPageCount">@defaultPageCount</span> tờ)</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="chkMemberCutLines" checked />
+                <label class="form-check-label small" for="chkMemberCutLines">Hiện đường chấm cắt</label>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <label for="memberCardCols" class="small text-muted mb-0">Mật độ:</label>
+                <select id="memberCardCols" class="form-select form-select-sm" style="width: auto;">
+                    <option value="1">1 thẻ / hàng</option>
+                    <option value="2" selected>2 thẻ / hàng (Chuẩn)</option>
+                </select>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i>In thẻ ngay
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm text-nowrap">
+                    <i class="bi bi-arrow-left me-1"></i>Quay lại
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="memberCardSource" class="d-none">
+    @foreach (var member in Model)
+    {
+        var fullName = member.FullName;
+        <div class="member-card-print">
+                    <div class="mc-header">
+                        <div class="mc-brand">
+                            <img src="~/slib-icon.svg" asp-append-version="true" alt="SLib" class="mc-logo-img" />
+                            <div>
+                                <div class="mc-brand-text">S<span class="mc-brand-accent">Lib</span></div>
+                                <div class="mc-lib-sub">Thư viện điện tử</div>
+                            </div>
+                        </div>
+                        <span class="mc-type-badge">Thẻ độc giả</span>
+                    </div>
+                    <div class="mc-body">
+                        <div class="mc-member-name" title="@fullName">@fullName</div>
+                        <div class="mc-meta">
+                            <span>Đối tượng: <strong>@(string.IsNullOrWhiteSpace(member.MemberTypeName) ? "Độc giả" : member.MemberTypeName)</strong></span>
+                            @if (member.ExpiredAt != null)
+                            {
+                                <span>HSD: <strong>@member.ExpiredAt.Value.ToString("dd/MM/yyyy")</strong></span>
+                            }
+                        </div>
+                    </div>
+                    <div class="mc-footer">
+                        <svg class="member-barcode" data-member-code="@member.MemberCode" role="img" aria-label="Barcode mã thẻ @member.MemberCode"></svg>
+                        <div class="mc-code">@member.MemberCode</div>
+                    </div>
+        </div>
+    }
+</div>
+<div id="memberCardPages" class="member-card-pages"></div>
+
+@section Scripts {
+    <script src="~/lib/jsbarcode/JsBarcode.all.min.js"></script>
+    <script>
+        (() => {
+            const source = document.getElementById('memberCardSource');
+            const pagesContainer = document.getElementById('memberCardPages');
+            const columnsSelect = document.getElementById('memberCardCols');
+            const pageCountLabel = document.getElementById('memberCardPageCount');
+            const cutLines = document.getElementById('chkMemberCutLines');
+            const cards = source ? Array.from(source.querySelectorAll('.member-card-print')) : [];
+
+            function renderPages() {
+                if (!pagesContainer) return;
+                const columns = Number(columnsSelect?.value || 2);
+                const cardsPerPage = columns * 5;
+                pagesContainer.replaceChildren();
+
+                for (let offset = 0; offset < cards.length; offset += cardsPerPage) {
+                    const pageCards = cards.slice(offset, offset + cardsPerPage);
+                    const page = document.createElement('div');
+                    page.className = `member-card-page cols-${columns}`;
+                    if (!cutLines?.checked) page.classList.add('no-cut-lines');
+
+                    const pageTitle = document.createElement('div');
+                    pageTitle.className = 'member-card-page-title d-print-none';
+                    pageTitle.textContent = `Thẻ độc giả · Tờ ${Math.floor(offset / cardsPerPage) + 1} (${pageCards.length} thẻ)`;
+                    page.appendChild(pageTitle);
+                    pageCards.forEach(card => page.appendChild(card));
+                    pagesContainer.appendChild(page);
+                }
+
+                if (pageCountLabel) pageCountLabel.textContent = String(Math.ceil(cards.length / cardsPerPage));
+            }
+
+            renderPages();
+
+            document.querySelectorAll('.member-barcode').forEach(barcode => {
+                const memberCode = barcode.dataset.memberCode;
+                if (!memberCode || typeof JsBarcode === 'undefined') return;
+                JsBarcode(barcode, memberCode, {
+                    format: 'CODE128', width: 1.5, height: 38, displayValue: false,
+                    margin: 0, lineColor: '#111827', background: 'transparent'
+                });
+            });
+
+            columnsSelect?.addEventListener('change', renderPages);
+            cutLines?.addEventListener('change', () => {
+                pagesContainer?.querySelectorAll('.member-card-page').forEach(page => page.classList.toggle('no-cut-lines', !cutLines.checked));
+            });
+        })();
+    </script>
+}
