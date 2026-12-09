@@ -12,11 +12,11 @@
     <div class="alert alert-primary py-2 px-3 mb-0 border-top-0 border-start-0 border-end-0 rounded-0 d-flex flex-wrap align-items-center gap-2">
         <i class="bi bi-funnel-fill"></i>
         <span>Đang hiển thị bản sao của phiếu nhập <strong>@(initialBatchCode ?? $"#{initialBatchId}")</strong>.</span>
-        <a asp-controller="Acquisition"
+        <a asp-controller="Book"
            asp-action="Details"
-           asp-route-id="@initialBatchId"
+           asp-route-id="@Model.BookId"
            class="btn btn-sm btn-outline-primary ms-auto text-nowrap">
-            <i class="bi bi-arrow-left me-1"></i>Quay lại phiếu nhập
+            <i class="bi bi-collection me-1"></i>Xem tất cả bản sao
         </a>
     </div>
 }
@@ -32,7 +32,7 @@
         @if (Model.IsActive)
         {
             <div class="ms-auto">
-                <a asp-controller="Acquisition" asp-action="Receive" asp-route-bookId="@Model.BookId" class="btn btn-primary btn-sm">
+                <a asp-controller="Acquisition" asp-action="Receive" asp-route-bookId="@Model.BookId" asp-route-returnBookId="@Model.BookId" asp-route-returnUrl="@Url.Action("Details", "Book", new { id = Model.BookId })" class="btn btn-primary btn-sm">
                     <i class="bi bi-plus-lg me-1"></i>Nhập bản sao
                 </a>
             </div>
@@ -132,9 +132,9 @@
                 <p class="mb-2">Đầu sách này chưa có bản sao vật lý nào.</p>
                 @if (Model.IsActive)
                 {
-                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addCopiesModal">
+                    <a asp-controller="Acquisition" asp-action="Receive" asp-route-bookId="@Model.BookId" asp-route-returnBookId="@Model.BookId" asp-route-returnUrl="@Url.Action("Details", "Book", new { id = Model.BookId })" class="btn btn-sm btn-primary">
                         <i class="bi bi-plus-lg me-1"></i>Nhập bản sao đầu tiên
-                    </button>
+                    </a>
                 }
             </div>
         }

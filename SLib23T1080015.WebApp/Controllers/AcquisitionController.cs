@@ -68,9 +68,14 @@ public class AcquisitionController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Receive(int? bookId)
+    public async Task<IActionResult> Receive(int? bookId, string? returnUrl = null, int? returnBookId = null)
     {
-        var vm = new AcquisitionBatchPageViewModel { PrefillBookId = bookId };
+        var vm = new AcquisitionBatchPageViewModel
+        {
+            PrefillBookId = bookId,
+            ReturnUrl = GetLocalReturnUrl(returnUrl),
+            ReturnBookId = returnBookId > 0 ? returnBookId : null
+        };
         if (bookId.HasValue && bookId.Value > 0)
             vm.Items.Add(new AcquisitionBatchItemInputDto { BookId = bookId.Value });
 
@@ -85,6 +90,12 @@ public class AcquisitionController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Receive(AcquisitionBatchPageViewModel data)
     {
+        data.ReturnUrl = GetLocalReturnUrl(data.ReturnUrl);
+        if (data.ReturnUrl is null)
+            data.ReturnBookId = null;
+        else if (data.ReturnBookId is <= 0)
+            data.ReturnBookId = null;
+
         ViewBag.Title = "Lập phiếu nhập sách";
         if (!ModelState.IsValid)
         {
@@ -100,7 +111,12 @@ public class AcquisitionController(
                 data.EmployeeId = employeeId;
 
             var result = await batchService.CreateAsync(data);
-            return RedirectToAction(nameof(ReceiveSuccess), new { batchId = result.BatchId });
+            return RedirectToAction(nameof(ReceiveSuccess), new
+            {
+                batchId = result.BatchId,
+                returnUrl = data.ReturnUrl,
+                returnBookId = data.ReturnBookId
+            });
         }
         catch (BusinessException ex)
         {
@@ -158,7 +174,7 @@ public class AcquisitionController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> ReceiveSuccess(int batchId)
+    public async Task<IActionResult> ReceiveSuccess(int batchId, string? returnUrl = null, int? returnBookId = null)
     {
         try
         {
@@ -169,8 +185,23 @@ public class AcquisitionController(
             var vm = new ReceiptPrintViewModel
             {
                 BatchId = batchId,
-                BatchCode = lines[0].BatchCode
+                BatchCode = lines[0].BatchCode,
+                ReturnUrl = GetLocalReturnUrl(returnUrl),
+                ReturnBookId = returnBookId > 0 && lines.Any(line => line.BookId == returnBookId)
+                    ? returnBookId
+                    : null
             };
+
+            if (vm.ReturnBookId.HasValue)
+            {
+                ViewBag.BackUrl = Url.Action("Details", "Book", new { id = vm.ReturnBookId, batchId });
+                ViewBag.ReturnsToBook = true;
+            }
+            else
+            {
+                ViewBag.BackUrl = vm.ReturnUrl ?? Url.Action(nameof(Index));
+                ViewBag.ReturnsToBook = false;
+            }
 
             foreach (var line in lines)
             {
@@ -221,4 +252,7 @@ public class AcquisitionController(
         }
         vm.Books = found;
     }
+
+    private string? GetLocalReturnUrl(string? returnUrl)
+        => !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
 }

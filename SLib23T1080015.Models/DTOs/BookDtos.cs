@@ -132,6 +132,8 @@ public class AcquisitionBatchPageViewModel : CreateAcquisitionBatchDto
     public List<BookListDto> Books { get; set; } = new();
     public List<SLib23T1080015.Models.Entities.Location> Locations { get; set; } = new();
     public int? PrefillBookId { get; set; }
+    public string? ReturnUrl { get; set; }
+    public int? ReturnBookId { get; set; }
 }
 
 public class QuickCreateBookDto
@@ -232,4 +234,6 @@ public class ReceiptPrintViewModel
     public string BatchCode { get; set; } = string.Empty;
     public int TotalCopies { get; set; }
     public List<ReceiptPrintItemViewModel> Items { get; set; } = new();
+    public string? ReturnUrl { get; set; }
+    public int? ReturnBookId { get; set; }
 }

@@ -9,13 +9,15 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <a asp-controller="Acquisition" asp-action="Index" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu nhập
+    <a href="@(Url.IsLocalUrl(Model.ReturnUrl) ? Model.ReturnUrl : Url.Action("Index", "Acquisition"))" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@(Url.IsLocalUrl(Model.ReturnUrl) ? "Quay lại danh sách bản sao" : "Danh sách phiếu nhập")
     </a>
 </div>
 
 <form asp-controller="Acquisition" asp-action="Receive" method="post" id="receiptForm">
     @Html.AntiForgeryToken()
+    <input asp-for="ReturnUrl" type="hidden" />
+    <input asp-for="ReturnBookId" type="hidden" />
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
     <!-- Khối 1: Thông tin chung của phiếu nhập -->

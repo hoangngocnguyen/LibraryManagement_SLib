@@ -30,7 +30,7 @@ let memberEligible = false;
         function refreshSubmit() {
             const count = selected.size;
             document.getElementById('btnSubmitLoan').disabled = !memberEligible || count === 0 || count > maxAllowed;
-            document.getElementById('bookCount').innerHTML = `<i class="bi bi-bookshelf me-1"></i>Tổng: ${count} cuốn`;
+            document.getElementById('bookCount').innerHTML = `Tổng: ${count} cuốn`;
             document.getElementById('remainingLimit').innerHTML = memberEligible
                 ? `<i class="bi bi-info-circle me-1"></i>Hạn mức còn lại sau khi mượn: <strong>${Math.max(0, maxAllowed - count)}</strong> cuốn`
                 : '<i class="bi bi-info-circle me-1"></i>Chọn độc giả để xem hạn mức';

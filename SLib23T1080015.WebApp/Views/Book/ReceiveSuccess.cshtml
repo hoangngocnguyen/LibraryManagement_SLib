@@ -63,12 +63,28 @@
         </table>
     </div>
 
-    <div class="card-footer bg-light d-flex flex-wrap align-items-center gap-2">
-        <a asp-controller="Acquisition" asp-action="Receive" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg me-1"></i>Lập phiếu mới
-        </a>
-        <a asp-controller="Acquisition" asp-action="Index" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu nhập
-        </a>
+    <div class="card-footer bg-white py-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+            <!-- Nhóm điều hướng bên trái -->
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="@(ViewBag.BackUrl ?? Url.Action("Index", "Acquisition"))" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>@(ViewBag.ReturnsToBook == true ? "Quay lại danh sách bản sao" : "Danh sách phiếu nhập")
+                </a>
+                @if (ViewBag.ReturnsToBook == true)
+                {
+                    <a asp-controller="Acquisition" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-list-ul me-1"></i>Danh sách phiếu nhập
+                    </a>
+                }
+            </div>
+
+            <!-- Hành động chính bên phải -->
+            <a asp-controller="Acquisition" asp-action="Receive"
+               asp-route-returnUrl="@Model.ReturnUrl"
+               asp-route-returnBookId="@Model.ReturnBookId"
+               class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Lập phiếu mới
+            </a>
+        </div>
     </div>
 </div>
