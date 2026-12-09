@@ -21,16 +21,18 @@ namespace SLib23T1080015.WebApp.Controllers
         private readonly IMemberRepository _memberRepo;
         private readonly IBookCopyRepository _bookCopyRepo;
         private readonly LibraryProfileOptions _libraryProfile;
+        private readonly SystemSettingService _settings;
 
         public BorrowingController(LoanService loanService, ILoanRepository loanRepo,
             IMemberRepository memberRepo, IBookCopyRepository bookCopyRepo,
-            IOptions<LibraryProfileOptions> libraryProfile)
+            IOptions<LibraryProfileOptions> libraryProfile, SystemSettingService settings)
         {
             _loanService = loanService;
             _loanRepo = loanRepo;
             _memberRepo = memberRepo;
             _bookCopyRepo = bookCopyRepo;
             _libraryProfile = libraryProfile.Value;
+            _settings = settings;
         }
 
         [HttpGet("")]
@@ -80,10 +82,26 @@ namespace SLib23T1080015.WebApp.Controllers
             return View(new LoanPrintSlipViewModel
             {
                 Loan = loan,
-                LibraryName = string.IsNullOrWhiteSpace(_libraryProfile.Name) ? "THƯ VIỆN SLIB" : _libraryProfile.Name.Trim(),
+                LibraryName = await _settings.GetStringAsync("System.LibraryName", string.IsNullOrWhiteSpace(_libraryProfile.Name) ? "THƯ VIỆN SLIB" : _libraryProfile.Name.Trim()),
                 LibraryAddress = _libraryProfile.Address,
                 LibraryPhone = _libraryProfile.Phone
             });
+        }
+
+        [HttpPost("RenewItem")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RenewItem(int loanItemId)
+        {
+            var item = await _loanRepo.GetItemByIdAsync(loanItemId);
+            if (item == null) return NotFound();
+            try
+            {
+                int? employeeId = int.TryParse(User.GetUserData()?.UserId, out var id) && id > 0 ? id : null;
+                var dueAt = await _loanService.RenewItemAsync(loanItemId, employeeId);
+                TempData["SuccessMessage"] = $"Gia hạn thành công. Hạn trả mới: {dueAt:dd/MM/yyyy}.";
+            }
+            catch (Exception ex) { TempData["ErrorMessage"] = ex.Message; }
+            return RedirectToAction("Details", new { id = item.LoanId });
         }
 
         [HttpPost("ReturnItem")]
@@ -185,7 +203,8 @@ namespace SLib23T1080015.WebApp.Controllers
                 maxActiveLoans = eligibility.MaxActiveLoans,
                 activeCount = eligibility.CurrentActiveLoans,
                 maxAllowed = eligibility.AllowedLoanCount,
-                loanPeriodDays = eligibility.LoanPeriodDays
+                loanPeriodDays = eligibility.LoanPeriodDays,
+                allowDuplicateBook = memberType?.AllowDuplicateBook ?? false
             });
         }
 

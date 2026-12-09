@@ -32,6 +32,10 @@ namespace SLib23T1080015.Models.Entities
         /// </summary>
         public int MaxRenewals { get; set; }
 
+        public int RenewalDays { get; set; }
+
+        public bool AllowDuplicateBook { get; set; }
+
         /// <summary>
         /// Trạng thái sử dụng. <c>false</c> nghĩa là đã ẩn (xóa mềm).
         /// </summary>

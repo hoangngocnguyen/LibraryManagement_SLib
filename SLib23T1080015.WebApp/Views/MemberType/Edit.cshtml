@@ -42,6 +42,16 @@
                     <input asp-for="MaxRenewals" type="number" class="form-control" min="0" placeholder="0" />
                     <span asp-validation-for="MaxRenewals" class="text-danger"></span>
                 </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="RenewalDays" class="form-label">Số ngày mỗi lần gia hạn</label>
+                    <input asp-for="RenewalDays" type="number" class="form-control" min="1" max="365" />
+                    <span asp-validation-for="RenewalDays" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-check form-switch mb-3">
+                <input asp-for="AllowDuplicateBook" class="form-check-input" />
+                <label asp-for="AllowDuplicateBook" class="form-check-label">Cho phép mượn nhiều bản cùng đầu sách</label>
             </div>
 
             <div class="form-check mb-3">

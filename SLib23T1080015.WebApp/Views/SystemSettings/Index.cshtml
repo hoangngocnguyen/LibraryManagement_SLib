@@ -1,0 +1,88 @@
+@model SLib23T1080015.Models.DTOs.SystemSettingsPageViewModel
+@{
+    ViewData["Title"] = "Cấu hình hệ thống";
+    var groups = Model.Settings.GroupBy(x => x.Category);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Cấu hình hệ thống</h2>
+</div>
+
+@foreach (var group in groups)
+{
+    <div class="card card-outline card-primary shadow-sm mb-3">
+        <div class="card-header">
+            <h3 class="card-title fw-semibold">@group.Key</h3>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tham số</th>
+                            <th style="width: 280px;">Giá trị</th>
+                            <th style="width: 190px;">Cập nhật lần cuối</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var setting in group)
+                        {
+                            var isChecked = setting.Value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                            var switchId = $"switch_{setting.Key.Replace(".", "_")}";
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@setting.DisplayName</div>
+                                    @if (!string.IsNullOrWhiteSpace(setting.Description))
+                                    {
+                                        <div class="small text-muted">@setting.Description</div>
+                                    }
+                                </td>
+                                <td>
+                                    <form asp-action="Update" method="post" class="d-flex align-items-center justify-content-between gap-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="Key" value="@setting.Key" />
+                                        @if (setting.DataType == "Boolean")
+                                        {
+                                            <input type="hidden" name="Value" value="@(isChecked ? "true" : "false")" />
+                                            <div class="form-check form-switch mb-0">
+                                                <input class="form-check-input" type="checkbox" role="switch" id="@switchId"
+                                                       checked="@isChecked"
+                                                       onchange="this.closest('form').querySelector('input[name=Value]').value = this.checked ? 'true' : 'false'; this.nextElementSibling.textContent = this.checked ? 'Đang bật' : 'Đang tắt';" />
+                                                <label class="form-check-label small text-muted" for="@switchId">
+                                                    @(isChecked ? "Đang bật" : "Đang tắt")
+                                                </label>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <input name="Value" value="@setting.Value" class="form-control form-control-sm"
+                                                   type="@(setting.DataType == "Integer" ? "number" : "text")"
+                                                   min="1" max="100000" maxlength="200" required />
+                                        }
+                                        <button class="btn btn-sm btn-primary text-nowrap" type="submit">
+                                            <i class="bi bi-save me-1"></i>Lưu
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="small text-muted">
+                                    @if (setting.UpdatedAt.HasValue)
+                                    {
+                                        <div>@setting.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                        @if (!string.IsNullOrWhiteSpace(setting.UpdatedBy))
+                                        {
+                                            <div>@setting.UpdatedBy</div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

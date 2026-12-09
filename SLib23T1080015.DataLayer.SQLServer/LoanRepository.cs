@@ -100,16 +100,36 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
                     WHERE ba.BookId=b.BookId
                     ORDER BY ba.AuthorOrder,ba.AuthorId) AS PrimaryAuthor,
                    li.DueAt,
-                   li.ReturnedAt,li.ItemStatus,li.ReturnCondition,li.Notes
+                   li.ReturnedAt,li.ItemStatus,li.ReturnCondition,li.Notes,
+                   (SELECT COUNT(*) FROM dbo.LoanItemRenewals r WHERE r.LoanItemId=li.LoanItemId) AS RenewalCount,
+                   mt.MaxRenewals,mt.RenewalDays
             FROM dbo.LoanItems li
             JOIN dbo.BookCopies bc ON bc.BookCopyId=li.BookCopyId
             JOIN dbo.Books b ON b.BookId=bc.BookId
+            JOIN dbo.Loans l ON l.LoanId=li.LoanId
+            JOIN dbo.Members m ON m.MemberId=l.MemberId
+            JOIN dbo.MemberTypes mt ON mt.MemberTypeId=m.MemberTypeId
             WHERE li.LoanId=@loanId
-            ORDER BY li.LoanItemId;";
+            ORDER BY li.LoanItemId;
+
+            SELECT r.LoanItemId,r.RenewedAt,r.PreviousDueAt,r.NewDueAt,
+                   RTRIM(LTRIM(CONCAT(COALESCE(e.LastName,''),' ',COALESCE(e.FirstName,'')))) AS EmployeeName
+            FROM dbo.LoanItemRenewals r
+            LEFT JOIN dbo.Employees e ON e.EmployeeId=r.EmployeeId
+            JOIN dbo.LoanItems li ON li.LoanItemId=r.LoanItemId
+            WHERE li.LoanId=@loanId
+            ORDER BY r.RenewedAt DESC;";
 
         using var multi = await db.QueryMultipleAsync(sql, new { loanId });
         var detail = await multi.ReadFirstOrDefaultAsync<LoanDetailDto>();
-        if (detail != null) detail.Items = (await multi.ReadAsync<LoanItemDetailDto>()).ToList();
+        if (detail != null)
+        {
+            detail.Items = (await multi.ReadAsync<LoanItemDetailDto>()).ToList();
+            var history = (await multi.ReadAsync<LoanRenewalHistoryDto>()).ToList();
+            var byItem = history.GroupBy(x => x.LoanItemId).ToDictionary(x => x.Key, x => x.ToList());
+            foreach (var item in detail.Items)
+                if (byItem.TryGetValue(item.LoanItemId, out var rows)) item.RenewalHistory = rows;
+        }
         return detail;
     }
 
@@ -123,6 +143,12 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
     {
         using var db = dbHelper.GetConnection();
         return await db.QueryFirstOrDefaultAsync<LoanItem>("SELECT * FROM dbo.LoanItems WHERE LoanItemId=@loanItemId", new { loanItemId });
+    }
+
+    public async Task<int> GetRenewalCountAsync(int loanItemId)
+    {
+        using var db = dbHelper.GetConnection();
+        return await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.LoanItemRenewals WHERE LoanItemId=@loanItemId", new { loanItemId });
     }
 
     public async Task<int> GetActiveLoanItemCountByMemberIdAsync(int memberId)
@@ -224,6 +250,52 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
     {
         using var db = dbHelper.GetConnection();
         return await db.ExecuteAsync("UPDATE dbo.Loans SET LoanStatus=@status WHERE LoanId=@loanId", new { loanId, status }) > 0;
+    }
+
+    public async Task<DateTime?> RenewItemAsync(int loanItemId, int? employeeId, int renewalDays, int maxRenewals)
+    {
+        using var db = dbHelper.GetConnection();
+        await db.OpenAsync();
+        using var tx = db.BeginTransaction();
+        try
+        {
+            var current = await db.QueryFirstOrDefaultAsync<RenewalRow>(@"
+                SELECT li.DueAt,li.ItemStatus
+                FROM dbo.LoanItems li WITH (UPDLOCK,ROWLOCK)
+                WHERE li.LoanItemId=@loanItemId;", new { loanItemId }, tx);
+            if (current == null || current.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED || current.DueAt.Date < DateTime.Today)
+            {
+                tx.Rollback();
+                return null;
+            }
+
+            var count = await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.LoanItemRenewals WITH (UPDLOCK,HOLDLOCK) WHERE LoanItemId=@loanItemId", new { loanItemId }, tx);
+            if (count >= maxRenewals)
+            {
+                tx.Rollback();
+                return null;
+            }
+
+            var nextDue = current.DueAt.Date.AddDays(renewalDays);
+            await db.ExecuteAsync(@"
+                INSERT dbo.LoanItemRenewals(LoanItemId,EmployeeId,RenewedAt,PreviousDueAt,NewDueAt)
+                VALUES(@loanItemId,@employeeId,SYSDATETIME(),@previousDue,@nextDue);
+                UPDATE dbo.LoanItems SET DueAt=@nextDue WHERE LoanItemId=@loanItemId AND ItemStatus='Borrowed';",
+                new { loanItemId, employeeId, previousDue = current.DueAt, nextDue }, tx);
+            tx.Commit();
+            return nextDue;
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
+    }
+
+    private sealed class RenewalRow
+    {
+        public DateTime DueAt { get; set; }
+        public string ItemStatus { get; set; } = string.Empty;
     }
 
     public async Task<LoanItemDetailDto?> FindActiveItemByBarcodeAsync(string barcode)

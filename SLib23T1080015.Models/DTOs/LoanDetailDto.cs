@@ -31,8 +31,21 @@ namespace SLib23T1080015.Models.DTOs
         public string ItemStatus { get; set; } = string.Empty;
         public string? ReturnCondition { get; set; }
         public string? Notes { get; set; }
+        public int RenewalCount { get; set; }
+        public int MaxRenewals { get; set; }
+        public int RenewalDays { get; set; }
+        public List<LoanRenewalHistoryDto> RenewalHistory { get; set; } = new();
         public bool IsOverdue => ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED && DueAt < DateTime.Today;
         public int OverdueDays => IsOverdue ? (DateTime.Today - DueAt.Date).Days : 0;
+    }
+
+    public class LoanRenewalHistoryDto
+    {
+        public int LoanItemId { get; set; }
+        public DateTime RenewedAt { get; set; }
+        public DateTime PreviousDueAt { get; set; }
+        public DateTime NewDueAt { get; set; }
+        public string? EmployeeName { get; set; }
     }
 
     public class ActiveReturnItemDto

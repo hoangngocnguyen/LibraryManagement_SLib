@@ -57,6 +57,7 @@ namespace SLib23T1080015.BusinessLayer
         /// </summary>
         public async Task<int> AddAsync(MemberType data)
         {
+            if (data.RenewalDays <= 0) data.RenewalDays = data.LoanPeriodDays;
             await ValidateAsync(data, excludeId: 0);
 
             data.TypeName = data.TypeName.Trim();
@@ -83,6 +84,9 @@ namespace SLib23T1080015.BusinessLayer
             existing.MaxActiveLoans = data.MaxActiveLoans;
             existing.LoanPeriodDays = data.LoanPeriodDays;
             existing.MaxRenewals = data.MaxRenewals;
+            existing.RenewalDays = data.RenewalDays;
+            existing.AllowDuplicateBook = data.AllowDuplicateBook;
+            existing.IsActive = data.IsActive;
             return await _memberTypeRepository.UpdateAsync(existing);
         }
 
@@ -136,6 +140,8 @@ namespace SLib23T1080015.BusinessLayer
                 throw new BusinessException("Thời hạn mượn (ngày) phải lớn hơn 0.", nameof(data.LoanPeriodDays));
             if (data.MaxRenewals < 0)
                 throw new BusinessException("Số lần gia hạn tối đa không được âm.", nameof(data.MaxRenewals));
+            if (data.RenewalDays < 1 || data.RenewalDays > 365)
+                throw new BusinessException("Thời gian gia hạn phải từ 1 đến 365 ngày.", nameof(data.RenewalDays));
         }
 
         private async Task<bool> IsTypeNameDuplicatedAsync(string typeName, int excludeId)

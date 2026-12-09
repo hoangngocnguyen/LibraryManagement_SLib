@@ -23,7 +23,7 @@ public class MemberTypeController(MemberTypeService _memberTypeService) : Contro
     public IActionResult Create()
     {
         ViewBag.Title = "Bổ sung loại bạn đọc";
-        return View("Edit", new MemberType { MaxActiveLoans = 3, LoanPeriodDays = 14, MaxRenewals = 0, IsActive = true });
+        return View("Edit", new MemberType { MaxActiveLoans = 3, LoanPeriodDays = 14, RenewalDays = 14, MaxRenewals = 0, AllowDuplicateBook = false, IsActive = true });
     }
 
     /// <summary>

@@ -63,7 +63,7 @@
                     <input class="form-control text-end line-qty"
                            type="number"
                            min="1"
-                           max="2000"
+                           max="${config.maxQuantityPerItem}"
                            value="1"
                            required
                            data-name="Quantity" />
@@ -143,6 +143,10 @@
     // Thêm dòng mới
     document.getElementById("addReceiptLine")?.addEventListener("click", () => {
         const index = lines.querySelectorAll(".receipt-line").length;
+        if (index >= Number(config.maxItemsPerBatch || 100)) {
+            window.alert(`Phiếu nhập tối đa ${config.maxItemsPerBatch} đầu sách.`);
+            return;
+        }
         lines.insertAdjacentHTML("beforeend", rowMarkup(index));
         const row = lines.lastElementChild;
         initBookSelect(row);

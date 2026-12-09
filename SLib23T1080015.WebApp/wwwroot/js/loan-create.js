@@ -1,6 +1,7 @@
 let memberEligible = false;
         let maxAllowed = 0;
         let loanPeriod = 14;
+        let allowDuplicateBook = false;
         const selected = new Map();
         let memberSearchTimer;
         let bookLookupMap = new Map();
@@ -40,6 +41,7 @@ let memberEligible = false;
         function resetMemberState() {
             memberEligible = false;
             maxAllowed = 0;
+            allowDuplicateBook = false;
             document.getElementById('hdnMemberId').value = 0;
             txtMember.value = '';
             btnClearMember.classList.add('d-none');
@@ -76,6 +78,7 @@ let memberEligible = false;
             memberEligible = !!m.eligible;
             maxAllowed = m.maxAllowed || 0;
             loanPeriod = m.loanPeriodDays || 14;
+            allowDuplicateBook = !!m.allowDuplicateBook;
 
             document.getElementById('hdnMemberId').value = id;
             txtMember.value = `${m.memberCode} - ${m.fullName}`;
@@ -99,6 +102,10 @@ let memberEligible = false;
                     <div class="col-6">
                         <span class="text-muted d-block">Hạng thẻ</span>
                         <span class="fw-medium">${m.memberTypeName || '—'}</span>
+                    </div>
+                    <div class="col-12">
+                        <span class="text-muted">Mượn trùng đầu sách</span>
+                        <span class="fw-medium">${allowDuplicateBook ? 'Được phép' : 'Không được phép'}</span>
                     </div>
                     <div class="col-6">
                         <span class="text-muted d-block">Hạn thẻ</span>
@@ -203,7 +210,7 @@ let memberEligible = false;
 
         // ================= 2. XỬ LÝ SÁCH MƯỢN (INLINE) =================
         function hasSelectedBookTitle(bookId) {
-            return Array.from(selected.values()).some(c => c.bookId === bookId);
+            return !allowDuplicateBook && Array.from(selected.values()).some(c => c.bookId === bookId);
         }
 
         function validateAndAddCopy(copy) {

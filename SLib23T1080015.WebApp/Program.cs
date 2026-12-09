@@ -44,6 +44,7 @@ builder.Services.AddControllersWithViews(options =>
     // Tắt tự động thêm [Required] cho non-nullable reference types
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 });
+builder.Services.AddMemoryCache();
 builder.Services.Configure<LibraryProfileOptions>(builder.Configuration.GetSection("LibraryProfile"));
 
 builder.Services.AddScoped(_ => new DbHelper(builder.Configuration));
@@ -82,6 +83,7 @@ builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IBookCopyRepository, BookCopyRepository>();
 builder.Services.AddScoped<IHomeDashboardRepository, HomeDashboardRepository>();
 builder.Services.AddScoped<IAcquisitionBatchRepository, AcquisitionBatchRepository>();
+builder.Services.AddScoped<ISystemSettingRepository, SystemSettingRepository>();
 
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
 
@@ -98,6 +100,7 @@ builder.Services.AddScoped<BookService>();
 builder.Services.AddScoped<BookCopyService>();
 builder.Services.AddScoped<HomeDashboardService>();
 builder.Services.AddScoped<LoanService>();
+builder.Services.AddScoped<SystemSettingService>();
 
 builder.Services.AddScoped<AcquisitionBatchService>();
 

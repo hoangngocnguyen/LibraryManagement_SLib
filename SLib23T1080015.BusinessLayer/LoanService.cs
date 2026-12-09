@@ -16,15 +16,17 @@ namespace SLib23T1080015.BusinessLayer
         private readonly IMemberRepository _memberRepo;
         private readonly IBookCopyRepository _bookCopyRepo;
         private readonly IMemberTypeRepository _memberTypeRepo;
+        private readonly SystemSettingService _settings;
 
         public LoanService(ILoanRepository loanRepo, IBookRepository bookRepo, IMemberRepository memberRepo,
-            IBookCopyRepository bookCopyRepo, IMemberTypeRepository memberTypeRepo)
+            IBookCopyRepository bookCopyRepo, IMemberTypeRepository memberTypeRepo, SystemSettingService settings)
         {
             _loanRepo = loanRepo;
             _bookRepo = bookRepo;
             _memberRepo = memberRepo;
             _bookCopyRepo = bookCopyRepo;
             _memberTypeRepo = memberTypeRepo;
+            _settings = settings;
         }
 
         public async Task<LoanEligibilityResult> CheckBorrowEligibilityAsync(int memberId)
@@ -47,7 +49,7 @@ namespace SLib23T1080015.BusinessLayer
                 result.ErrorMessage = "Thẻ bạn đọc không ở trạng thái hoạt động.";
             else if (member.ExpiredAt.HasValue && member.ExpiredAt.Value.Date < DateTime.Today)
                 result.ErrorMessage = "Thẻ bạn đọc đã hết hạn sử dụng.";
-            else if (await _loanRepo.HasOverdueItemsAsync(memberId))
+            else if (await _settings.GetBoolAsync("Loan.BlockBorrowWhenOverdue", true) && await _loanRepo.HasOverdueItemsAsync(memberId))
                 result.ErrorMessage = "Bạn đọc đang có sách mượn bị quá hạn.";
             else if (result.AllowedLoanCount <= 0)
                 result.ErrorMessage = "Bạn đọc đã đạt hạn mức mượn tối đa.";
@@ -75,6 +77,10 @@ namespace SLib23T1080015.BusinessLayer
                 throw new ArgumentException("Vượt quá số lượng sách được phép mượn.");
 
             var dueAt = DateTime.Today.AddDays(eligibility.LoanPeriodDays);
+            var member = await _memberRepo.GetByIdAsync(dto.MemberId)
+                ?? throw new InvalidOperationException("Không tìm thấy bạn đọc.");
+            var memberType = await _memberTypeRepo.GetAsync(member.MemberTypeId)
+                ?? throw new InvalidOperationException("Không tìm thấy loại bạn đọc.");
             var items = new List<LoanItem>();
             var selectedBookIds = new HashSet<int>();
             foreach (var copyId in copyIds)
@@ -82,9 +88,9 @@ namespace SLib23T1080015.BusinessLayer
                 var copy = await _bookCopyRepo.GetByIdAsync(copyId);
                 if (copy == null)
                     throw new InvalidOperationException($"Không tìm thấy bản sao sách #{copyId}.");
-                if (!selectedBookIds.Add(copy.BookId))
+                if (!selectedBookIds.Add(copy.BookId) && !memberType.AllowDuplicateBook)
                     throw new ArgumentException("Không được mượn 2 quyển cùng một đầu sách trong cùng phiếu mượn.");
-                if (await _loanRepo.HasActiveLoanForBookAsync(dto.MemberId, copy.BookId))
+                if (!memberType.AllowDuplicateBook && await _loanRepo.HasActiveLoanForBookAsync(dto.MemberId, copy.BookId))
                 {
                     var book = await _bookRepo.GetByIdAsync(copy.BookId);
                     var bookTitle = string.IsNullOrWhiteSpace(book?.Title) ? $"#{copy.BookId}" : book.Title;
@@ -115,6 +121,29 @@ namespace SLib23T1080015.BusinessLayer
             };
 
             return await _loanRepo.CreateLoanAsync(loan, items);
+        }
+
+        public async Task<DateTime> RenewItemAsync(int loanItemId, int? employeeId)
+        {
+            var item = await _loanRepo.GetItemByIdAsync(loanItemId);
+            if (item == null || item.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED)
+                throw new InvalidOperationException("Chỉ có thể gia hạn sách đang được mượn.");
+            if (item.DueAt.Date < DateTime.Today)
+                throw new InvalidOperationException("Không thể gia hạn sách đã quá hạn.");
+
+            var loan = await _loanRepo.GetByIdAsync(item.LoanId)
+                ?? throw new InvalidOperationException("Không tìm thấy phiếu mượn.");
+            var member = await _memberRepo.GetByIdAsync(loan.MemberId)
+                ?? throw new InvalidOperationException("Không tìm thấy bạn đọc.");
+            var memberType = await _memberTypeRepo.GetAsync(member.MemberTypeId)
+                ?? throw new InvalidOperationException("Không tìm thấy loại bạn đọc.");
+            if (memberType.MaxRenewals <= 0 || await _loanRepo.GetRenewalCountAsync(loanItemId) >= memberType.MaxRenewals)
+                throw new InvalidOperationException("Sách đã hết số lần gia hạn được phép.");
+            if (memberType.RenewalDays <= 0)
+                throw new InvalidOperationException("Thời gian gia hạn của loại bạn đọc chưa được cấu hình hợp lệ.");
+
+            return await _loanRepo.RenewItemAsync(loanItemId, employeeId, memberType.RenewalDays, memberType.MaxRenewals)
+                ?? throw new InvalidOperationException("Không thể gia hạn. Trạng thái sách đã thay đổi hoặc đã hết lượt gia hạn.");
         }
 
         public async Task ReturnSingleItemAsync(ReturnBookItemDto dto)

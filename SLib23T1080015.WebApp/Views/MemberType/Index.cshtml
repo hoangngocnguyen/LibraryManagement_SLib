@@ -53,12 +53,14 @@
                 <table id="tblMemberType" class="table table-hover align-middle border mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 31%;">Tên loại bạn đọc</th>
-                            <th class="text-center" style="width: 15%;">Sách mượn tối đa</th>
-                            <th class="text-center" style="width: 15%;">Thời hạn (ngày)</th>
-                            <th class="text-center" style="width: 15%;">Gia hạn tối đa</th>
-                            <th class="text-center" style="width: 13%;">Trạng thái</th>
-                            <th class="text-end" style="width: 11%;">Thao tác</th>
+                            <th style="width: 22%;">Tên loại bạn đọc</th>
+                            <th class="text-center text-nowrap" style="width: 11%;">Mượn tối đa</th>
+                            <th class="text-center text-nowrap" style="width: 12%;">Thời hạn mượn</th>
+                            <th class="text-center text-nowrap" style="width: 11%;">Số lần gia hạn</th>
+                            <th class="text-center text-nowrap" style="width: 12%;">Ngày / gia hạn</th>
+                            <th class="text-center text-nowrap" style="width: 11%;">Mượn trùng sách</th>
+                            <th class="text-center text-nowrap" style="width: 11%;">Trạng thái</th>
+                            <th class="text-end text-nowrap" style="width: 10%;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -68,9 +70,20 @@
                                 <td>
                                     <span class="fw-semibold @(!item.IsActive ? "text-muted" : "text-body")">@item.TypeName</span>
                                 </td>
-                                <td class="text-center text-nowrap">@item.MaxActiveLoans</td>
-                                <td class="text-center text-nowrap">@item.LoanPeriodDays</td>
-                                <td class="text-center text-nowrap">@item.MaxRenewals</td>
+                                <td class="text-center text-nowrap">@item.MaxActiveLoans cuốn</td>
+                                <td class="text-center text-nowrap">@item.LoanPeriodDays ngày</td>
+                                <td class="text-center text-nowrap">@item.MaxRenewals lần</td>
+                                <td class="text-center text-nowrap">@item.RenewalDays ngày</td>
+                                <td class="text-center text-nowrap">
+                                    @if (item.AllowDuplicateBook)
+                                    {
+                                        <span class="text-success fw-medium">Cho phép</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Không</span>
+                                    }
+                                </td>
                                 <td class="text-center text-nowrap">
                                     @if (item.IsActive)
                                     {

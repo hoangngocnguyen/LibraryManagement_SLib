@@ -14,7 +14,7 @@
     </a>
 </div>
 
-<form asp-controller="Acquisition" asp-action="Receive" method="post" id="receiptForm">
+<form asp-controller="Acquisition" asp-action="Receive" method="post" id="receiptForm" data-max-items="@Model.MaxItemsPerBatch">
     @Html.AntiForgeryToken()
     <input asp-for="ReturnUrl" type="hidden" />
     <input asp-for="ReturnBookId" type="hidden" />
@@ -103,7 +103,7 @@
                                 <input class="form-control text-end line-qty"
                                        type="number"
                                        min="1"
-                                       max="2000"
+                                       max="@Model.MaxQuantityPerItem"
                                        name="Items[@index].Quantity"
                                        data-name="Quantity"
                                        value="@line.Quantity"
@@ -253,7 +253,9 @@
     <script>
         window.receiptConfig = {
             findBooksUrl: '@Url.Action("FindBooks", "Acquisition")',
-            quickCreateUrl: '@Url.Action("QuickCreateBook", "Acquisition")'
+            quickCreateUrl: '@Url.Action("QuickCreateBook", "Acquisition")',
+            maxQuantityPerItem: @Model.MaxQuantityPerItem,
+            maxItemsPerBatch: @Model.MaxItemsPerBatch
         };
     </script>
     <script src="~/js/acquisition-receive.js" asp-append-version="true"></script>

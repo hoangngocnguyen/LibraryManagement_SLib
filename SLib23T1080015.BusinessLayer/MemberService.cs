@@ -6,7 +6,7 @@ using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.BusinessLayer;
 
-public class MemberService(IMemberRepository repository)
+public class MemberService(IMemberRepository repository, SystemSettingService settings)
 {
     public const int MaxRenewMonths = 12;
     public const int MaxCardValidityMonths = 48;
@@ -35,7 +35,8 @@ public class MemberService(IMemberRepository repository)
         var type=await repository.GetMemberTypeAsync(input.MemberTypeId);
         if(type is not { IsActive:true }) throw new BusinessException("Loại độc giả không tồn tại hoặc đã bị ẩn.",nameof(input.MemberTypeId));
         var today=DateTime.Today;
-        var expiry=input.ExpiredAt?.Date ?? today.AddYears(1);
+        var defaultMonths = await settings.GetIntAsync("Member.DefaultCardValidityMonths", 12);
+        var expiry=input.ExpiredAt?.Date ?? today.AddMonths(defaultMonths);
         if(expiry<=today) throw new BusinessException("Ngày hết hạn phải lớn hơn ngày đăng ký.",nameof(input.ExpiredAt));
         var member=Map(input); member.MemberCode=code; member.RegisteredAt=DateTime.Now; member.ExpiredAt=expiry;
         member.MemberStatus=DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE;

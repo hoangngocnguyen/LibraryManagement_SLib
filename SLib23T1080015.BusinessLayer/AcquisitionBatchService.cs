@@ -8,10 +8,10 @@ namespace SLib23T1080015.BusinessLayer;
 public class AcquisitionBatchService(
     IAcquisitionBatchRepository batches,
     IBookRepository books,
-    ILocationRepository locations)
+    ILocationRepository locations,
+    SystemSettingService settings)
 {
     public const int MinQuantityPerItem = 1;
-    public const int MaxQuantityPerItem = 2000;
 
     public Task<IList<AcquisitionBatchDto>> GetByBookIdAsync(int bookId)
         => batches.GetByBookIdAsync(bookId);
@@ -81,6 +81,10 @@ public class AcquisitionBatchService(
             throw new BusinessException("Ngày nhập không được ở tương lai.", nameof(dto.AcquisitionDate));
         var items = dto.Items ?? [];
         if (items.Count == 0) throw new BusinessException("Phiếu nhập cần ít nhất một đầu sách.", nameof(dto.Items));
+        var maxItems = await settings.GetIntAsync("Acquisition.MaxItemsPerBatch", 100);
+        var maxQuantity = await settings.GetIntAsync("Acquisition.MaxQuantityPerItem", 2000);
+        if (items.Count > maxItems)
+            throw new BusinessException($"Mỗi phiếu nhập tối đa {maxItems} đầu sách.", nameof(dto.Items));
         if (items.GroupBy(x => x.BookId).Any(g => g.Count() > 1))
             throw new BusinessException("Mỗi đầu sách chỉ được xuất hiện một lần trên cùng phiếu nhập.", nameof(dto.Items));
 
@@ -90,8 +94,8 @@ public class AcquisitionBatchService(
         {
             if (item.BookId <= 0 || await books.GetByIdAsync(item.BookId) is not { IsActive: true })
                 throw new BusinessException("Một đầu sách đã chọn không còn hoạt động.", nameof(item.BookId));
-            if (item.Quantity is < MinQuantityPerItem or > MaxQuantityPerItem)
-                throw new BusinessException("Số lượng mỗi đầu sách phải từ 1 đến 2.000.", nameof(item.Quantity));
+            if (item.Quantity < MinQuantityPerItem || item.Quantity > maxQuantity)
+                throw new BusinessException($"Số lượng mỗi đầu sách phải từ 1 đến {maxQuantity:N0}.", nameof(item.Quantity));
             if (item.UnitPrice < 0)
                 throw new BusinessException("Đơn giá không được âm.", nameof(item.UnitPrice));
             if (item.LocationId.HasValue && (await locations.GetAsync(item.LocationId.Value))?.IsActive != true)

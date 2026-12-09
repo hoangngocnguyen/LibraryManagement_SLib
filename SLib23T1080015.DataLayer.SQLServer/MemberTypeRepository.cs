@@ -52,8 +52,8 @@ namespace SLib23T1080015.DataLayer.SQLServer
         public async Task<int> AddAsync(MemberType data)
         {
             using var connection = _dbHelper.GetConnection();
-            string sql = @"INSERT INTO dbo.MemberTypes(TypeName, MaxActiveLoans, LoanPeriodDays, MaxRenewals, IsActive)
-                           VALUES (@TypeName, @MaxActiveLoans, @LoanPeriodDays, @MaxRenewals, @IsActive);
+            string sql = @"INSERT INTO dbo.MemberTypes(TypeName, MaxActiveLoans, LoanPeriodDays, MaxRenewals, RenewalDays, AllowDuplicateBook, IsActive)
+                           VALUES (@TypeName, @MaxActiveLoans, @LoanPeriodDays, @MaxRenewals, @RenewalDays, @AllowDuplicateBook, @IsActive);
                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
             return await connection.ExecuteScalarAsync<int>(sql, data);
         }
@@ -71,6 +71,8 @@ namespace SLib23T1080015.DataLayer.SQLServer
                         MaxActiveLoans = @MaxActiveLoans,
                         LoanPeriodDays = @LoanPeriodDays,
                         MaxRenewals = @MaxRenewals,
+                        RenewalDays = @RenewalDays,
+                        AllowDuplicateBook = @AllowDuplicateBook,
                         IsActive = @IsActive
                            WHERE MemberTypeId = @MemberTypeId";
             return await connection.ExecuteAsync(sql, data) > 0;

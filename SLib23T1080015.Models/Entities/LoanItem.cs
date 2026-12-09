@@ -46,5 +46,6 @@ namespace SLib23T1080015.Models.Entities
         /// Ghi chú.
         /// </summary>
         public string? Notes { get; set; }
+
     }
 }

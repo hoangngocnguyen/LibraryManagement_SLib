@@ -7,7 +7,7 @@ using SLib23T1080015.Models.Entities;
 
 namespace SLib23T1080015.WebApp.Controllers;
 
-public class MemberController(MemberService service) : Controller
+public class MemberController(MemberService service, SystemSettingService settings) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(MemberSearchFilter filter)
@@ -22,7 +22,8 @@ public class MemberController(MemberService service) : Controller
     public async Task<IActionResult> Create()
     {
         ViewBag.Title = "Đăng ký thẻ độc giả"; await LoadTypes();
-        return View("Edit", new MemberEditDto { ExpiredAt = DateTime.Today.AddYears(1) });
+        var months = await settings.GetIntAsync("Member.DefaultCardValidityMonths", 12);
+        return View("Edit", new MemberEditDto { ExpiredAt = DateTime.Today.AddMonths(months) });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -67,6 +68,7 @@ public class MemberController(MemberService service) : Controller
         var member = await service.GetDetailAsync(id);
         if (member == null) return NotFound();
         ViewBag.Title = "In thẻ độc giả";
+        ViewBag.LibraryName = await settings.GetStringAsync("System.LibraryName", "THƯ VIỆN SLIB");
         return View(member);
     }
 
@@ -95,6 +97,7 @@ public class MemberController(MemberService service) : Controller
         var membersById = loadedMembers.ToDictionary(member => member.MemberId);
         var members = selectedIds.Where(membersById.ContainsKey).Select(id => membersById[id]).ToList();
         ViewBag.Title = "In thẻ độc giả";
+        ViewBag.LibraryName = await settings.GetStringAsync("System.LibraryName", "THƯ VIỆN SLIB");
         return View("PrintCards", members);
     }
 

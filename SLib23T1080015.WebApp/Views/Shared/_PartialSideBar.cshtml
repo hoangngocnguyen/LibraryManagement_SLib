@@ -45,6 +45,15 @@
                         <p>Trang chủ</p>
                     </a>
                 </li>
+                @if (User.IsInRole(WebUserRoles.Administrator))
+                {
+                    <li class="nav-item">
+                        <a asp-controller="SystemSettings" asp-action="Index" class="nav-link @(IsActive("SystemSettings") ? "active" : "")">
+                            <i class="nav-icon bi bi-gear"></i>
+                            <p>Cấu hình hệ thống</p>
+                        </a>
+                    </li>
+                }
 
                 <li class="nav-item @(isDataGroupActive ? "menu-open" : "")">
                     <a href="#" class="nav-link @(isDataGroupActive ? "active" : "")">

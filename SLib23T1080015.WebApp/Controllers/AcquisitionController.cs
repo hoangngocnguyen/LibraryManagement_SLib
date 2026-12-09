@@ -14,7 +14,8 @@ public class AcquisitionController(
     BookService bookService,
     ILocationRepository locations,
     IPublisherRepository publishers,
-    ILanguageRepository languages) : Controller
+    ILanguageRepository languages,
+    SystemSettingService settings) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(AcquisitionSearchFilter filter)
@@ -73,6 +74,8 @@ public class AcquisitionController(
     {
         var vm = new AcquisitionBatchPageViewModel
         {
+            MaxQuantityPerItem = await settings.GetIntAsync("Acquisition.MaxQuantityPerItem", 2000),
+            MaxItemsPerBatch = await settings.GetIntAsync("Acquisition.MaxItemsPerBatch", 100),
             PrefillBookId = bookId,
             ReturnUrl = GetLocalReturnUrl(returnUrl),
             ReturnBookId = returnBookId > 0 ? returnBookId : null
@@ -237,6 +240,8 @@ public class AcquisitionController(
 
     private async Task LoadReceiptOptions(AcquisitionBatchPageViewModel vm)
     {
+        vm.MaxQuantityPerItem = await settings.GetIntAsync("Acquisition.MaxQuantityPerItem", 2000);
+        vm.MaxItemsPerBatch = await settings.GetIntAsync("Acquisition.MaxItemsPerBatch", 100);
         vm.Locations = (await locations.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.LocationCode).ToList();
 
         if (vm.Items.Count == 0)

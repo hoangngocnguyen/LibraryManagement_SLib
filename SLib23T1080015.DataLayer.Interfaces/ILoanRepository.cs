@@ -9,6 +9,7 @@ namespace SLib23T1080015.DataLayer.Interfaces
         Task<LoanDetailDto?> GetDetailAsync(int loanId);
         Task<Loan?> GetByIdAsync(int loanId);
         Task<LoanItem?> GetItemByIdAsync(int loanItemId);
+        Task<int> GetRenewalCountAsync(int loanItemId);
         Task<int> GetActiveLoanItemCountByMemberIdAsync(int memberId);
         Task<bool> HasOverdueItemsAsync(int memberId);
         Task<bool> HasActiveLoanForBookAsync(int memberId, int bookId);
@@ -17,6 +18,7 @@ namespace SLib23T1080015.DataLayer.Interfaces
         Task<int> CreateLoanAsync(Loan loan, List<LoanItem> items);
         Task<bool> ReturnItemAsync(int loanItemId, DateTime returnDate, string status, string? returnCondition, string? notes);
         Task<bool> UpdateLoanStatusAsync(int loanId, string status);
+        Task<DateTime?> RenewItemAsync(int loanItemId, int? employeeId, int renewalDays, int maxRenewals);
         Task<LoanItemDetailDto?> FindActiveItemByBarcodeAsync(string barcode);
         Task<IList<ActiveReturnItemDto>> GetActiveReturnItemsAsync(string? searchKeyword, string? sortBy, string? sortDirection);
 

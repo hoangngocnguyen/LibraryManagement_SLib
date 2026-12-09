@@ -59,34 +59,33 @@
         <div class="row g-3">
             <div class="col-sm-6 col-lg-3">
                 <div class="small text-muted mb-1">Mã phiếu mượn</div>
-                <div class="fw-bold font-monospace fs-6 text-primary">@Model.LoanCode</div>
+                <div class="fw-semibold font-monospace text-primary">@Model.LoanCode</div>
             </div>
             <div class="col-sm-6 col-lg-4">
                 <div class="small text-muted mb-1">Độc giả</div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-secondary-subtle text-secondary-emphasis border">@Model.MemberCode</span>
-                    <span class="fw-semibold">@Model.MemberName</span>
+                <div class="fw-semibold text-body">@Model.MemberName</div>
+                <div class="small text-muted mt-1">
+                    <span class="font-monospace">@Model.MemberCode</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.MemberPhone))
+                    {
+                        <span class="mx-1">·</span>
+                        <span>@Model.MemberPhone</span>
+                    }
                 </div>
-                @if (!string.IsNullOrWhiteSpace(Model.MemberPhone))
-                {
-                    <div class="small text-muted mt-1">
-                        <i class="bi bi-telephone me-1"></i>@Model.MemberPhone
-                    </div>
-                }
             </div>
             <div class="col-sm-6 col-lg-3">
                 <div class="small text-muted mb-1">Thời gian mượn</div>
-                <div class="fw-medium">@Model.BorrowedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                <div class="fw-semibold text-body">@Model.BorrowedAt.ToString("dd/MM/yyyy HH:mm")</div>
             </div>
             <div class="col-sm-6 col-lg-2">
                 <div class="small text-muted mb-1">Tiến độ trả</div>
-                <div class="fw-medium">@returnedItems.Count / @Model.Items.Count cuốn</div>
+                <div class="fw-semibold text-body">@returnedItems.Count / @Model.Items.Count cuốn</div>
             </div>
 
             @if (!string.IsNullOrWhiteSpace(Model.Notes))
             {
                 <div class="col-12 pt-2 border-top">
-                    <span class="small text-muted me-1">Ghi chú phiếu:</span>
+                    <span class="small text-muted me-1">Ghi chú:</span>
                     <span class="small">@Model.Notes</span>
                 </div>
             }
@@ -118,12 +117,12 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="text-center" style="width: 64px;">Bìa</th>
-                        <th style="width: 130px;">Mã vạch</th>
-                        <th>Nhan đề sách</th>
-                        <th style="width: 165px;">Hạn trả</th>
-                        <th style="width: 185px;">Tình trạng</th>
-                        <th class="text-end" style="width: 195px;">Thao tác</th>
+                        <th class="text-center" style="width: 6%;">Bìa</th>
+                        <th style="width: 12%;">Mã vạch</th>
+                        <th style="width: 30%;">Nhan đề sách</th>
+                        <th style="width: 20%;">Hạn trả</th>
+                        <th style="width: 14%;">Tình trạng</th>
+                        <th class="text-end" style="width: 18%;">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -147,22 +146,55 @@
                                     </div>
                                 }
                             </td>
-                            <td>
+                            <td class="text-nowrap">
                                 <span class="badge bg-secondary-subtle text-secondary-emphasis border font-monospace">
                                     @item.Barcode
                                 </span>
                             </td>
                             <td class="fw-semibold">@item.BookTitle</td>
-                            <td>
-                                <div>@item.DueAt.ToString("dd/MM/yyyy")</div>
+                            <td class="text-nowrap">
+                                <div class="fw-medium">@item.DueAt.ToString("dd/MM/yyyy")</div>
                                 @if (isBorrowed && item.IsOverdue)
                                 {
-                                    <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle mt-1">
-                                        Quá hạn @item.OverdueDays ngày
-                                    </span>
+                                    <div class="small text-danger fw-medium">Quá hạn @item.OverdueDays ngày</div>
+                                }
+                                else if (item.MaxRenewals > 0)
+                                {
+                                    <div class="small text-muted mt-1">
+                                        Gia hạn: @item.RenewalCount/@item.MaxRenewals lần
+                                        @if (item.RenewalHistory.Count > 0)
+                                        {
+                                            <a href="javascript:void(0)"
+                                               class="text-primary text-decoration-none ms-1"
+                                               title="Xem lịch sử gia hạn"
+                                               data-barcode="@item.Barcode"
+                                               data-title="@item.BookTitle"
+                                               data-target="#renewalData_@item.LoanItemId"
+                                               onclick="openRenewalHistoryModal(this)">
+                                                <i class="bi bi-info-circle"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                }
+
+                                @if (item.RenewalHistory.Count > 0)
+                                {
+                                    <template id="renewalData_@item.LoanItemId">
+                                        @for (int idx = 0; idx < item.RenewalHistory.Count; idx++)
+                                        {
+                                            var r = item.RenewalHistory[idx];
+                                            <tr>
+                                                <td class="text-center text-muted">@(item.RenewalHistory.Count - idx)</td>
+                                                <td class="text-nowrap">@r.RenewedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                                <td class="text-nowrap text-muted">@r.PreviousDueAt.ToString("dd/MM/yyyy")</td>
+                                                <td class="text-nowrap fw-semibold text-success">@r.NewDueAt.ToString("dd/MM/yyyy")</td>
+                                                <td>@(string.IsNullOrWhiteSpace(r.EmployeeName) ? "Hệ thống / Nhân viên" : r.EmployeeName)</td>
+                                            </tr>
+                                        }
+                                    </template>
                                 }
                             </td>
-                            <td>
+                            <td class="text-nowrap">
                                 @if (isBorrowed)
                                 {
                                     <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
@@ -187,6 +219,16 @@
                             <td class="text-end text-nowrap">
                                 @if (isBorrowed)
                                 {
+                                    @if (!item.IsOverdue && item.RenewalCount < item.MaxRenewals)
+                                    {
+                                        <form asp-action="RenewItem" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="loanItemId" value="@item.LoanItemId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Gia hạn thêm @item.RenewalDays ngày">
+                                                <i class="bi bi-calendar-plus me-1"></i>Gia hạn
+                                            </button>
+                                        </form>
+                                    }
                                     <button type="button" class="btn btn-sm btn-outline-primary me-1"
                                             data-item-id="@item.LoanItemId"
                                             data-barcode="@item.Barcode"
@@ -268,10 +310,61 @@
     </div>
 }
 
+<!-- Modal Lịch sử gia hạn -->
+<div class="modal fade" id="renewalHistoryModal" tabindex="-1" aria-labelledby="renewalHistoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <div>
+                    <h5 class="modal-title fw-semibold mb-0" id="renewalHistoryModalLabel">
+                        <i class="bi bi-clock-history text-primary me-2"></i>Lịch sử gia hạn sách
+                    </h5>
+                    <div class="small text-muted mt-1">
+                        <span id="rhBarcode" class="font-monospace fw-semibold text-body"></span> · <span id="rhBookTitle"></span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 60px;">Lần</th>
+                                <th style="width: 165px;">Thời gian gia hạn</th>
+                                <th style="width: 135px;">Hạn cũ</th>
+                                <th style="width: 135px;">Hạn mới</th>
+                                <th>Người thực hiện</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rhTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <partial name="_ReturnItemModal" />
 
 <partial name="_ReportLostModal" />
 
 @section Scripts {
     <script src="~/js/return-item-modal.js" asp-append-version="true"></script>
+    <script>
+        function openRenewalHistoryModal(btn) {
+            document.getElementById('rhBarcode').textContent = btn.dataset.barcode || '';
+            document.getElementById('rhBookTitle').textContent = btn.dataset.title || '';
+
+            const tpl = document.querySelector(btn.dataset.target);
+            const tbody = document.getElementById('rhTableBody');
+            tbody.innerHTML = tpl ? tpl.innerHTML : '';
+
+            const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('renewalHistoryModal'));
+            modal.show();
+        }
+    </script>
 }

@@ -18,11 +18,12 @@ Thêm cấu hình cho hệ thống: trang cấu hình
 
 
 ### check ISBN có tồn tại không, api để check khi nhập đầu sao
+(Khoan hẳn làm), vì hiện tại một số đầu sách, ISBN không xuất hiện trên api. Tra không ra.
 
 
 ### bảng, nên fixed stick cái tiêu đề bảng.
 
 
 ### trang return đang trả theo trình tự nào á, nên trả theo trình tự thời gian mượn từ loan
-
+theo thời gian trả. sắp đến hạn trả xuất hiện trước
 
