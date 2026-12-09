@@ -70,7 +70,7 @@
             <li class="nav-item" role="presentation">
                 <button class="nav-link @(activeTab == "activeItems" ? "active text-primary" : "text-muted") d-inline-flex align-items-center pb-2"
                         data-bs-toggle="tab" data-bs-target="#recoveryLoans" type="button" role="tab">
-                    <i class="bi bi-journal-arrow-down me-1"></i>Sách đang mượn / Cần thu hồi
+                    <i class="bi bi-journal-arrow-down me-1"></i>Sách đang mượn
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2">@activeItems.Count</span>
                     @if (overdueCount > 0)
                     {
@@ -205,12 +205,12 @@
                         <table class="table table-hover align-middle border mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th style="width: 165px;">Thời gian trả</th>
-                                    <th style="width: 130px;">Mã vạch</th>
-                                    <th>Nhan đề sách</th>
-                                    <th>Độc giả</th>
-                                    <th style="width: 210px;">Kết quả trả</th>
-                                    <th class="text-end" style="width: 120px;">Thao tác</th>
+                                    <th style="width: 13%;">Mã vạch</th>
+                                    <th style="width: 24%;">Nhan đề sách</th>
+                                    <th style="width: 22%;">Độc giả</th>
+                                    <th style="width: 15%;">Thời gian trả</th>
+                                    <th style="width: 14%;">Kết quả trả</th>
+                                    <th class="text-end" style="width: 12%;">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -218,21 +218,15 @@
                                 {
                                     var isLost = string.Equals(item.ItemStatus, DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST, StringComparison.OrdinalIgnoreCase);
                                     <tr>
-                                        <td>
-                                            <div>@item.ReturnedAt.ToString("dd/MM/yyyy")</div>
-                                            <div class="small text-muted">@item.ReturnedAt.ToString("HH:mm")</div>
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-secondary-subtle text-secondary-emphasis border font-monospace">
-                                                @item.Barcode
-                                            </span>
-                                        </td>
+                                        <td class="font-monospace text-muted text-nowrap">@item.Barcode</td>
                                         <td class="fw-semibold">@item.BookTitle</td>
                                         <td>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="badge bg-light text-dark border">@item.MemberCode</span>
-                                                <span>@item.MemberName</span>
-                                            </div>
+                                            <div class="fw-medium">@item.MemberName</div>
+                                            <div class="small text-muted font-monospace">@item.MemberCode</div>
+                                        </td>
+                                        <td class="text-nowrap">
+                                            <div>@item.ReturnedAt.ToString("dd/MM/yyyy")</div>
+                                            <div class="small text-muted">@item.ReturnedAt.ToString("HH:mm")</div>
                                         </td>
                                         <td>
                                             @if (isLost)
@@ -252,7 +246,7 @@
                                                 </span>
                                             }
                                         </td>
-                                        <td class="text-end">
+                                        <td class="text-end text-nowrap">
                                             <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId"
                                                class="btn btn-sm btn-outline-secondary">
                                                 <i class="bi bi-eye me-1"></i>Xem phiếu
@@ -268,7 +262,6 @@
                 @if (Model.TotalCount > 0)
                 {
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3 border-top">
-                        <!-- Bên trái: Thông tin thống kê số dòng & số trang -->
                         <div class="small text-muted">
                             Hiển thị <strong class="text-body">@Model.Items.Count</strong> / <strong class="text-body">@Model.TotalCount</strong> lượt trả
                             @if (Model.TotalPages > 0)
@@ -277,7 +270,6 @@
                             }
                         </div>
 
-                        <!-- Bên phải: Chọn số dòng + Các nút chuyển trang -->
                         <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
                             <form asp-controller="Returns" asp-action="Index" method="get" class="d-flex align-items-center gap-2 mb-0">
                                 <input type="hidden" name="activeTab" value="recentReturns" />
