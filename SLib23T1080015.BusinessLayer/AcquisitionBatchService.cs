@@ -10,6 +10,9 @@ public class AcquisitionBatchService(
     IBookRepository books,
     ILocationRepository locations)
 {
+    public const int MinQuantityPerItem = 1;
+    public const int MaxQuantityPerItem = 2000;
+
     public Task<IList<AcquisitionBatchDto>> GetByBookIdAsync(int bookId)
         => batches.GetByBookIdAsync(bookId);
 
@@ -87,8 +90,8 @@ public class AcquisitionBatchService(
         {
             if (item.BookId <= 0 || await books.GetByIdAsync(item.BookId) is not { IsActive: true })
                 throw new BusinessException("Một đầu sách đã chọn không còn hoạt động.", nameof(item.BookId));
-            if (item.Quantity is < 1 or > 500)
-                throw new BusinessException("Số lượng mỗi đầu sách phải từ 1 đến 500.", nameof(item.Quantity));
+            if (item.Quantity is < MinQuantityPerItem or > MaxQuantityPerItem)
+                throw new BusinessException("Số lượng mỗi đầu sách phải từ 1 đến 2.000.", nameof(item.Quantity));
             if (item.UnitPrice < 0)
                 throw new BusinessException("Đơn giá không được âm.", nameof(item.UnitPrice));
             if (item.LocationId.HasValue && (await locations.GetAsync(item.LocationId.Value))?.IsActive != true)

@@ -63,7 +63,7 @@
                     <input class="form-control text-end line-qty"
                            type="number"
                            min="1"
-                           max="500"
+                           max="2000"
                            value="1"
                            required
                            data-name="Quantity" />

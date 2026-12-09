@@ -96,6 +96,9 @@ public class AcquisitionBatchRepository(DbHelper dbHelper) : IAcquisitionBatchRe
                 WHERE Barcode LIKE @Prefix AND LEN(Barcode) = 10
                   AND TRY_CAST(RIGHT(Barcode, 6) AS INT) IS NOT NULL",
                 new { Prefix = $"{barcodeYear}%" }, tx);
+            var totalCopies = rows.Sum(x => (long)x.Copies.Count);
+            if (totalCopies > 0 && nextBarcode + totalCopies - 1 > 999999)
+                throw new InvalidOperationException("Đã hết dải mã vạch trong năm hiện tại.");
 
             var batchId = await c.ExecuteScalarAsync<int>(@"
                 INSERT dbo.AcquisitionBatches(BatchCode, AcquisitionDate, SupplierName, Notes, EmployeeId)
@@ -110,23 +113,42 @@ public class AcquisitionBatchRepository(DbHelper dbHelper) : IAcquisitionBatchRe
                     INSERT dbo.AcquisitionBatchItems(BatchId, BookId, UnitPrice, Quantity)
                     VALUES(@BatchId, @BookId, @UnitPrice, @Quantity);
                     SELECT CAST(SCOPE_IDENTITY() AS int);", item, tx);
-                foreach (var copy in copies)
-                {
-                    copy.Barcode = $"{barcodeYear}{nextBarcode++:D6}";
-                    copy.BatchId = batchId;
-                    copy.BatchItemId = itemId;
-                    copy.AcquisitionDate = batch.AcquisitionDate;
-                    copy.AcquisitionPrice = item.UnitPrice;
-                    var copyId = await c.ExecuteScalarAsync<int>(@"
-                        INSERT dbo.BookCopies
-                            (BookId, Barcode, BatchId, BatchItemId, LocationId, AcquisitionDate, AcquisitionPrice,
-                             CopyCondition, CopyStatus, Notes, IsActive)
-                        VALUES
-                            (@BookId, @Barcode, @BatchId, @BatchItemId, @LocationId, @AcquisitionDate, @AcquisitionPrice,
-                             @CopyCondition, @CopyStatus, @Notes, 1);
-                        SELECT CAST(SCOPE_IDENTITY() AS int);", copy, tx);
-                    ids.Add(copyId);
-                }
+                if (copies.Count == 0) continue;
+                var template = copies[0];
+                var insertedIds = await c.QueryAsync<int>(@"
+                    ;WITH Numbers AS
+                    (
+                        SELECT TOP (@Quantity)
+                               CONVERT(int, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1) AS OffsetValue
+                        FROM sys.all_objects AS a
+                        CROSS JOIN sys.all_objects AS b
+                    )
+                    INSERT dbo.BookCopies
+                        (BookId, Barcode, BatchId, BatchItemId, LocationId, AcquisitionDate, AcquisitionPrice,
+                         CopyCondition, CopyStatus, Notes, IsActive)
+                    OUTPUT INSERTED.BookCopyId
+                    SELECT @BookId,
+                           CONCAT(@BarcodeYear, RIGHT('000000' + CONVERT(varchar(20), @BarcodeStart + OffsetValue), 6)),
+                           @BatchId, @BatchItemId, @LocationId, @AcquisitionDate, @AcquisitionPrice,
+                           @CopyCondition, @CopyStatus, @Notes, 1
+                    FROM Numbers;",
+                    new
+                    {
+                        Quantity = copies.Count,
+                        BookId = template.BookId,
+                        BarcodeYear = barcodeYear,
+                        BarcodeStart = nextBarcode,
+                        BatchId = batchId,
+                        BatchItemId = itemId,
+                        template.LocationId,
+                        AcquisitionDate = batch.AcquisitionDate,
+                        AcquisitionPrice = item.UnitPrice,
+                        template.CopyCondition,
+                        template.CopyStatus,
+                        template.Notes
+                    }, tx);
+                ids.AddRange(insertedIds);
+                nextBarcode += copies.Count;
             }
             tx.Commit();
             return (batchId, batch.BatchCode, ids);

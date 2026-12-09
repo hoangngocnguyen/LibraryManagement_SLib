@@ -109,7 +109,7 @@ public class AddBookCopiesDto
 public class AcquisitionBatchItemInputDto
 {
     public int BookId { get; set; }
-    [Range(1, 500, ErrorMessage = "Số lượng mỗi đầu sách phải từ 1 đến 500.")]
+    [Range(1, 2000, ErrorMessage = "Số lượng mỗi đầu sách phải từ 1 đến 2.000.")]
     public int Quantity { get; set; } = 1;
     [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ErrorMessage = "Đơn giá không được âm.")]
     public decimal? UnitPrice { get; set; }

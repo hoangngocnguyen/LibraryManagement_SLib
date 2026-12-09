@@ -9,6 +9,7 @@ using SLib23T1080015.WebApp.Helpers;
 namespace SLib23T1080015.WebApp.Controllers;
 
 public class AcquisitionController(
+    ILogger<AcquisitionController> logger,
     AcquisitionBatchService batchService,
     BookService bookService,
     ILocationRepository locations,
@@ -121,6 +122,15 @@ public class AcquisitionController(
         catch (BusinessException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
+            await LoadReceiptOptions(data);
+            ViewBag.Publishers = (await publishers.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.PublisherName).ToList();
+            ViewBag.Languages = (await languages.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.LanguageName).ToList();
+            return View("~/Views/Book/Receive.cshtml", data);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Lỗi khi lưu phiếu nhập sách với {LineCount} dòng.", data.Items.Count);
+            ModelState.AddModelError(string.Empty, "Không thể lưu phiếu nhập lúc này. Giao dịch đã được hủy; vui lòng thử lại hoặc báo quản trị viên nếu lỗi tiếp tục.");
             await LoadReceiptOptions(data);
             ViewBag.Publishers = (await publishers.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.PublisherName).ToList();
             ViewBag.Languages = (await languages.ListAsync()).Where(x => x.IsActive).OrderBy(x => x.LanguageName).ToList();
