@@ -214,6 +214,7 @@ let memberEligible = false;
             }
             if (selected.size >= maxAllowed) {
                 showBookWarning(`Đã đạt giới hạn tối đa (${maxAllowed} cuốn) của bạn đọc này.`);
+                bookDropdown.classList.add('d-none');
                 return false;
             }
             if (selected.has(copy.bookCopyId)) {
