@@ -26,9 +26,10 @@ namespace SLib23T1080015.WebApp.Controllers
         }
 
         [HttpGet("")]
-        public async Task<IActionResult> Index(string? searchKeyword, string? sortBy, string? sortDirection, int pageIndex = 1, int pageSize = 10, string? activeTab = null)
+        public async Task<IActionResult> Index(string? searchKeyword, string? sortBy, string? sortDirection, int pageIndex = 1, int pageSize = 10, string? activeTab = null, int activePageIndex = 1, int activePageSize = 10)
         {
             pageSize = pageSize switch { 20 => 20, 50 => 50, _ => 10 };
+            activePageSize = activePageSize switch { 20 => 20, 50 => 50, _ => 10 };
             var recentReturns = await _loanRepo.GetRecentReturnsAsync(pageIndex, pageSize, searchKeyword);
             var normalizedSortBy = sortBy?.ToLowerInvariant() switch
             {
@@ -39,7 +40,7 @@ namespace SLib23T1080015.WebApp.Controllers
                 "dueat" => "dueAt",
                 _ => "dueAt"
             };
-            var activeItems = await _loanRepo.GetActiveReturnItemsAsync(searchKeyword, normalizedSortBy, sortDirection);
+            var activeItems = await _loanRepo.GetActiveReturnItemsAsync(searchKeyword, normalizedSortBy, sortDirection, activePageIndex, activePageSize);
             ViewBag.SearchKeyword = searchKeyword;
             ViewBag.ActiveItems = activeItems;
             ViewBag.SortBy = normalizedSortBy;

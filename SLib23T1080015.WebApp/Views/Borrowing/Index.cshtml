@@ -1,10 +1,26 @@
-@model IEnumerable<SLib23T1080015.Models.DTOs.LoanListDto>
+@model SLib23T1080015.Models.DTOs.PagedResult<SLib23T1080015.Models.DTOs.LoanListDto>
 @using SLib23T1080015.Models.Constants
 @using SLib23T1080015.Models.DTOs
 @{
     ViewBag.Title = "Quản lý mượn sách";
     var f = ViewBag.Filter as LoanSearchFilter ?? new LoanSearchFilter();
-    var total = (int)(ViewBag.TotalCount ?? 0);
+    var total = Model.TotalCount;
+    var pagination = new SLib23T1080015.WebApp.Models.PaginationViewModel
+    {
+        ItemCount = Model.Items.Count,
+        TotalCount = Model.TotalCount,
+        PageIndex = Model.PageIndex,
+        PageSize = Model.PageSize,
+        ItemLabel = "phiếu mượn",
+        RouteValues = new Dictionary<string, string?>
+        {
+            ["SearchKeyword"] = f.SearchKeyword,
+            ["LoanStatus"] = f.LoanStatus,
+            ["OnlyOverdue"] = f.OnlyOverdue?.ToString().ToLowerInvariant(),
+            ["FromDate"] = f.FromDate?.ToString("yyyy-MM-dd"),
+            ["ToDate"] = f.ToDate?.ToString("yyyy-MM-dd")
+        }
+    };
     var hasAdvancedFilter = f.FromDate.HasValue || f.ToDate.HasValue;
     var hasAnyFilter = !string.IsNullOrWhiteSpace(f.SearchKeyword)
                        || !string.IsNullOrWhiteSpace(f.LoanStatus)
@@ -150,7 +166,7 @@
         }
 
         <!-- Bảng dữ liệu -->
-        @if (!Model.Any())
+        @if (!Model.Items.Any())
         {
             <div class="text-center py-5 bg-light rounded-3 border">
                 <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
@@ -185,7 +201,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in Model)
+                        @foreach (var item in Model.Items)
                         {
                             <tr class="@(item.HasOverdue ? "table-danger bg-opacity-10" : "")">
                                 <td class="text-nowrap">
@@ -265,10 +281,8 @@
                 </table>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mt-3 small text-muted">
-                <span>Hiển thị <strong>@Model.Count()</strong> trên tổng số <strong>@total</strong> phiếu mượn</span>
-            </div>
         }
+        <partial name="_Pagination" model="pagination" />
     </div>
 </div>
 

@@ -39,10 +39,18 @@ namespace SLib23T1080015.WebApp.Controllers
         public async Task<IActionResult> Index([FromQuery] LoanSearchFilter filter)
         {
             filter ??= new LoanSearchFilter();
+            filter.PageIndex = Math.Max(filter.PageIndex, 1);
+            filter.PageSize = filter.PageSize is 10 or 20 or 50 ? filter.PageSize : 10;
             var (items, totalCount) = await _loanRepo.SearchAsync(filter);
             ViewBag.Filter = filter;
             ViewBag.TotalCount = totalCount;
-            return View(items);
+            return View(new PagedResult<LoanListDto>
+            {
+                Items = items.ToList(),
+                TotalCount = totalCount,
+                PageIndex = filter.PageIndex,
+                PageSize = filter.PageSize
+            });
         }
 
         [HttpGet("Create")]

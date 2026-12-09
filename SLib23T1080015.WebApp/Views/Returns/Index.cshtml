@@ -3,13 +3,48 @@
 @using SLib23T1080015.Models.DTOs
 @{
     ViewBag.Title = "Quản lý trả sách";
-    var activeItems = (ViewBag.ActiveItems as IEnumerable<ActiveReturnItemDto> ?? Enumerable.Empty<ActiveReturnItemDto>()).ToList();
+    var activePage = ViewBag.ActiveItems as PagedResult<ActiveReturnItemDto> ?? new PagedResult<ActiveReturnItemDto>();
+    var activeItems = activePage.Items;
     var recentList = Model.Items;
     var overdueCount = activeItems.Count(item => item.IsOverdue);
     var currentSort = ViewBag.SortBy as string ?? "dueAt";
     var currentDirection = ViewBag.SortDirection as string ?? "asc";
     var activeTab = ViewBag.ActiveTab as string ?? "activeItems";
     ViewData["ReturnUrl"] = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var pagination = new SLib23T1080015.WebApp.Models.PaginationViewModel
+    {
+        ItemCount = Model.Items.Count,
+        TotalCount = Model.TotalCount,
+        PageIndex = Model.PageIndex,
+        PageSize = Model.PageSize,
+        PageSizeInputId = "returnHistoryPageSize",
+        ItemLabel = "lượt trả",
+        RouteValues = new Dictionary<string, string?>
+        {
+            ["activeTab"] = "recentReturns",
+            ["searchKeyword"] = ViewBag.SearchKeyword as string,
+            ["sortBy"] = currentSort,
+            ["sortDirection"] = currentDirection
+        }
+    };
+    var activePagination = new SLib23T1080015.WebApp.Models.PaginationViewModel
+    {
+        ItemCount = activeItems.Count,
+        TotalCount = activePage.TotalCount,
+        PageIndex = activePage.PageIndex,
+        PageSize = activePage.PageSize,
+        PageIndexParameter = "activePageIndex",
+        PageSizeParameter = "activePageSize",
+        PageSizeInputId = "activeReturnPageSize",
+        ItemLabel = "cuốn đang mượn",
+        RouteValues = new Dictionary<string, string?>
+        {
+            ["activeTab"] = "activeItems",
+            ["searchKeyword"] = ViewBag.SearchKeyword as string,
+            ["sortBy"] = currentSort,
+            ["sortDirection"] = currentDirection
+        }
+    };
 
     string SortUrl(string key)
     {
@@ -71,7 +106,7 @@
                 <button class="nav-link @(activeTab == "activeItems" ? "active text-primary" : "text-muted") d-inline-flex align-items-center pb-2"
                         data-bs-toggle="tab" data-bs-target="#recoveryLoans" type="button" role="tab">
                     <i class="bi bi-journal-arrow-down me-1"></i>Sách đang mượn
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2">@activeItems.Count</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2">@activePage.TotalCount</span>
                     @if (overdueCount > 0)
                     {
                         <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle ms-1" title="Số cuốn quá hạn">
@@ -159,6 +194,10 @@
                             </tbody>
                         </table>
                     </div>
+                }
+                @if (activePage.TotalCount > 0)
+                {
+                    <partial name="_Pagination" model="activePagination" />
                 }
             </div>
 
@@ -261,70 +300,7 @@
 
                 @if (Model.TotalCount > 0)
                 {
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3 border-top">
-                        <div class="small text-muted">
-                            Hiển thị <strong class="text-body">@Model.Items.Count</strong> / <strong class="text-body">@Model.TotalCount</strong> lượt trả
-                            @if (Model.TotalPages > 0)
-                            {
-                                <span>(Trang @Model.PageIndex / @Model.TotalPages)</span>
-                            }
-                        </div>
-
-                        <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
-                            <form asp-controller="Returns" asp-action="Index" method="get" class="d-flex align-items-center gap-2 mb-0">
-                                <input type="hidden" name="activeTab" value="recentReturns" />
-                                <input type="hidden" name="pageIndex" value="1" />
-                                <input type="hidden" name="searchKeyword" value="@ViewBag.SearchKeyword" />
-                                <input type="hidden" name="sortBy" value="@currentSort" />
-                                <input type="hidden" name="sortDirection" value="@currentDirection" />
-                                <label for="returnHistoryPageSize" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
-                                <select id="returnHistoryPageSize" name="pageSize" class="form-select form-select-sm bg-white rounded-3"
-                                        onchange="this.form.submit()" style="width: auto;">
-                                    <option value="10" selected="@(Model.PageSize == 10)">10 dòng</option>
-                                    <option value="20" selected="@(Model.PageSize == 20)">20 dòng</option>
-                                    <option value="50" selected="@(Model.PageSize == 50)">50 dòng</option>
-                                </select>
-                            </form>
-
-                            @if (Model.TotalPages > 1)
-                            {
-                                var firstPage = Math.Max(1, Model.PageIndex - 2);
-                                var lastPage = Math.Min(Model.TotalPages, Model.PageIndex + 2);
-                                <nav aria-label="Phân trang lịch sử trả sách">
-                                    <ul class="pagination pagination-sm mb-0">
-                                        <li class="page-item @(!Model.HasPrevious ? "disabled" : "")">
-                                            <a class="page-link" asp-controller="Returns" asp-action="Index"
-                                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
-                                               asp-route-pageSize="@Model.PageSize"
-                                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
-                                               asp-route-pageIndex="@(Model.PageIndex - 1)" aria-label="Trang trước">
-                                                <i class="bi bi-chevron-left"></i>
-                                            </a>
-                                        </li>
-                                        @for (var page = firstPage; page <= lastPage; page++)
-                                        {
-                                            <li class="page-item @(page == Model.PageIndex ? "active" : "")">
-                                                <a class="page-link" asp-controller="Returns" asp-action="Index"
-                                                   asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
-                                                   asp-route-pageSize="@Model.PageSize"
-                                                   asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
-                                                   asp-route-pageIndex="@(page)">@(page)</a>
-                                            </li>
-                                        }
-                                        <li class="page-item @(!Model.HasNext ? "disabled" : "")">
-                                            <a class="page-link" asp-controller="Returns" asp-action="Index"
-                                               asp-route-searchKeyword="@ViewBag.SearchKeyword" asp-route-activeTab="recentReturns"
-                                               asp-route-pageSize="@Model.PageSize"
-                                               asp-route-sortBy="@currentSort" asp-route-sortDirection="@currentDirection"
-                                               asp-route-pageIndex="@(Model.PageIndex + 1)" aria-label="Trang sau">
-                                                <i class="bi bi-chevron-right"></i>
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </nav>
-                            }
-                        </div>
-                    </div>
+                    <partial name="_Pagination" model="pagination" />
                 }
             </div>
         </div>

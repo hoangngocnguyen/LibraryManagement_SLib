@@ -1,0 +1,59 @@
+@model SLib23T1080015.WebApp.Models.PaginationViewModel
+@{
+    var routes = new Dictionary<string, string?>(Model.RouteValues, StringComparer.OrdinalIgnoreCase);
+}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 pt-3 mt-3 border-top">
+    <div class="text-muted small">
+        Hiển thị <strong class="text-body">@Model.ItemCount</strong> / <strong class="text-body">@Model.TotalCount</strong> @Model.ItemLabel
+        @if (Model.TotalPages > 0)
+        {
+            <span>(Trang @Model.PageIndex / @Model.TotalPages)</span>
+        }
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap ms-auto">
+        <form method="get" class="d-flex align-items-center gap-2 mb-0">
+            @foreach (var route in Model.RouteValues)
+            {
+                <input type="hidden" name="@route.Key" value="@route.Value" />
+            }
+            <input type="hidden" name="@Model.PageIndexParameter" value="1" />
+            <label for="@Model.PageSizeInputId" class="small text-muted text-nowrap mb-0">Hiển thị:</label>
+            <select id="@Model.PageSizeInputId" name="@Model.PageSizeParameter" class="form-select form-select-sm bg-white rounded-3"
+                    onchange="this.form.submit()" style="width: auto;">
+                <option value="10" selected="@(Model.PageSize == 10)">10 dòng</option>
+                <option value="20" selected="@(Model.PageSize == 20)">20 dòng</option>
+                <option value="50" selected="@(Model.PageSize == 50)">50 dòng</option>
+            </select>
+        </form>
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Phân trang @Model.ItemLabel">
+                <ul class="pagination pagination-sm mb-0">
+                    @{
+                        var previousRoutes = new Dictionary<string, string?>(routes, StringComparer.OrdinalIgnoreCase) { [Model.PageSizeParameter] = Model.PageSize.ToString(), [Model.PageIndexParameter] = (Model.PageIndex - 1).ToString() };
+                    }
+                    <li class="page-item @(!Model.HasPrevious ? "disabled" : "")">
+                        <a class="page-link" asp-action="@Model.Action" asp-all-route-data="previousRoutes" aria-label="Trang trước"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        var pageRoutes = new Dictionary<string, string?>(routes, StringComparer.OrdinalIgnoreCase)
+                        {
+                            [Model.PageSizeParameter] = Model.PageSize.ToString(),
+                            [Model.PageIndexParameter] = p.ToString()
+                        };
+                        <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                            <a class="page-link" asp-action="@Model.Action" asp-all-route-data="pageRoutes">@p</a>
+                        </li>
+                    }
+                    @{
+                        var nextRoutes = new Dictionary<string, string?>(routes, StringComparer.OrdinalIgnoreCase) { [Model.PageSizeParameter] = Model.PageSize.ToString(), [Model.PageIndexParameter] = (Model.PageIndex + 1).ToString() };
+                    }
+                    <li class="page-item @(!Model.HasNext ? "disabled" : "")">
+                        <a class="page-link" asp-action="@Model.Action" asp-all-route-data="nextRoutes" aria-label="Trang sau"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

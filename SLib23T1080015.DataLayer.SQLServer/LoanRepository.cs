@@ -40,16 +40,14 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
               AND (@fromDate IS NULL OR CAST(l.BorrowedAt AS date)>=@fromDate)
               AND (@toDate IS NULL OR CAST(l.BorrowedAt AS date)<=@toDate)";
 
-        var args = new
+        var totalArgs = new
         {
             keyword,
             like,
             status = string.IsNullOrWhiteSpace(filter.LoanStatus) ? null : filter.LoanStatus,
             onlyOverdue = filter.OnlyOverdue,
             fromDate = filter.FromDate,
-            toDate = filter.ToDate,
-            offset = (Math.Max(filter.PageIndex, 1) - 1) * Math.Max(filter.PageSize, 1),
-            pageSize = Math.Max(filter.PageSize, 1)
+            toDate = filter.ToDate
         };
 
         const string select = @"
@@ -63,13 +61,28 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             LEFT JOIN dbo.LoanItems li ON li.LoanId=l.LoanId
             ";
 
+        var total = await db.ExecuteScalarAsync<int>(@"SELECT COUNT(*) FROM dbo.Loans l JOIN dbo.Members m ON m.MemberId=l.MemberId " + where,
+            totalArgs);
+        var pageSize = Math.Max(filter.PageSize, 1);
+        var totalPages = (int)Math.Ceiling(total / (double)pageSize);
+        filter.PageIndex = totalPages == 0 ? 1 : Math.Clamp(filter.PageIndex, 1, totalPages);
+        var args = new
+        {
+            totalArgs.keyword,
+            totalArgs.like,
+            totalArgs.status,
+            totalArgs.onlyOverdue,
+            totalArgs.fromDate,
+            totalArgs.toDate,
+            offset = (filter.PageIndex - 1) * pageSize,
+            pageSize
+        };
+
         var items = (await db.QueryAsync<LoanListDto>(select + where + @"
             GROUP BY l.LoanId,l.LoanCode,l.MemberId,m.MemberCode,m.FullName,m.Phone,l.BorrowedAt,l.LoanStatus
             ORDER BY l.BorrowedAt DESC,l.LoanId DESC
             OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY", args)).ToList();
 
-        var total = await db.ExecuteScalarAsync<int>(@"SELECT COUNT(*) FROM dbo.Loans l JOIN dbo.Members m ON m.MemberId=l.MemberId " + where,
-            args);
         return (items, total);
     }
 
@@ -310,7 +323,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             WHERE bc.Barcode=@barcode AND li.ItemStatus='Borrowed'", new { barcode });
     }
 
-    public async Task<IList<ActiveReturnItemDto>> GetActiveReturnItemsAsync(string? searchKeyword, string? sortBy, string? sortDirection)
+    public async Task<PagedResult<ActiveReturnItemDto>> GetActiveReturnItemsAsync(string? searchKeyword, string? sortBy, string? sortDirection, int pageIndex = 1, int pageSize = 10)
     {
         using var db = dbHelper.GetConnection();
         var keyword = string.IsNullOrWhiteSpace(searchKeyword) ? null : searchKeyword.Trim();
@@ -333,9 +346,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             _ => "li.DueAt"
         };
         var direction = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
-        var sql = $@"
-            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,bc.CopyCondition,
-                   m.MemberCode,m.FullName AS MemberName,li.DueAt
+        const string fromWhere = @"
             FROM dbo.LoanItems li
             JOIN dbo.Loans l ON l.LoanId=li.LoanId
             JOIN dbo.Members m ON m.MemberId=l.MemberId
@@ -343,11 +354,22 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             JOIN dbo.Books b ON b.BookId=bc.BookId
             WHERE li.ItemStatus='Borrowed'
               AND (@keyword IS NULL OR bc.Barcode LIKE @like OR b.Title LIKE @like OR b.ISBN LIKE @like
-                   OR m.MemberCode LIKE @like OR m.FullName LIKE @like OR l.LoanCode LIKE @like)
+                   OR m.MemberCode LIKE @like OR m.FullName LIKE @like OR l.LoanCode LIKE @like)";
+        var args = new { keyword, like };
+        var totalCount = await db.ExecuteScalarAsync<int>("SELECT COUNT(*) " + fromWhere, args);
+        pageSize = pageSize is 10 or 20 or 50 ? pageSize : 10;
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        pageIndex = totalPages == 0 ? 1 : Math.Clamp(pageIndex, 1, totalPages);
+        var offset = (pageIndex - 1) * pageSize;
+        var sql = $@"
+            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,bc.CopyCondition,
+                   m.MemberCode,m.FullName AS MemberName,li.DueAt
+            " + fromWhere + @"
             ORDER BY CASE WHEN @sortBy='dueAt' AND li.DueAt<CAST(GETDATE() AS date) THEN 0 ELSE 1 END,
-                     {orderColumn} {direction}, li.LoanItemId";
-        var items = await db.QueryAsync<ActiveReturnItemDto>(sql, new { keyword, like, sortBy = normalizedSortBy });
-        return items.ToList();
+                     " + orderColumn + " " + direction + @", li.LoanItemId
+            OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY";
+        var items = await db.QueryAsync<ActiveReturnItemDto>(sql, new { keyword, like, sortBy = normalizedSortBy, offset, pageSize });
+        return new PagedResult<ActiveReturnItemDto> { Items = items.ToList(), TotalCount = totalCount, PageIndex = pageIndex, PageSize = pageSize };
     }
 
     public async Task<PagedResult<RecentReturnDto>> GetRecentReturnsAsync(int pageIndex = 1, int pageSize = 10, string? searchKeyword = null)
