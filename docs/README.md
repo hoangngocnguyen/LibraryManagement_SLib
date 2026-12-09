@@ -30,6 +30,10 @@ Khi bạn muốn triển khai bất kỳ tính năng nào:
 
 ---
 
+## 🧭 Bản đồ giao diện Web
+
+- [Controller, View và các luồng AJAX](./08-controller-view-map.md)
+
 ## 🏗️ Quy Chuẩn Kiến Trúc & Code Conventions
 
 Dự án áp dụng kiến trúc tách lớp phân định trách nhiệm rõ ràng (Separation of Concerns):

@@ -39,6 +39,7 @@
   const selectAll = document.getElementById("chkSelectAllCopies");
   const bulkBar = document.getElementById("bulkActionBar");
   const selectedCountEl = document.getElementById("selectedCopyCount");
+  const btnClearSelection = document.getElementById("btnClearCopySelection");
   const msgBox = document.getElementById("bulkCopyMessage");
   const btnEditSelectedBatch = document.getElementById("btnEditSelectedBatch");
 
@@ -279,6 +280,18 @@
       "change",
       refreshBulkBar,
     );
+  });
+
+  btnClearSelection?.addEventListener("click", () => {
+    rows.forEach((row) => {
+      const checkbox = row.querySelector(".chk-copy-item");
+      if (checkbox) checkbox.checked = false;
+    });
+    if (selectAll) {
+      selectAll.checked = false;
+      selectAll.indeterminate = false;
+    }
+    refreshBulkBar();
   });
 
   function showBulkMessage(text, isSuccess) {
