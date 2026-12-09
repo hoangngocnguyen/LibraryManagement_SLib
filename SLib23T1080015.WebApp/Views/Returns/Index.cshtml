@@ -144,12 +144,12 @@
                                         </td>
                                         <td class="text-end text-nowrap">
                                             <button type="button" class="btn btn-sm btn-outline-primary me-1"
-                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle"
+                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle" data-copy-condition="@item.CopyCondition"
                                                     onclick="openReturnModal(this)">
                                                 <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger"
-                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle"
+                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle" data-copy-condition="@item.CopyCondition"
                                                     onclick="openLostModal(this)">
                                                 <i class="bi bi-exclamation-triangle me-1"></i>Báo mất
                                             </button>
@@ -368,7 +368,8 @@
                     dataset: {
                         itemId: d.returnItem.loanItemId,
                         barcode: d.returnItem.barcode,
-                        title: d.returnItem.bookTitle
+                        title: d.returnItem.bookTitle,
+                        copyCondition: d.returnItem.copyCondition
                     }
                 });
                 input.value = '';

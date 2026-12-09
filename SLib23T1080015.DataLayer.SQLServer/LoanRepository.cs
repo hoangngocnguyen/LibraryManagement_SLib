@@ -1,5 +1,6 @@
 using Dapper;
 using SLib23T1080015.DataLayer.Interfaces;
+using SLib23T1080015.Models.Constants;
 using SLib23T1080015.Models.DTOs;
 using SLib23T1080015.Models.Entities;
 
@@ -92,7 +93,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             GROUP BY l.LoanId,l.LoanCode,l.MemberId,m.MemberCode,m.FullName,m.Phone,m.Email,mt.TypeName,
                      l.BorrowedAt,l.LoanStatus,l.Notes,e.LastName,e.FirstName;
 
-            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,
+            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,bc.CopyCondition,
                    (SELECT TOP (1) a.AuthorName
                     FROM dbo.BookAuthors ba
                     JOIN dbo.Authors a ON a.AuthorId=ba.AuthorId
@@ -172,7 +173,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         }
     }
 
-    public async Task<bool> ReturnItemAsync(int loanItemId, DateTime returnDate, string status, string returnCondition, string? notes)
+    public async Task<bool> ReturnItemAsync(int loanItemId, DateTime returnDate, string status, string? returnCondition, string? notes)
     {
         using var db = dbHelper.GetConnection();
         await db.OpenAsync();
@@ -180,9 +181,17 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         try
         {
             var row = await db.QueryFirstOrDefaultAsync<ReturnLoanRow>(@"
-                SELECT LoanId,BookCopyId FROM dbo.LoanItems WHERE LoanItemId=@loanItemId AND ItemStatus='Borrowed';",
+                SELECT li.LoanId,li.BookCopyId,bc.CopyCondition
+                FROM dbo.LoanItems li WITH (UPDLOCK, ROWLOCK)
+                JOIN dbo.BookCopies bc WITH (UPDLOCK, ROWLOCK) ON bc.BookCopyId=li.BookCopyId
+                WHERE li.LoanItemId=@loanItemId AND li.ItemStatus='Borrowed';",
                 new { loanItemId }, tx);
             if (row == null) { tx.Rollback(); return false; }
+
+            if (status != DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST &&
+                (!IsValidReturnCondition(returnCondition) || ReturnConditionRank(row.CopyCondition) < 0 ||
+                 ReturnConditionRank(returnCondition!) < ReturnConditionRank(row.CopyCondition)))
+                throw new InvalidOperationException("Tình trạng khi trả không được tốt hơn tình trạng của bản sao lúc cho mượn.");
 
             await db.ExecuteAsync(@"
                 UPDATE dbo.LoanItems SET ReturnedAt=@returnDate,ItemStatus=@status,ReturnCondition=@returnCondition,Notes=@notes
@@ -191,9 +200,9 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
 
             await db.ExecuteAsync(@"
                 UPDATE dbo.BookCopies SET CopyStatus=CASE WHEN @status='Lost' THEN 'Lost' ELSE 'Available' END,
-                    CopyCondition=@returnCondition
+                    CopyCondition=CASE WHEN @status=@lostStatus THEN CopyCondition ELSE @returnCondition END
                 WHERE BookCopyId=@BookCopyId AND IsActive=1;",
-                new { row.BookCopyId, status, returnCondition }, tx);
+                new { row.BookCopyId, status, returnCondition, lostStatus = DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST }, tx);
 
             await db.ExecuteAsync(@"
                 UPDATE dbo.Loans SET LoanStatus='Completed'
@@ -221,7 +230,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
     {
         using var db = dbHelper.GetConnection();
         return await db.QueryFirstOrDefaultAsync<LoanItemDetailDto>(@"
-            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,li.DueAt,
+            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,bc.CopyCondition,li.DueAt,
                    li.ReturnedAt,li.ItemStatus,li.ReturnCondition,li.Notes
             FROM dbo.LoanItems li
             JOIN dbo.BookCopies bc ON bc.BookCopyId=li.BookCopyId
@@ -253,7 +262,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         };
         var direction = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
         var sql = $@"
-            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,
+            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,bc.CopyCondition,
                    m.MemberCode,m.FullName AS MemberName,li.DueAt
             FROM dbo.LoanItems li
             JOIN dbo.Loans l ON l.LoanId=li.LoanId
@@ -361,5 +370,17 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
     {
         public int LoanId { get; set; }
         public int BookCopyId { get; set; }
+        public string? CopyCondition { get; set; }
     }
+
+    private static bool IsValidReturnCondition(string? condition) => ReturnConditionRank(condition) >= 0;
+
+    private static int ReturnConditionRank(string? condition) => condition switch
+    {
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW => 0,
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD => 1,
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR => 2,
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED => 3,
+        _ => -1
+    };
 }

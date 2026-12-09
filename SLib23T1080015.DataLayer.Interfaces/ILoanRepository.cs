@@ -15,7 +15,7 @@ namespace SLib23T1080015.DataLayer.Interfaces
         
         // Thao tác nghiệp vụ dùng Transaction
         Task<int> CreateLoanAsync(Loan loan, List<LoanItem> items);
-        Task<bool> ReturnItemAsync(int loanItemId, DateTime returnDate, string status, string returnCondition, string? notes);
+        Task<bool> ReturnItemAsync(int loanItemId, DateTime returnDate, string status, string? returnCondition, string? notes);
         Task<bool> UpdateLoanStatusAsync(int loanId, string status);
         Task<LoanItemDetailDto?> FindActiveItemByBarcodeAsync(string barcode);
         Task<IList<ActiveReturnItemDto>> GetActiveReturnItemsAsync(string? searchKeyword, string? sortBy, string? sortDirection);

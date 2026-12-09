@@ -125,7 +125,7 @@ namespace SLib23T1080015.WebApp.Controllers
                     {
                         LoanItemId = i.LoanItemId,
                         ItemStatus = DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED,
-                        ReturnCondition = DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD,
+                        ReturnCondition = i.CopyCondition,
                         Notes = "Trả hàng loạt từ chi tiết phiếu."
                     }).ToList();
 

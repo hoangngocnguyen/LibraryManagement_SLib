@@ -21,10 +21,10 @@
                     <div class="mb-3">
                         <label class="form-label small fw-semibold" for="returnCondition">Tình trạng sách khi nhận lại</label>
                         <select name="ReturnCondition" id="returnCondition" class="form-select">
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD" selected>@DisplayConstant.LOANITEMS_RETURNCONDITION_GOOD - Nguyên vẹn</option>
                             <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_NEW">@DisplayConstant.LOANITEMS_RETURNCONDITION_NEW</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR">@DisplayConstant.LOANITEMS_RETURNCONDITION_FAIR - Hơi sờn</option>
-                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED">@DisplayConstant.LOANITEMS_RETURNCONDITION_DAMAGED - Ngừng lưu thông</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD">@DisplayConstant.LOANITEMS_RETURNCONDITION_GOOD</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR">@DisplayConstant.LOANITEMS_RETURNCONDITION_FAIR</option>
+                            <option value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED">@DisplayConstant.LOANITEMS_RETURNCONDITION_DAMAGED</option>
                         </select>
                     </div>
                     <div>
@@ -34,7 +34,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Xác nhận trả sách</button>
+                    <button type="submit" id="confirmReturnButton" class="btn btn-primary">Xác nhận trả sách</button>
                 </div>
             </form>
         </div>

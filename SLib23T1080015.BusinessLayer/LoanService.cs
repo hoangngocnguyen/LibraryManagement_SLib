@@ -126,9 +126,21 @@ namespace SLib23T1080015.BusinessLayer
             var status = dto.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST
                 ? DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST
                 : DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED;
-            var condition = dto.ReturnCondition;
-            if (status == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST)
-                condition = DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD;
+            string? condition = null;
+            if (status == DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED)
+            {
+                var copy = await _bookCopyRepo.GetByIdAsync(item.BookCopyId);
+                if (copy == null)
+                    throw new InvalidOperationException("Không tìm thấy bản sao sách để xác định tình trạng lúc mượn.");
+
+                var currentRank = ReturnConditionRank(copy.CopyCondition);
+                var returnRank = ReturnConditionRank(dto.ReturnCondition);
+                if (currentRank < 0 || returnRank < 0)
+                    throw new InvalidOperationException("Tình trạng bản sao hoặc tình trạng khi trả không hợp lệ.");
+                if (returnRank < currentRank)
+                    throw new InvalidOperationException($"Tình trạng khi trả không được tốt hơn tình trạng lúc mượn ({DisplayMapper.ToCopyConditionText(copy.CopyCondition)}).");
+                condition = dto.ReturnCondition;
+            }
 
             var ok = await _loanRepo.ReturnItemAsync(dto.LoanItemId, DateTime.Now, status, condition, dto.Notes);
             if (!ok) throw new InvalidOperationException("Không thể ghi nhận trả sách.");
@@ -145,5 +157,14 @@ namespace SLib23T1080015.BusinessLayer
             if (string.IsNullOrWhiteSpace(barcode)) return null;
             return await _loanRepo.FindActiveItemByBarcodeAsync(barcode.Trim());
         }
+
+        private static int ReturnConditionRank(string? condition) => condition switch
+        {
+            DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW => 0,
+            DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD => 1,
+            DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR => 2,
+            DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED => 3,
+            _ => -1
+        };
     }
 }
