@@ -184,7 +184,7 @@
                 <div class="row g-3">
                     <div class="col-sm-6">
                         <label for="editAcquisitionDate" class="form-label fw-semibold">Ngày nhập</label>
-                        <input type="date" id="editAcquisitionDate" class="form-control" value="@Model.AcquisitionDate.ToString("yyyy-MM-dd", viCulture)" max="@DateTime.Today.ToString("yyyy-MM-dd", viCulture)" />
+                        <input type="text" id="editAcquisitionDate" class="form-control js-datepicker" value="@Model.AcquisitionDate.ToString("yyyy-MM-dd", viCulture)" data-max-date="@DateTime.Today.ToString("yyyy-MM-dd", viCulture)" autocomplete="off" />
                     </div>
                     <div class="col-sm-6">
                         <label for="editAcquisitionPriceDisplay" class="form-label fw-semibold">Đơn giá dòng đầu sách</label>

@@ -1,3 +1,85 @@
+// Flatpickr keeps the ISO value in the original input and displays a localized alt input.
+window.initFlatpickr = (container = document) => {
+  if (typeof window.flatpickr !== "function") return;
+
+  const root = container?.jquery ? container[0] : container;
+  if (!root?.querySelectorAll) return;
+
+  const inputs = [
+    ...(root.matches?.(".js-datepicker, .js-datetimepicker") ? [root] : []),
+    ...root.querySelectorAll(".js-datepicker, .js-datetimepicker"),
+  ];
+  inputs.forEach((input) => {
+    if (input._flatpickr) return;
+
+    const isDateTime = input.classList.contains("js-datetimepicker");
+    const originalClasses = [...input.classList].filter(
+      (className) => className !== "js-datepicker" && className !== "js-datetimepicker",
+    );
+    const placeholder = input.getAttribute("placeholder") || (isDateTime ? "dd/mm/yyyy hh:mm" : "dd/mm/yyyy");
+
+    window.flatpickr(input, {
+      locale: "vn",
+      enableTime: isDateTime,
+      time_24hr: true,
+      dateFormat: isDateTime ? "Y-m-d\\TH:i" : "Y-m-d",
+      altInput: true,
+      altFormat: isDateTime ? "d/m/Y H:i" : "d/m/Y",
+      altInputClass: [...originalClasses, "flatpickr-display"].join(" "),
+      allowInput: true,
+      disableMobile: true,
+      minDate: input.dataset.minDate || null,
+      maxDate: input.dataset.maxDate || null,
+      onReady: (_dates, _dateString, instance) => {
+        if (!input.hasAttribute("placeholder")) instance.altInput.placeholder = placeholder;
+        instance.altInput.autocomplete = input.autocomplete || "off";
+        instance.altInput.disabled = input.disabled;
+      },
+    });
+  });
+};
+
+window.setFlatpickrValue = (inputOrSelector, value, triggerChange = true) => {
+  const input = typeof inputOrSelector === "string"
+    ? document.querySelector(inputOrSelector)
+    : inputOrSelector;
+  if (!input) return;
+  if (input._flatpickr) {
+    if (value) input._flatpickr.setDate(value, triggerChange);
+    else input._flatpickr.clear(triggerChange);
+  } else {
+    input.value = value || "";
+    if (triggerChange) input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+};
+
+window.clearFlatpickr = (inputOrSelector, triggerChange = true) =>
+  window.setFlatpickrValue(inputOrSelector, "", triggerChange);
+
+const initializeDatePickers = () => window.initFlatpickr(document);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeDatePickers, { once: true });
+} else {
+  initializeDatePickers();
+}
+document.addEventListener("shown.bs.modal", (event) => window.initFlatpickr(event.target));
+
+// Flatpickr hides its named ISO input; keep it included in unobtrusive validation.
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.jQuery?.validator) {
+    window.jQuery.validator.setDefaults({ ignore: ":hidden:not(.flatpickr-input)" });
+  }
+}, { once: true });
+
+// Restore Flatpickr's visible input after the browser restores form defaults.
+document.addEventListener("reset", (event) => {
+  window.setTimeout(() => {
+    event.target.querySelectorAll?.(".js-datepicker, .js-datetimepicker").forEach((input) => {
+      if (input._flatpickr) window.setFlatpickrValue(input, input.value, false);
+    });
+  }, 0);
+}, true);
+
 (() => {
   // Nhanh chóng đưa focus tới trường lỗi đầu tiên trên các form quản trị.
   const invalid = document.querySelector(
@@ -97,6 +179,7 @@
     radio.addEventListener("change", () => {
       const useDate = document.getElementById("modeDate").checked;
       date.disabled = !useDate;
+      if (date._flatpickr) date._flatpickr.altInput.disabled = !useDate;
       months.disabled = useDate;
     }),
   );

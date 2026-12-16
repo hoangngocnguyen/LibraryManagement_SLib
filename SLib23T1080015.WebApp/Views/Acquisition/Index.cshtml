@@ -47,16 +47,18 @@
             <div class="d-flex align-items-center gap-1">
                 <div class="input-group bg-white rounded-3 border" style="width: auto;">
                     <span class="input-group-text bg-transparent border-0 text-muted pe-1">Từ</span>
-                    <input type="date"
+                    <input type="text"
                            name="FromDate"
                            value="@(filter.FromDate?.ToString("yyyy-MM-dd"))"
-                           class="form-control border-0 bg-transparent shadow-none ps-1"
+                           class="form-control border-0 bg-transparent shadow-none ps-1 js-datepicker"
+                           autocomplete="off"
                            title="Từ ngày" />
                     <span class="input-group-text bg-transparent border-0 text-muted px-1">–</span>
-                    <input type="date"
+                    <input type="text"
                            name="ToDate"
                            value="@(filter.ToDate?.ToString("yyyy-MM-dd"))"
-                           class="form-control border-0 bg-transparent shadow-none ps-1"
+                           class="form-control border-0 bg-transparent shadow-none ps-1 js-datepicker"
+                           autocomplete="off"
                            title="Đến ngày" />
                 </div>
 

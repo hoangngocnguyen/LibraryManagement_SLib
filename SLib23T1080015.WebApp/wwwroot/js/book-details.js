@@ -404,7 +404,7 @@
 
     document.getElementById("editBatchId").value = filterBatch.value;
     document.getElementById("editBatchCode").value = selected.dataset.code || "";
-    document.getElementById("editBatchDate").value = selected.dataset.date || "";
+    window.setFlatpickrValue("#editBatchDate", selected.dataset.date || "", false);
     document.getElementById("editBatchSupplier").value = selected.dataset.supplier || "";
     document.getElementById("editBatchNotes").value = selected.dataset.notes || "";
 

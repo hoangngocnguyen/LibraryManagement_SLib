@@ -37,7 +37,7 @@
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label asp-for="DateOfBirth" class="form-label">Ngày sinh</label>
-                    <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <input asp-for="DateOfBirth" asp-format="{0:yyyy-MM-dd}" type="text" class="form-control js-datepicker" data-max-date="@DateTime.Today.ToString("yyyy-MM-dd")" autocomplete="off" />
                     <span asp-validation-for="DateOfBirth" class="text-danger"></span>
                 </div>
                 <div class="col-md-6 mb-3">
@@ -55,7 +55,7 @@
             {
                 <div class="mb-3">
                     <label asp-for="ExpiredAt" class="form-label">Ngày hết hạn thẻ</label>
-                    <input asp-for="ExpiredAt" type="date" class="form-control" min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+                    <input asp-for="ExpiredAt" asp-format="{0:yyyy-MM-dd}" type="text" class="form-control js-datepicker" data-min-date="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" autocomplete="off" />
                     <span asp-validation-for="ExpiredAt" class="text-danger"></span>
                     <div class="form-text">Để trống để sử dụng thời hạn mặc định một năm.</div>
                 </div>

@@ -303,11 +303,11 @@
                     <div class="row g-3">
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Từ ngày</label>
-                            <input type="date" name="FromDate" value="@(f.FromDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                            <input type="text" name="FromDate" value="@(f.FromDate?.ToString("yyyy-MM-dd"))" class="form-control js-datepicker" autocomplete="off" />
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Đến ngày</label>
-                            <input type="date" name="ToDate" value="@(f.ToDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                            <input type="text" name="ToDate" value="@(f.ToDate?.ToString("yyyy-MM-dd"))" class="form-control js-datepicker" autocomplete="off" />
                         </div>
                     </div>
                 </div>

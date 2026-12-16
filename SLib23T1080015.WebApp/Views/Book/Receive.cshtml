@@ -29,7 +29,7 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <label asp-for="AcquisitionDate" class="form-label">Ngày nhập <span class="text-danger">*</span></label>
-                    <input asp-for="AcquisitionDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <input asp-for="AcquisitionDate" asp-format="{0:yyyy-MM-dd}" type="text" class="form-control js-datepicker" data-max-date="@DateTime.Today.ToString("yyyy-MM-dd")" autocomplete="off" />
                     <span asp-validation-for="AcquisitionDate" class="text-danger small"></span>
                 </div>
                 <div class="col-md-4">

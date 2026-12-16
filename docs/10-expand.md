@@ -11,3 +11,6 @@ phân cách thập phân, để ý input type = number -> dùng text thôi.
 
 ## Lập phiếu
 Lập trước, lưu nháp, lấy sách, hoàn tất phiếu.
+Gọi là xử lý hàng đợi, để giải quyết vấn đề độc giả chờ thủ thư đi lấy or độc giả đi lấy. Các độc giả khác phải chờ thủ thư hoàn thiện lập phiếu cho từng người, quét sách,...
+
+Nhưng mà cũng tốt, vì hiện tại: có sách mới cho mượn và lập, chứ tạo ra rồi phải thêm thao tác hủy nữa rất cực.
