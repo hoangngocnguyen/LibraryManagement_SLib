@@ -219,32 +219,28 @@
                             <td class="text-end text-nowrap">
                                 @if (isBorrowed)
                                 {
-                                    @if (item.CanRenew)
-                                    {
-                                        <form asp-action="RenewItem" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="loanItemId" value="@item.LoanItemId" />
-                                            <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Gia hạn thêm @item.RenewalDays ngày">
-                                                <i class="bi bi-calendar-plus me-1"></i>Gia hạn
-                                            </button>
-                                        </form>
-                                    }
-                                    <button type="button" class="btn btn-sm btn-outline-primary me-1"
-                                            data-item-id="@item.LoanItemId"
-                                            data-barcode="@item.Barcode"
-                                            data-title="@item.BookTitle"
-                                            data-copy-condition="@item.CopyCondition"
-                                            onclick="openReturnModal(this)">
-                                        <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger"
-                                            data-item-id="@item.LoanItemId"
-                                            data-barcode="@item.Barcode"
-                                            data-title="@item.BookTitle"
-                                            data-copy-condition="@item.CopyCondition"
-                                            onclick="openLostModal(this)">
-                                        <i class="bi bi-exclamation-triangle me-1"></i>Báo mất
-                                    </button>
+                                    <div class="d-inline-flex align-items-center gap-1 return-item-actions"
+                                         data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle"
+                                         data-loan-code="@item.LoanCode" data-member-code="@item.MemberCode" data-member-name="@item.MemberName"
+                                         data-borrowed-at="@item.BorrowedAt.ToString("dd/MM/yyyy")"
+                                         data-due-at="@item.DueAt.ToString("dd/MM/yyyy")" data-borrow-condition="@item.BorrowCondition"
+                                         data-copy-condition="@item.CopyCondition" data-is-overdue="@(item.IsOverdue ? "true" : "false")"
+                                         data-renewal-count="@item.RenewalCount" data-max-renewals="@item.MaxRenewals" data-renewal-days="@item.RenewalDays"
+                                         data-can-renew="@(item.CanRenew ? "true" : "false")" data-renewal-disabled-reason="@item.RenewalDisabledReason">
+                                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                                onclick="openReturnWorkflowFromButton(this.parentElement, 'return')">
+                                            <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-success"
+                                                title="@(item.CanRenew ? $"Gia hạn thêm {item.RenewalDays} ngày" : $"Không thể gia hạn: {item.RenewalDisabledReason}")"
+                                                onclick="openReturnWorkflowFromButton(this.parentElement, 'renew')">
+                                            <i class="bi bi-calendar-plus me-1"></i>Gia hạn
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                                onclick="openReturnWorkflowFromButton(this.parentElement, 'lost')">
+                                            <i class="bi bi-exclamation-triangle me-1"></i>Báo mất
+                                        </button>
+                                    </div>
                                 }
                                 else
                                 {
@@ -348,12 +344,10 @@
     </div>
 </div>
 
-<partial name="_ReturnItemModal" />
-
-<partial name="_ReportLostModal" />
+<partial name="_ReturnWorkflowModal" />
 
 @section Scripts {
-    <script src="~/js/return-item-modal.js" asp-append-version="true"></script>
+    <script src="~/js/return-workflow.js" asp-append-version="true"></script>
     <script>
         function openRenewalHistoryModal(btn) {
             document.getElementById('rhBarcode').textContent = btn.dataset.barcode || '';

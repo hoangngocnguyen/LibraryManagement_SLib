@@ -1,4 +1,28 @@
 (() => {
+    const successMessageKey = 'returnWorkflowSuccessMessage';
+    let successMessage = null;
+    try {
+        successMessage = sessionStorage.getItem(successMessageKey);
+        if (successMessage) sessionStorage.removeItem(successMessageKey);
+    } catch { }
+    if (successMessage) {
+        const pageContent = document.querySelector('.app-content .container-fluid');
+        if (pageContent) {
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-success alert-dismissible fade show';
+            alert.setAttribute('role', 'alert');
+            alert.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>';
+            alert.append(document.createTextNode(successMessage));
+            const closeButton = document.createElement('button');
+            closeButton.type = 'button';
+            closeButton.className = 'btn-close';
+            closeButton.dataset.bsDismiss = 'alert';
+            closeButton.setAttribute('aria-label', 'Đóng');
+            alert.append(closeButton);
+            pageContent.insertBefore(alert, pageContent.firstChild);
+        }
+    }
+
     const modalElement = document.getElementById('returnWorkflowModal');
     if (!modalElement) return;
 
@@ -156,20 +180,27 @@
 
         confirmButton.disabled = true;
         messageBox.classList.add('d-none');
+        let succeeded = false;
         try {
             const response = await fetch(url, { method: 'POST', body: payload });
             const result = await response.json();
             if (!response.ok || !result.success) throw new Error(result.message || 'Không thể xử lý sách.');
-            messageBox.className = 'alert alert-success py-2 small';
-            messageBox.textContent = result.message;
-            messageBox.classList.remove('d-none');
-            window.setTimeout(() => window.location.reload(), 500);
+            succeeded = true;
+            try {
+                sessionStorage.setItem(successMessageKey, result.message || 'Đã xử lý sách thành công.');
+                window.location.reload();
+            } catch {
+                messageBox.className = 'alert alert-success py-2 small';
+                messageBox.textContent = result.message || 'Đã xử lý sách thành công.';
+                messageBox.classList.remove('d-none');
+                window.setTimeout(() => window.location.reload(), 1500);
+            }
         } catch (error) {
             messageBox.className = 'alert alert-danger py-2 small';
             messageBox.textContent = error.message || 'Đã xảy ra lỗi khi xử lý sách.';
             messageBox.classList.remove('d-none');
         } finally {
-            confirmButton.disabled = action === 'renew' && !currentItem.canRenew;
+            if (!succeeded) confirmButton.disabled = action === 'renew' && !currentItem.canRenew;
         }
     });
 })();
