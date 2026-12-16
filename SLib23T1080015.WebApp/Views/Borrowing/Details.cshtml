@@ -219,7 +219,7 @@
                             <td class="text-end text-nowrap">
                                 @if (isBorrowed)
                                 {
-                                    @if (!item.IsOverdue && item.RenewalCount < item.MaxRenewals)
+                                    @if (item.CanRenew)
                                     {
                                         <form asp-action="RenewItem" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()

@@ -41,6 +41,15 @@ namespace SLib23T1080015.WebApp.Controllers
                 _ => "dueAt"
             };
             var activeItems = await _loanRepo.GetActiveReturnItemsAsync(searchKeyword, normalizedSortBy, sortDirection, activePageIndex, activePageSize);
+            var today = DateTime.Today;
+            foreach (var item in activeItems.Items)
+            {
+                var eligibility = _loanService.CheckRenewalEligibility(
+                    DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED, item.DueAt, item.RenewalCount,
+                    item.MaxRenewals, item.RenewalDays, today);
+                item.CanRenew = eligibility.CanRenew;
+                item.RenewalDisabledReason = eligibility.Reason;
+            }
             ViewBag.SearchKeyword = searchKeyword;
             ViewBag.ActiveItems = activeItems;
             ViewBag.SortBy = normalizedSortBy;
@@ -62,6 +71,10 @@ namespace SLib23T1080015.WebApp.Controllers
                 if (activeItem == null)
                     return Json(new { success = false, message = $"Mã sách '{barcode.Trim()}' hiện không có ai mượn hoặc đã được trả trước đó." });
 
+                var eligibility = _loanService.CheckRenewalEligibility(activeItem.ItemStatus, activeItem.DueAt,
+                    activeItem.RenewalCount, activeItem.MaxRenewals, activeItem.RenewalDays, DateTime.Today);
+                activeItem.CanRenew = eligibility.CanRenew;
+                activeItem.RenewalDisabledReason = eligibility.Reason;
                 var overdueDays = activeItem.OverdueDays;
                 return Json(new
                 {
@@ -75,6 +88,45 @@ namespace SLib23T1080015.WebApp.Controllers
             catch (Exception ex)
             {
                 return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpPost("ProcessItem")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ProcessItem(ReturnBookItemDto dto)
+        {
+            try
+            {
+                if (dto.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED &&
+                    dto.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST)
+                    throw new ArgumentException("Thao tác xử lý sách không hợp lệ.");
+                if (dto.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST && string.IsNullOrWhiteSpace(dto.Notes))
+                    throw new ArgumentException("Vui lòng nhập lý do báo mất sách.");
+
+                await _loanService.ReturnSingleItemAsync(dto);
+                return Json(new { success = true, message = dto.ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST
+                    ? "Đã ghi nhận báo mất sách."
+                    : "Đã ghi nhận trả sách." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpPost("QuickRenew")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuickRenew(int loanItemId)
+        {
+            try
+            {
+                int? employeeId = int.TryParse(User.GetUserData()?.UserId, out var id) && id > 0 ? id : null;
+                var dueAt = await _loanService.RenewItemAsync(loanItemId, employeeId);
+                return Json(new { success = true, message = $"Gia hạn thành công. Hạn trả mới: {dueAt:dd/MM/yyyy}." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { success = false, message = ex.Message });
             }
         }
 

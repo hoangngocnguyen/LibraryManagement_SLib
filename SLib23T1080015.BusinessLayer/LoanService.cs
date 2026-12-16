@@ -104,6 +104,7 @@ namespace SLib23T1080015.BusinessLayer
                 items.Add(new LoanItem
                 {
                     BookCopyId = copyId,
+                    BorrowCondition = copy.CopyCondition,
                     DueAt = dueAt,
                     ItemStatus = DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED
                 });
@@ -123,13 +124,41 @@ namespace SLib23T1080015.BusinessLayer
             return await _loanRepo.CreateLoanAsync(loan, items);
         }
 
+        public RenewalEligibilityResult CheckRenewalEligibility(string itemStatus, DateTime dueAt,
+            int renewalCount, int maxRenewals, int renewalDays, DateTime today)
+        {
+            var result = new RenewalEligibilityResult();
+            var stateReason = GetRenewalStateReason(itemStatus, dueAt, today);
+            if (stateReason != null)
+                result.Reason = stateReason;
+            else if (renewalCount >= maxRenewals)
+                result.Reason = maxRenewals <= 0
+                    ? "Loại bạn đọc này không có lượt gia hạn."
+                    : $"Đã dùng hết {renewalCount}/{maxRenewals} lượt gia hạn.";
+            else if (renewalDays <= 0)
+                result.Reason = "Thời gian gia hạn của loại bạn đọc chưa được cấu hình hợp lệ.";
+            else
+                result.CanRenew = true;
+
+            return result;
+        }
+
+        private static string? GetRenewalStateReason(string itemStatus, DateTime dueAt, DateTime today)
+        {
+            if (itemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED)
+                return "Chỉ có thể gia hạn sách đang được mượn.";
+            return dueAt.Date < today.Date ? "Sách đã quá hạn trả." : null;
+        }
+
         public async Task<DateTime> RenewItemAsync(int loanItemId, int? employeeId)
         {
+            var today = DateTime.Today;
             var item = await _loanRepo.GetItemByIdAsync(loanItemId);
-            if (item == null || item.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED)
+            if (item == null)
                 throw new InvalidOperationException("Chỉ có thể gia hạn sách đang được mượn.");
-            if (item.DueAt.Date < DateTime.Today)
-                throw new InvalidOperationException("Không thể gia hạn sách đã quá hạn.");
+            var stateReason = GetRenewalStateReason(item.ItemStatus, item.DueAt, today);
+            if (stateReason != null)
+                throw new InvalidOperationException(stateReason);
 
             var loan = await _loanRepo.GetByIdAsync(item.LoanId)
                 ?? throw new InvalidOperationException("Không tìm thấy phiếu mượn.");
@@ -137,12 +166,13 @@ namespace SLib23T1080015.BusinessLayer
                 ?? throw new InvalidOperationException("Không tìm thấy bạn đọc.");
             var memberType = await _memberTypeRepo.GetAsync(member.MemberTypeId)
                 ?? throw new InvalidOperationException("Không tìm thấy loại bạn đọc.");
-            if (memberType.MaxRenewals <= 0 || await _loanRepo.GetRenewalCountAsync(loanItemId) >= memberType.MaxRenewals)
-                throw new InvalidOperationException("Sách đã hết số lần gia hạn được phép.");
-            if (memberType.RenewalDays <= 0)
-                throw new InvalidOperationException("Thời gian gia hạn của loại bạn đọc chưa được cấu hình hợp lệ.");
+            var renewalCount = await _loanRepo.GetRenewalCountAsync(loanItemId);
+            var eligibility = CheckRenewalEligibility(item.ItemStatus, item.DueAt, renewalCount,
+                memberType.MaxRenewals, memberType.RenewalDays, today);
+            if (!eligibility.CanRenew)
+                throw new InvalidOperationException(eligibility.Reason ?? "Không thể gia hạn sách.");
 
-            return await _loanRepo.RenewItemAsync(loanItemId, employeeId, memberType.RenewalDays, memberType.MaxRenewals)
+            return await _loanRepo.RenewItemAsync(loanItemId, employeeId, memberType.RenewalDays, memberType.MaxRenewals, today)
                 ?? throw new InvalidOperationException("Không thể gia hạn. Trạng thái sách đã thay đổi hoặc đã hết lượt gia hạn.");
         }
 

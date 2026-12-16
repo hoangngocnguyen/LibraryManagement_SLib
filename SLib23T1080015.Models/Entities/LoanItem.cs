@@ -22,6 +22,9 @@ namespace SLib23T1080015.Models.Entities
         /// </summary>
         public int BookCopyId { get; set; }
 
+        /// <summary>Tình trạng bản sao tại thời điểm lập phiếu mượn.</summary>
+        public string? BorrowCondition { get; set; }
+
         /// <summary>
         /// Hạn trả.
         /// </summary>

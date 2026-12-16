@@ -91,12 +91,11 @@
             </div>
         </form>
 
-        <div id="quickResult" class="mt-3 d-none"></div>
+        <div id="quickResult" class="mt-3 d-none" role="alert" aria-live="polite"></div>
     </div>
 </div>
 
-<partial name="_ReturnItemModal" />
-<partial name="_ReportLostModal" />
+<partial name="_ReturnWorkflowModal" />
 
 <!-- 2. Khu vực Danh sách theo dõi (Tabs hiện đại) -->
 <div class="card card-outline card-secondary shadow-sm">
@@ -148,6 +147,7 @@
                                     <th style="width: 22%;"><a class="text-body text-decoration-none" href="@SortUrl("memberName")">Độc giả <i class="bi @SortIcon("memberName") small"></i></a></th>
                                     <th style="width: 15%;"><a class="text-body text-decoration-none" href="@SortUrl("loanCode")">Mã phiếu <i class="bi @SortIcon("loanCode") small"></i></a></th>
                                     <th style="width: 12%;"><a class="text-body text-decoration-none" href="@SortUrl("dueAt")">Hạn trả <i class="bi @SortIcon("dueAt") small"></i></a></th>
+                                    <th style="width: 12%;">Tình trạng lúc mượn</th>
                                     <th class="text-end" style="width: 14%;">Thao tác</th>
                                 </tr>
                             </thead>
@@ -177,17 +177,34 @@
                                                 <span>@item.DueAt.ToString("dd/MM/yyyy")</span>
                                             }
                                         </td>
+                                        <td>@(string.IsNullOrWhiteSpace(item.BorrowCondition) ? "Chưa lưu" : DisplayMapper.ToCopyConditionText(item.BorrowCondition))</td>
                                         <td class="text-end text-nowrap">
-                                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
-                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle" data-copy-condition="@item.CopyCondition"
-                                                    onclick="openReturnModal(this)">
-                                                <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger"
-                                                    data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle" data-copy-condition="@item.CopyCondition"
-                                                    onclick="openLostModal(this)">
-                                                <i class="bi bi-exclamation-triangle me-1"></i>Báo mất
-                                            </button>
+                                            <div class="d-inline-flex align-items-center gap-1 return-item-actions"
+                                                 data-item-id="@item.LoanItemId" data-barcode="@item.Barcode" data-title="@item.BookTitle"
+                                                 data-loan-code="@item.LoanCode" data-member-code="@item.MemberCode" data-member-name="@item.MemberName"
+                                                 data-borrowed-at="@item.BorrowedAt.ToString("dd/MM/yyyy")"
+                                                 data-due-at="@item.DueAt.ToString("dd/MM/yyyy")" data-borrow-condition="@item.BorrowCondition"
+                                                 data-copy-condition="@item.CopyCondition" data-is-overdue="@(item.IsOverdue ? "true" : "false")"
+                                                 data-renewal-count="@item.RenewalCount" data-max-renewals="@item.MaxRenewals" data-renewal-days="@item.RenewalDays"
+                                                 data-can-renew="@(item.CanRenew ? "true" : "false")" data-renewal-disabled-reason="@item.RenewalDisabledReason">
+                                                <button type="button" class="btn btn-sm btn-primary"
+                                                        onclick="openReturnWorkflowFromButton(this.parentElement, 'return')">
+                                                    <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
+                                                </button>
+                                                @if (item.CanRenew)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-success"
+                                                            title="Gia hạn thêm @item.RenewalDays ngày"
+                                                            onclick="openReturnWorkflowFromButton(this.parentElement, 'renew')">
+                                                        <i class="bi bi-calendar-plus" aria-hidden="true"></i><span class="visually-hidden">Gia hạn</span>
+                                                    </button>
+                                                }
+                                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                                        title="Báo mất sách" aria-label="Báo mất sách"
+                                                        onclick="openReturnWorkflowFromButton(this.parentElement, 'lost')">
+                                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 }
@@ -308,7 +325,7 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/return-item-modal.js" asp-append-version="true"></script>
+    <script src="~/js/return-workflow.js" asp-append-version="true"></script>
     <script>
         const barcodeInput = document.getElementById('quickBarcode');
         document.getElementById('clearQuickBarcode').addEventListener('click', () => {
@@ -330,16 +347,8 @@
                 const d = await r.json();
                 if (!r.ok || !d.success) throw new Error(d.message || 'Không thể tìm sách theo mã vạch này.');
 
-                box.className = 'alert alert-info py-2 px-3 mt-3 mb-0 small';
-                box.textContent = `Đã tìm thấy: ${d.returnItem.bookTitle} (${d.returnItem.barcode}). Vui lòng xác nhận trong cửa sổ vừa mở.`;
-                openReturnModal({
-                    dataset: {
-                        itemId: d.returnItem.loanItemId,
-                        barcode: d.returnItem.barcode,
-                        title: d.returnItem.bookTitle,
-                        copyCondition: d.returnItem.copyCondition
-                    }
-                });
+                box.classList.add('d-none');
+                openReturnWorkflow(d.returnItem);
                 input.value = '';
             } catch (error) {
                 box.className = 'alert alert-danger py-2 px-3 mt-3 mb-0 small';
@@ -348,7 +357,7 @@
             } finally {
                 submit.disabled = false;
             }
-            input.focus();
+            if (!box.classList.contains('d-none')) input.focus();
         });
 
         document.addEventListener('keydown', e => {
@@ -362,6 +371,60 @@
 
 @section Styles {
     <style>
+        .condition-choice {
+            color: var(--bs-body-color);
+            border: 1px solid transparent;
+        }
+        .condition-choice-new {
+            background-color: var(--bs-primary-bg-subtle);
+            border-color: var(--bs-primary-border-subtle);
+        }
+        .condition-choice-good {
+            background-color: var(--bs-success-bg-subtle);
+            border-color: var(--bs-success-border-subtle);
+        }
+        .condition-choice-fair {
+            background-color: var(--bs-warning-bg-subtle);
+            border-color: var(--bs-warning-border-subtle);
+        }
+        .condition-choice-damaged {
+            background-color: var(--bs-danger-bg-subtle);
+            border-color: var(--bs-danger-border-subtle);
+        }
+        .btn-check:checked + .condition-choice-new {
+            color: var(--bs-body-color);
+            background-color: var(--bs-primary-bg-subtle);
+            border-color: var(--bs-primary);
+            box-shadow: inset 0 0 0 1px var(--bs-primary);
+        }
+        .btn-check:checked + .condition-choice-good {
+            color: var(--bs-body-color);
+            background-color: var(--bs-success-bg-subtle);
+            border-color: var(--bs-success);
+            box-shadow: inset 0 0 0 1px var(--bs-success);
+        }
+        .btn-check:checked + .condition-choice-fair {
+            color: var(--bs-body-color);
+            background-color: var(--bs-warning-bg-subtle);
+            border-color: var(--bs-warning);
+            box-shadow: inset 0 0 0 1px var(--bs-warning);
+        }
+        .btn-check:checked + .condition-choice-damaged {
+            color: var(--bs-body-color);
+            background-color: var(--bs-danger-bg-subtle);
+            border-color: var(--bs-danger);
+            box-shadow: inset 0 0 0 1px var(--bs-danger);
+        }
+        .btn-check:disabled + .condition-choice {
+            opacity: .45;
+            color: var(--bs-secondary-color);
+            background-color: var(--bs-secondary-bg);
+            border-color: var(--bs-border-color);
+        }
+        .btn-check:focus-visible + .condition-choice {
+            outline: 0;
+            box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
+        }
         #returnTabs .nav-link {
             color: var(--bs-secondary-color);
             border-bottom-color: transparent;

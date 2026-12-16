@@ -106,7 +106,8 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             GROUP BY l.LoanId,l.LoanCode,l.MemberId,m.MemberCode,m.FullName,m.Phone,m.Email,mt.TypeName,
                      l.BorrowedAt,l.LoanStatus,l.Notes,e.LastName,e.FirstName;
 
-            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,bc.CopyCondition,
+            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,
+                   COALESCE(li.BorrowCondition,bc.CopyCondition) AS CopyCondition,li.BorrowCondition,
                    (SELECT TOP (1) a.AuthorName
                     FROM dbo.BookAuthors ba
                     JOIN dbo.Authors a ON a.AuthorId=ba.AuthorId
@@ -193,8 +194,9 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             foreach (var item in items)
             {
                 await db.ExecuteAsync(@"
-                    INSERT dbo.LoanItems(LoanId,BookCopyId,DueAt,ItemStatus,Notes)
-                    VALUES(@loanId,@BookCopyId,@DueAt,'Borrowed',NULL);", new { loanId, item.BookCopyId, item.DueAt }, tx);
+                    INSERT dbo.LoanItems(LoanId,BookCopyId,BorrowCondition,DueAt,ItemStatus,Notes)
+                    VALUES(@loanId,@BookCopyId,@BorrowCondition,@DueAt,'Borrowed',NULL);",
+                    new { loanId, item.BookCopyId, item.BorrowCondition, item.DueAt }, tx);
                 var rows = await db.ExecuteAsync(
                 "UPDATE dbo.BookCopies SET CopyStatus = 'OnLoan' WHERE BookCopyId = @BookCopyId AND CopyStatus = 'Available'",
                 item, tx);
@@ -220,7 +222,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         try
         {
             var row = await db.QueryFirstOrDefaultAsync<ReturnLoanRow>(@"
-                SELECT li.LoanId,li.BookCopyId,bc.CopyCondition
+                SELECT li.LoanId,li.BookCopyId,COALESCE(li.BorrowCondition,bc.CopyCondition) AS CopyCondition
                 FROM dbo.LoanItems li WITH (UPDLOCK, ROWLOCK)
                 JOIN dbo.BookCopies bc WITH (UPDLOCK, ROWLOCK) ON bc.BookCopyId=li.BookCopyId
                 WHERE li.LoanItemId=@loanItemId AND li.ItemStatus='Borrowed';",
@@ -265,7 +267,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         return await db.ExecuteAsync("UPDATE dbo.Loans SET LoanStatus=@status WHERE LoanId=@loanId", new { loanId, status }) > 0;
     }
 
-    public async Task<DateTime?> RenewItemAsync(int loanItemId, int? employeeId, int renewalDays, int maxRenewals)
+    public async Task<DateTime?> RenewItemAsync(int loanItemId, int? employeeId, int renewalDays, int maxRenewals, DateTime today)
     {
         using var db = dbHelper.GetConnection();
         await db.OpenAsync();
@@ -276,7 +278,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
                 SELECT li.DueAt,li.ItemStatus
                 FROM dbo.LoanItems li WITH (UPDLOCK,ROWLOCK)
                 WHERE li.LoanItemId=@loanItemId;", new { loanItemId }, tx);
-            if (current == null || current.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED || current.DueAt.Date < DateTime.Today)
+            if (current == null || current.ItemStatus != DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED || current.DueAt.Date < today.Date)
             {
                 tx.Rollback();
                 return null;
@@ -315,9 +317,16 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
     {
         using var db = dbHelper.GetConnection();
         return await db.QueryFirstOrDefaultAsync<LoanItemDetailDto>(@"
-            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,bc.CopyCondition,li.DueAt,
-                   li.ReturnedAt,li.ItemStatus,li.ReturnCondition,li.Notes
+            SELECT li.LoanItemId,li.BookCopyId,bc.Barcode,b.Title AS BookTitle,b.CoverImagePath,
+                   COALESCE(li.BorrowCondition,bc.CopyCondition) AS CopyCondition,li.BorrowCondition,li.DueAt,
+                   li.ReturnedAt,li.ItemStatus,li.ReturnCondition,li.Notes,l.LoanCode,l.BorrowedAt,
+                   m.MemberCode,m.FullName AS MemberName,
+                   (SELECT COUNT(*) FROM dbo.LoanItemRenewals r WHERE r.LoanItemId=li.LoanItemId) AS RenewalCount,
+                   mt.MaxRenewals,mt.RenewalDays
             FROM dbo.LoanItems li
+            JOIN dbo.Loans l ON l.LoanId=li.LoanId
+            JOIN dbo.Members m ON m.MemberId=l.MemberId
+            JOIN dbo.MemberTypes mt ON mt.MemberTypeId=m.MemberTypeId
             JOIN dbo.BookCopies bc ON bc.BookCopyId=li.BookCopyId
             JOIN dbo.Books b ON b.BookId=bc.BookId
             WHERE bc.Barcode=@barcode AND li.ItemStatus='Borrowed'", new { barcode });
@@ -350,6 +359,7 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
             FROM dbo.LoanItems li
             JOIN dbo.Loans l ON l.LoanId=li.LoanId
             JOIN dbo.Members m ON m.MemberId=l.MemberId
+            JOIN dbo.MemberTypes mt ON mt.MemberTypeId=m.MemberTypeId
             JOIN dbo.BookCopies bc ON bc.BookCopyId=li.BookCopyId
             JOIN dbo.Books b ON b.BookId=bc.BookId
             WHERE li.ItemStatus='Borrowed'
@@ -361,14 +371,18 @@ public class LoanRepository(DbHelper dbHelper) : ILoanRepository
         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
         pageIndex = totalPages == 0 ? 1 : Math.Clamp(pageIndex, 1, totalPages);
         var offset = (pageIndex - 1) * pageSize;
+        var today = DateTime.Today;
         var sql = $@"
-            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,bc.CopyCondition,
-                   m.MemberCode,m.FullName AS MemberName,li.DueAt
+            SELECT li.LoanItemId,l.LoanId,l.LoanCode,bc.Barcode,b.Title AS BookTitle,
+                   COALESCE(li.BorrowCondition,bc.CopyCondition) AS CopyCondition,
+                   COALESCE(li.BorrowCondition,bc.CopyCondition) AS BorrowCondition,
+                   m.MemberCode,m.FullName AS MemberName,l.BorrowedAt,li.DueAt,mt.MaxRenewals,mt.RenewalDays,
+                   (SELECT COUNT(*) FROM dbo.LoanItemRenewals r WHERE r.LoanItemId=li.LoanItemId) AS RenewalCount
             " + fromWhere + @"
-            ORDER BY CASE WHEN @sortBy='dueAt' AND li.DueAt<CAST(GETDATE() AS date) THEN 0 ELSE 1 END,
+            ORDER BY CASE WHEN @sortBy='dueAt' AND li.DueAt<@today THEN 0 ELSE 1 END,
                      " + orderColumn + " " + direction + @", li.LoanItemId
             OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY";
-        var items = await db.QueryAsync<ActiveReturnItemDto>(sql, new { keyword, like, sortBy = normalizedSortBy, offset, pageSize });
+        var items = await db.QueryAsync<ActiveReturnItemDto>(sql, new { keyword, like, sortBy = normalizedSortBy, offset, pageSize, today });
         return new PagedResult<ActiveReturnItemDto> { Items = items.ToList(), TotalCount = totalCount, PageIndex = pageIndex, PageSize = pageSize };
     }
 

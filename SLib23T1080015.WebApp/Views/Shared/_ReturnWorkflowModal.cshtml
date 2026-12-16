@@ -1,0 +1,78 @@
+@using SLib23T1080015.Models.Constants
+
+<div class="modal fade" id="returnWorkflowModal" tabindex="-1" aria-labelledby="returnWorkflowTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-3">
+            <div class="modal-header">
+                <h5 class="modal-title" id="returnWorkflowTitle"><i class="bi bi-upc-scan text-primary me-2"></i>Thông tin sách đang mượn</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="workflowLoanItemId" />
+                <div id="workflowMessage" class="alert d-none py-2 small" role="alert"></div>
+                <div class="p-3 rounded-3 bg-light border mb-3">
+                    <div class="fw-semibold fs-5" id="workflowBookTitle"></div>
+                    <div class="small text-muted font-monospace mt-1" id="workflowBarcode"></div>
+                    <div class="row g-2 mt-2 small">
+                        <div class="col-md-6"><span class="text-muted">Phiếu mượn:</span> <span id="workflowLoanCode" class="font-monospace"></span></div>
+                        <div class="col-md-6"><span class="text-muted">Độc giả:</span> <span id="workflowMember"></span></div>
+                        <div class="col-md-6"><span class="text-muted">Ngày mượn:</span> <span id="workflowBorrowedAt"></span></div>
+                        <div class="col-md-6"><span class="text-muted">Hạn trả:</span> <span id="workflowDueAt"></span></div>
+                        <div class="col-md-6"><span class="text-muted">Tình trạng lúc mượn:</span> <strong id="workflowBorrowCondition"></strong></div>
+                        <div class="col-md-6"><span class="text-muted">Lượt gia hạn:</span> <span id="workflowRenewals"></span></div>
+                    </div>
+                </div>
+
+                <div class="nav nav-pills nav-fill gap-2 mb-3" id="workflowActions" role="tablist" aria-label="Chọn nghiệp vụ">
+                    <button type="button" class="nav-link active" data-action="return" role="tab" aria-selected="true">
+                        <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
+                    </button>
+                    <span id="workflowRenewTabWrapper" class="d-block" title="">
+                        <button type="button" class="nav-link text-success w-100" id="workflowRenewTab" data-action="renew" role="tab" aria-selected="false">
+                            <i class="bi bi-calendar-plus me-1"></i>Gia hạn
+                        </button>
+                    </span>
+                    <button type="button" class="nav-link text-danger" data-action="lost" role="tab" aria-selected="false">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Báo mất
+                    </button>
+                </div>
+                <div id="workflowRenewDisabledReason" class="text-muted small mt-n2 mb-3 d-none" role="status" aria-live="polite"></div>
+
+                <div id="workflowReturnFields">
+                    <div class="mb-3">
+                        <div class="form-label small fw-semibold">Tình trạng sách khi nhận lại</div>
+                        <div class="btn-group d-flex flex-wrap" role="group" aria-label="Tình trạng sách khi nhận lại" id="workflowReturnCondition">
+                            <input class="btn-check" type="radio" name="workflowCondition" id="workflowConditionNew" value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_NEW" autocomplete="off">
+                            <label class="btn condition-choice condition-choice-new flex-fill" for="workflowConditionNew">@DisplayConstant.LOANITEMS_RETURNCONDITION_NEW</label>
+                            <input class="btn-check" type="radio" name="workflowCondition" id="workflowConditionGood" value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_GOOD" autocomplete="off">
+                            <label class="btn condition-choice condition-choice-good flex-fill" for="workflowConditionGood">@DisplayConstant.LOANITEMS_RETURNCONDITION_GOOD</label>
+                            <input class="btn-check" type="radio" name="workflowCondition" id="workflowConditionFair" value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_FAIR" autocomplete="off">
+                            <label class="btn condition-choice condition-choice-fair flex-fill" for="workflowConditionFair">@DisplayConstant.LOANITEMS_RETURNCONDITION_FAIR</label>
+                            <input class="btn-check" type="radio" name="workflowCondition" id="workflowConditionDamaged" value="@DatabaseConstant.LOANITEMS_RETURNCONDITION_DAMAGED" autocomplete="off">
+                            <label class="btn condition-choice condition-choice-damaged flex-fill" for="workflowConditionDamaged">@DisplayConstant.LOANITEMS_RETURNCONDITION_DAMAGED</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="workflowReturnNotes">Ghi chú</label>
+                        <textarea id="workflowReturnNotes" class="form-control" rows="2" placeholder="Ví dụ: Rách bìa, thiếu trang..."></textarea>
+                    </div>
+                </div>
+
+                <div id="workflowLostFields" class="d-none">
+                    <div class="alert alert-danger py-2 small">Bản sao sẽ chuyển sang trạng thái mất và ngừng lưu thông.</div>
+                    <label class="form-label small fw-semibold" for="workflowLostNotes">Lý do mất / Thông tin xử lý <span class="text-danger">*</span></label>
+                    <textarea id="workflowLostNotes" class="form-control" rows="2" required placeholder="Nhập lý do hoặc thông tin bồi thường..."></textarea>
+                </div>
+
+                <div id="workflowRenewFields" class="d-none">
+                    <div class="alert alert-info py-2 small mb-0" id="workflowRenewMessage"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" id="workflowConfirm"><i class="bi bi-check2 me-1"></i>Xác nhận trả sách</button>
+            </div>
+        </div>
+    </div>
+</div>

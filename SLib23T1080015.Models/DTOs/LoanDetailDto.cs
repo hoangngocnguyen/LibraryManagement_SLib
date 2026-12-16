@@ -26,6 +26,11 @@ namespace SLib23T1080015.Models.DTOs
         public string? PrimaryAuthor { get; set; }
         public string? CoverImagePath { get; set; }
         public string? CopyCondition { get; set; }
+        public string? BorrowCondition { get; set; }
+        public string LoanCode { get; set; } = string.Empty;
+        public string MemberCode { get; set; } = string.Empty;
+        public string MemberName { get; set; } = string.Empty;
+        public DateTime BorrowedAt { get; set; }
         public DateTime DueAt { get; set; }
         public DateTime? ReturnedAt { get; set; }
         public string ItemStatus { get; set; } = string.Empty;
@@ -34,8 +39,10 @@ namespace SLib23T1080015.Models.DTOs
         public int RenewalCount { get; set; }
         public int MaxRenewals { get; set; }
         public int RenewalDays { get; set; }
+        public bool CanRenew { get; set; }
+        public string? RenewalDisabledReason { get; set; }
         public List<LoanRenewalHistoryDto> RenewalHistory { get; set; } = new();
-        public bool IsOverdue => ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED && DueAt < DateTime.Today;
+        public bool IsOverdue => ItemStatus == DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED && DueAt.Date < DateTime.Today;
         public int OverdueDays => IsOverdue ? (DateTime.Today - DueAt.Date).Days : 0;
     }
 
@@ -56,8 +63,15 @@ namespace SLib23T1080015.Models.DTOs
         public string Barcode { get; set; } = string.Empty;
         public string BookTitle { get; set; } = string.Empty;
         public string? CopyCondition { get; set; }
+        public string? BorrowCondition { get; set; }
         public string MemberCode { get; set; } = string.Empty;
         public string MemberName { get; set; } = string.Empty;
+        public int RenewalCount { get; set; }
+        public int MaxRenewals { get; set; }
+        public int RenewalDays { get; set; }
+        public bool CanRenew { get; set; }
+        public string? RenewalDisabledReason { get; set; }
+        public DateTime BorrowedAt { get; set; }
         public DateTime DueAt { get; set; }
         public bool IsOverdue => DueAt.Date < DateTime.Today;
         public int OverdueDays => IsOverdue ? (DateTime.Today - DueAt.Date).Days : 0;

@@ -80,6 +80,17 @@ namespace SLib23T1080015.WebApp.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var detail = await _loanRepo.GetDetailAsync(id);
+            if (detail != null)
+            {
+                var today = DateTime.Today;
+                foreach (var item in detail.Items)
+                {
+                    var eligibility = _loanService.CheckRenewalEligibility(item.ItemStatus, item.DueAt,
+                        item.RenewalCount, item.MaxRenewals, item.RenewalDays, today);
+                    item.CanRenew = eligibility.CanRenew;
+                    item.RenewalDisabledReason = eligibility.Reason;
+                }
+            }
             return detail == null ? NotFound() : View(detail);
         }
 
