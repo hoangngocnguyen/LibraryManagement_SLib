@@ -231,11 +231,14 @@
                                                 onclick="openReturnWorkflowFromButton(this.parentElement, 'return')">
                                             <i class="bi bi-box-arrow-in-down me-1"></i>Trả sách
                                         </button>
-                                        <button type="button" class="btn btn-sm btn-outline-success"
-                                                title="@(item.CanRenew ? $"Gia hạn thêm {item.RenewalDays} ngày" : $"Không thể gia hạn: {item.RenewalDisabledReason}")"
-                                                onclick="openReturnWorkflowFromButton(this.parentElement, 'renew')">
-                                            <i class="bi bi-calendar-plus me-1"></i>Gia hạn
-                                        </button>
+                                        @if (item.CanRenew)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-success"
+                                                    title="Gia hạn thêm @item.RenewalDays ngày"
+                                                    onclick="openReturnWorkflowFromButton(this.parentElement, 'renew')">
+                                                <i class="bi bi-calendar-plus me-1"></i>Gia hạn
+                                            </button>
+                                        }
                                         <button type="button" class="btn btn-sm btn-outline-danger"
                                                 onclick="openReturnWorkflowFromButton(this.parentElement, 'lost')">
                                             <i class="bi bi-exclamation-triangle me-1"></i>Báo mất
